@@ -165,6 +165,11 @@ export const music = {
         bars: 'Bars {{from}}–{{to}}',
         irealOpen: 'This chart opens in the iReal Pro app:',
         irealOpenLink: 'open',
+        ireal: {
+            also: 'also {{chords}}',
+            held: 'The chord goes on',
+            foreign: 'Not in iReal Pro’s notation: drawn as written',
+        },
         roll: {
             label: 'The notes over time',
             parts: 'Parts',

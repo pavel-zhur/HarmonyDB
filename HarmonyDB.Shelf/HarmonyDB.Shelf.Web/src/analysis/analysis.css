@@ -66,24 +66,41 @@
 .an-ghead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); opacity: 0; pointer-events: none; }
 .an-gbar.now .an-ghead { opacity: .7; }
 
-/* iReal Pro */
-.an-irv { max-width: 860px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 14px 14px 12px; font-family: Georgia, "Times New Roman", serif; }
+/* iReal Pro: sixteen cells a row, its bars sharing it as their cells do (four at least each: IRealView sets the columns) */
+.an-irv { max-width: 860px; overflow-x: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 14px 14px 12px; font-family: Georgia, "Times New Roman", serif; }
 .an-irh { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; margin-bottom: 10px; }
 .an-irh b { font-size: 20px; }
 .an-irh span { font-size: 14px; }
 .an-irh i { margin-left: auto; font-size: 13px; }
-.an-irr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-left: 3px solid var(--ink); }
-.an-irb { position: relative; min-height: 50px; border-right: 1px solid var(--ink); text-align: left; font: italic 700 17px Georgia, serif; color: var(--ink); overflow: hidden; }
-.an-irchords { position: absolute; left: 6px; right: 4px; bottom: 5px; display: flex; justify-content: space-between; gap: 4px; min-width: 0; }
-.an-irchords b { white-space: nowrap; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: clip; }
-.an-irchords.n1 b { font-size: 17px; }
-.an-irchords.n2 b { font-size: 14px; }
-.an-irchords.n3 b { font-size: 11.5px; }
-.an-irchords.n1 { justify-content: flex-start; }
+.an-irr { display: grid; border-left: 3px solid var(--ink); }
+.an-irb { position: relative; min-height: 50px; padding: 16px 4px 6px 6px; display: flex; align-items: flex-end; border-right: 1px solid var(--ink); text-align: left; font: italic 700 17px Georgia, serif; color: var(--ink); overflow: hidden; }
 .an-irb.now { background: var(--accent-soft); }
+.an-irblank { border-right: 1px solid transparent; }
 .an-irm { position: absolute; left: 3px; top: 2px; font: 700 11px var(--sans); font-style: normal; border: 1.5px solid var(--ink); padding: 0 3px; }
 .an-irc { position: absolute; right: 4px; top: 2px; font: 600 10px var(--sans); font-style: normal; color: var(--here); }
-.an-irf { position: absolute; left: 45%; top: 0; font-size: 13px; font-style: normal; }
+.an-irnote { position: absolute; left: 22px; right: 4px; top: 2px; font: italic 10px var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.an-irf { position: absolute; right: 4px; top: 12px; font-size: 15px; font-style: normal; line-height: 1; }
+/* the meter where it changes, at the bar's start, before its cells; one iReal Pro has not, marked */
+.an-irmeter { flex: none; align-self: center; display: grid; margin: 4px 6px 0 0; font: 700 12px/13px Georgia, serif; font-style: normal; text-align: center; }
+.an-irforeign { text-decoration: underline dotted var(--muted); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* the cells of a bar, on one line, sharing it evenly: a chord where it begins, reaching over the blank cells after it */
+.an-ircells { flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; align-items: flex-end; }
+.an-ircell { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+.an-ircell > * { margin-right: 4px; }
+.an-irtight .an-ircell:has(> *) { min-width: max-content; }
+.an-irchord { font-size: var(--ir-size, 17px); line-height: 1; }
+.an-irkind { font-size: var(--ir-kind, 1em); }
+/* a crowded chord's bass under it, at its end; its kind on two lines, over the line of its root */
+.an-irr:has(.an-irstack) > .an-irb { padding-bottom: 16px; }
+.an-irstack .an-irchord { position: relative; }
+.an-irstack .an-irbass { position: absolute; right: 0; top: 100%; font-size: .8em; line-height: 1; }
+.an-irqstack .an-irkind:has(> span + span) { display: inline-flex; flex-direction: column; line-height: 1.05; vertical-align: .15em; }
+.an-irnc { font: 700 13px Georgia, serif; }
+/* a slash: the chord before goes on */
+.an-irslash { font-size: var(--ir-size, 17px); line-height: 1; color: var(--muted); }
+/* a fermata over its cell's chord */
+.an-irpair { display: inline-flex; flex-direction: column; align-items: flex-start; }
+.an-irferm { font-size: 18px; font-style: normal; line-height: .8; }
 .an-irlink { margin: 10px 0 0; font-family: var(--sans); }
 
 /* the score */

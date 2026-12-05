@@ -4,8 +4,9 @@
 // scheduled at a time of an audio context (the player plays the chords of an analysis with it):
 //
 //   pluckChord(context, destination, when, pitches, seconds)   // MIDI pitches, from context time `when`
-//   playChord(chordData, name)                                 // a tap on a chord: it sounds now, and the fingering
-//                                                              // window is told
+//   playChord(chordData, name, time, notes)                    // a tap on a chord: it sounds now (an analysis's chord:
+//                                                              // its own notes, once they are there), and the
+//                                                              // fingering window is told
 
 import { useSyncExternalStore } from 'react';
 import { chordDataParser } from './analysis';
@@ -78,24 +79,29 @@ export interface PlayedChord {
     readonly fingering: string | null;
     /** a timed chord's time on the recording (an analysis's sheet): its window can play from there */
     readonly time: number | null;
+    /** the notes it sounded with, MIDI pitches: an analysis's chord's own; null: the chord's notes by its data */
+    readonly notes: Promise<readonly number[]> | null;
 }
 
 let context: AudioContext | null = null;
 let played: PlayedChord | null = null;
 const listeners = new Set<() => void>();
 
-/** Plays a chord by its data now and tells the fingering window. */
-export function playChord(data: string, name: string, time: number | null = null): void {
+/**
+ * Plays a chord now and tells the fingering window: by its data, or with `notes` (MIDI pitches: an analysis's chord's
+ * own, sounded when they are there — nothing, when they cannot be had).
+ */
+export function playChord(data: string, name: string, time: number | null = null, notes: Promise<readonly number[]> | null = null): void {
     const parsed = chordDataParser.getNotes(data);
     if (parsed === null) return;
 
-    // the sound first: the window is drawn after it
+    // the sound first: the window is drawn after it (the sound is let start while the tap is still the page's)
     context ??= new AudioContext();
     const audio = context;
-    const pitches = [...parsed.bass, ...parsed.main].map(x => 45 + x);
-    void audio.resume().then(() => pluckChord(audio, audio.destination, audio.currentTime, pitches));
+    const pitches = notes ?? Promise.resolve([...parsed.bass, ...parsed.main].map(x => 45 + x));
+    void Promise.all([audio.resume(), pitches]).then(([, sounded]) => pluckChord(audio, audio.destination, audio.currentTime, sounded), () => undefined);
 
-    played = { data, name, note: parsed.root, fingering: parsed.fingering, time };
+    played = { data, name, note: parsed.root, fingering: parsed.fingering, time, notes };
     listeners.forEach(listener => listener());
 }
 

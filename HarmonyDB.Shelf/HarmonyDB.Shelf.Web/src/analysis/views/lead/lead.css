@@ -14,6 +14,8 @@
 .ls-sys { display: block; overflow: visible; margin: 0 0 10px; user-select: none; -webkit-user-select: none; }
 .ls-sys text { fill: var(--ink); }
 .ls-sys text.ls-soft { fill: var(--muted); }
+/* a chord's degree: the chord's ink, lighter, as the chord sheet writes it */
+.ls-sys tspan.ls-degree { fill-opacity: .7; }
 .ls-staff { stroke: color-mix(in srgb, var(--ink) 60%, transparent); }
 .ls-solid { fill: var(--ink); }
 .ls-section { fill: none; stroke: var(--ink); }

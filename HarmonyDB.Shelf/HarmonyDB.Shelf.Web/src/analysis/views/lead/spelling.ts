@@ -5,8 +5,12 @@
 //       signature  sharps (> 0) or flats (< 0) in the key signature, −7 … 7
 //   parseChordName("A#m7/F##") → { root, quality, bass } or null
 //   withSigns(name)            → the name with ♭ ♯ 𝄫 𝄪 for its accidentals ("B♭m7♭5/F𝄪")
+//   shownDegree(degree, view)  → a degree as given ("VI / III") as the chord sheet shows it now ("VI/III"; "VI" where the
+//                                sheet drops the bass; null where degrees are not shown)
 //
 // A note is kept as its place on the line of fifths: F −1, C 0, G 1, D 2, A 3, E 4, B 5; a sharp adds 7, a flat takes 7.
+
+import { NodeChord, type RepresentationSettings } from '../../../lib/representations';
 
 export interface Key {
     tonic: string;
@@ -55,4 +59,11 @@ export function withSigns(name: string): string {
     if (!parts) return name;
     const quality = parts.quality.replace(/b(?=\d)/g, '♭').replace(/#(?=\d)/g, '♯');
     return noteWithSigns(parts.root) + quality + (parts.bass ? '/' + noteWithSigns(parts.bass) : '');
+}
+
+export function shownDegree(degree: string | null, view: RepresentationSettings): string | null {
+    if (!degree) return null;
+    // (the chord's degree and its bass's, parted as the analysis writes them: "VI / III")
+    const [root, bass] = degree.split(' / ');
+    return new NodeChord({ degree: root ?? null, bassDegree: bass ?? null }).degreeRepresentation(view);
 }

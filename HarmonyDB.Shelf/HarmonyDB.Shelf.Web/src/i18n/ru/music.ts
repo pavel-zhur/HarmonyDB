@@ -172,6 +172,11 @@ export const music = {
         bars: 'Такты {{from}}–{{to}}',
         irealOpen: 'Эта схема открывается в приложении iReal Pro:',
         irealOpenLink: 'открыть',
+        ireal: {
+            also: 'ещё {{chords}}',
+            held: 'Аккорд продолжается',
+            foreign: 'Такого нет в записи iReal Pro: как написано',
+        },
         roll: {
             label: 'Ноты во времени',
             parts: 'Партии',

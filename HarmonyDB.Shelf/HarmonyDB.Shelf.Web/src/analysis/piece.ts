@@ -305,6 +305,14 @@ function changesOf(bars: Bar[]): Change[] {
     return out;
 }
 
+/** What a part of a beat writes: its chord's name (as given), "N.C.", a stop, or nothing. */
+export function partName(part: Part): string | null {
+    if (part.chord?.name) return part.chord.name;
+    if (part.silence === 'noChord') return 'N.C.';
+    if (part.silence === 'stop') return '‖';
+    return null;
+}
+
 /** The bar that sounds at time t (−1 before the first, or after the last). */
 export function barAt(piece: Piece, t: number): number {
     const bars = piece.bars;

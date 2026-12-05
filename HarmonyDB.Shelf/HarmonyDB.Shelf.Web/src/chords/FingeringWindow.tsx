@@ -56,7 +56,7 @@ export function FingeringWindow() {
         <div className="fing" role="dialog" aria-label={t('chords.fingerings.title', { chord: chord.name })}>
             <div className="fh">
                 <b>{chord.name}</b>
-                <button type="button" className="xbtn" aria-label={t('chords.fingerings.again')} title={t('chords.fingerings.again')} onClick={() => playChord(chord.data, chord.name, chord.time)}>
+                <button type="button" className="xbtn" aria-label={t('chords.fingerings.again')} title={t('chords.fingerings.again')} onClick={() => playChord(chord.data, chord.name, chord.time, chord.notes)}>
                     <Icon name="vol" />
                 </button>
                 <button type="button" className="xbtn" aria-label={t('common.close')} title={t('common.close')} onClick={forgetPlayedChord}><Icon name="x" /></button>

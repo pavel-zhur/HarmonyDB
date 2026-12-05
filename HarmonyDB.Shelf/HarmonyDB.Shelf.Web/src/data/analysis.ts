@@ -2,7 +2,7 @@
 // version 2) — its time line (keys, bars and beats, chords, sections), words with times, notes, a score, charts, and the
 // recording with its separate instruments. The sheet (text with chords) is the song page's.
 
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { api, call, type Schemas } from '../api/client';
 import { addressOf } from './address';
 
@@ -25,15 +25,19 @@ export function isAnalysis(kinds: readonly ChordsKind[] | null | undefined): boo
     return !!kinds?.includes('timeline');
 }
 
-/** The analysis, read by its id — or, opened by a share link (`share`: its token), through the link. */
-export function useAnalysis(chordsId: string | null, share?: string | null) {
-    return useQuery({
+/** How the analysis is read, by its id — or, opened by a share link (`share`: its token), through the link: for useAnalysis, and for one who waits for it outside a component. */
+export function analysisQuery(chordsId: string, share?: string | null) {
+    return queryOptions({
         queryKey: ['analysis', chordsId, share ?? null],
         queryFn: () => (share
             ? call(api.GET('/api/share/{token}/chords', { params: { path: { token: share }, query: { kinds: analysisKinds.join(',') } } }))
-            : call(api.GET('/api/chords/{id}', { params: { path: { id: chordsId! }, query: { kinds: analysisKinds.join(','), address: addressOf(chordsId!) } } }))),
-        enabled: !!chordsId,
+            : call(api.GET('/api/chords/{id}', { params: { path: { id: chordsId }, query: { kinds: analysisKinds.join(','), address: addressOf(chordsId) } } }))),
         // an analysis does not change while it is open
         staleTime: Infinity,
     });
+}
+
+/** The analysis, read by its id — or, opened by a share link (`share`: its token), through the link. */
+export function useAnalysis(chordsId: string | null, share?: string | null) {
+    return useQuery({ ...analysisQuery(chordsId ?? '', share), enabled: !!chordsId });
 }

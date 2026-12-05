@@ -1,55 +1,99 @@
-// The analysis as iReal Pro writes a chart: four bars a row, the sections' marks, the chords where they begin in their
-// bars, the meter and the key at the start and where they change; the bar that sounds lit, a tap plays from a bar. When
-// the analysis has its iReal Pro chart, it opens in the app.
+// The analysis as iReal Pro writes a chart (ireal.ts): sixteen cells a row, a cell to a beat, a part beginning a row
+// under its section's mark, each chord in the cell of its beat, a slash where the chord before goes on; the meter where
+// it changes, the key and the tempo where they change; the bar that sounds lit, a tap plays from a bar. A chord too
+// wide for its cells is drawn narrower, step by step: its bass under it, its kind on two lines, its kind smaller, and
+// only then its root smaller. When the analysis has its iReal Pro chart, it opens in the app.
 
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { chordNameHtml, useChordsView } from '../../chords/view';
 import { analysisPlayer, useAnalysisClock } from '../clock';
-import { barAt, type Piece, type Bar, type Part } from '../piece';
-import { partName, useChangeWords, useChordText } from '../marks';
+import { barAt, type Piece } from '../piece';
+import { useChangeWords } from '../marks';
+import { chordPieces, irealBass, kindLines, rowsOf, writtenBars, type Entry, type WrittenBar } from './ireal';
 
-/** A section's mark: the intro "i", the others a letter each label, in the order the labels come. */
+/** A section's mark: the intro "i", the others a letter each label, in the order the labels come; at its part's first bar. */
 function marksOf(piece: Piece): Map<number, string> {
     const letters = new Map<string, string>(), marks = new Map<number, string>();
-    for (const section of piece.sections) {
+    piece.sections.forEach((section, i) => {
         const label = section.label ?? section.name;
         if (!letters.has(label)) letters.set(label, label === 'intro' ? 'i' : String.fromCharCode(65 + [...letters.values()].filter(l => l !== 'i').length));
-        marks.set(section.from, letters.get(label)!);
-    }
+        marks.set(i === 0 ? 0 : section.from, letters.get(label)!);
+    });
     return marks;
 }
 
+// How a chord is drawn where it does not fit its cells, from the first to the narrowest: its bass under it, its kind on
+// two lines, its kind smaller (`kind`, px), and only then its root smaller (`size`, px)
+const FITS = [
+    { stack: false, qstack: false, size: 17, kind: null }, { stack: true, qstack: false, size: 17, kind: null },
+    { stack: true, qstack: true, size: 17, kind: null }, { stack: true, qstack: true, size: 17, kind: 12 },
+    { stack: true, qstack: true, size: 15, kind: 11 }, { stack: true, qstack: true, size: 13, kind: 11 },
+    { stack: true, qstack: true, size: 11, kind: 10 },
+];
+const GAP = 4;
+
 /**
- * What every bar writes: the chords that begin in it, in order (where the name changes, or a chord is struck again); a
- * bar where nothing begins writes the chord that goes on, as iReal Pro does.
+ * Every bar's cells on one line, each chord in its own: a chord may reach over the blank cells after it, up to the next
+ * chord or the bar's end; one that does not fit so is drawn narrower, as far as it needs. Where even the narrowest does
+ * not fit, the bar's chords stand side by side, each as wide as it is, and the bar is as wide as they need (an-irtight:
+ * its row's other bars give it room, and where they cannot, the chart scrolls) — no name is ever cut. A bar made wider
+ * narrows the others of its row: they are fitted again, until none more needs it.
  */
-function cellsOf(bars: Bar[]): string[][] {
-    let prevName: string | null = null, prevRun: Part['run'] = null;
-    return bars.map(bar => {
-        const out: string[] = [];
-        const held = prevName;
-        bar.parts.forEach(parts => parts.forEach(part => {
-            const name = partName(part);
-            if (name && (name !== prevName || (!!part.run && part.run !== prevRun))) out.push(name);
-            prevName = name;
-            prevRun = part.run;
-        }));
-        return out.length || !held ? out : [held];
+function fit(root: HTMLElement) {
+    const bars = [...root.querySelectorAll<HTMLElement>('.an-ircells')];
+    for (const row of bars) row.parentElement!.classList.remove('an-irtight');
+    let fitting = bars;
+    while (fitting.length) {
+        const tight = fitting.filter(row => !fitBar(row));
+        for (const row of tight) row.parentElement!.classList.add('an-irtight');
+        fitting = tight.length ? bars.filter(row => !row.parentElement!.classList.contains('an-irtight')) : [];
+    }
+}
+
+/** A bar's chords drawn as wide as they fit in their cells: whether they all do. */
+function fitBar(row: HTMLElement): boolean {
+    if (!row.clientWidth) return true;
+    const filled = [...row.children].filter((cell): cell is HTMLElement => !!cell.firstElementChild);
+    const end = row.getBoundingClientRect().right + GAP;
+    const fits = (cell: HTMLElement, i: number) => cell.firstElementChild!.getBoundingClientRect().right + GAP <= (i + 1 < filled.length ? filled[i + 1]!.getBoundingClientRect().left : end);
+    const draw = (cell: HTMLElement, step: typeof FITS[number]) => {
+        cell.classList.toggle('an-irstack', step.stack);
+        cell.classList.toggle('an-irqstack', step.qstack);
+        cell.style.setProperty('--ir-size', `${step.size}px`);
+        if (step.kind) cell.style.setProperty('--ir-kind', `${step.kind}px`);
+        else cell.style.removeProperty('--ir-kind');
+    };
+    filled.forEach((cell, i) => {
+        draw(cell, FITS[0]!);
+        for (let k = 1; k < FITS.length && !fits(cell, i); k++) draw(cell, FITS[k]!);
     });
+    return filled.every(fits);
 }
 
 export function IRealView({ piece, link, title, artists }: { piece: Piece; link: string | null; title: string; artists: string[] }) {
     const { t } = useTranslation();
     const changeWords = useChangeWords();
-    const chordText = useChordText();
+    const view = useChordsView();
     const marks = useMemo(() => marksOf(piece), [piece]);
-    const cells = useMemo(() => cellsOf(piece.bars), [piece]);
-    const changes = useMemo(() => new Map(piece.changes.filter(c => c.bar > 0).map(c => [c.bar, c])), [piece]);
-    const rows = useMemo(() => {
-        const out: Bar[][] = [];
-        for (let i = 0; i < piece.bars.length; i += 4) out.push(piece.bars.slice(i, i + 4));
-        return out;
-    }, [piece]);
+    const rows = useMemo(() => rowsOf(writtenBars(piece)), [piece]);
+    // (the meter is drawn as iReal Pro draws it; the key and the tempo are said where they change)
+    const changes = useMemo(() => new Map(piece.changes.filter(c => c.bar > 0 && (c.key !== undefined || c.bpm !== undefined)).map(c => [c.bar, { ...c, timeSignature: undefined }])), [piece]);
+
+    const root = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const el = root.current;
+        if (!el) return;
+        fit(el);
+        let width = el.clientWidth;
+        const observer = new ResizeObserver(() => {
+            if (el.clientWidth === width) return;
+            width = el.clientWidth;
+            fit(el);
+        });
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [rows, view]);
 
     const els = useRef<(HTMLButtonElement | null)[]>([]);
     const lit = useRef(-1);
@@ -62,30 +106,60 @@ export function IRealView({ piece, link, title, artists }: { piece: Piece; link:
     }, [piece]);
     useAnalysisClock(onTime);
 
+    const nameEl = (entry: Entry) => {
+        if (!entry.chord) return <span className="an-irnc">{entry.name}</span>;
+        const pieces = chordPieces(chordNameHtml(entry.name, view));
+        const foreign = pieces.bass !== null && !irealBass(pieces.bass);
+        return (
+            <span className="an-irchord">
+                <span dangerouslySetInnerHTML={{ __html: pieces.root }} />
+                {pieces.kind && (
+                    <span className="an-irkind">{kindLines(pieces.kind).map((line, i) => <span key={i} dangerouslySetInnerHTML={{ __html: line }} />)}</span>
+                )}
+                {pieces.bass !== null && (
+                    <span className={foreign ? 'an-irbass an-irforeign' : 'an-irbass'} title={foreign ? t('analysis.ireal.foreign') : undefined}
+                        dangerouslySetInnerHTML={{ __html: pieces.bass }} />
+                )}
+            </span>
+        );
+    };
+
+    const barEl = (item: WrittenBar) => {
+        const { bar, meter } = item, change = changes.get(bar.index);
+        return (
+            <button type="button" key={bar.index} ref={el => { els.current[bar.index] = el; }} className="an-irb" title={t('analysis.barN', { n: bar.number })}
+                onClick={() => analysisPlayer.playFrom(bar.start)}>
+                {marks.has(bar.index) && <span className="an-irm">{marks.get(bar.index)}</span>}
+                {meter && <span className="an-irmeter"><span>{meter.top}</span><span>{meter.bottom}</span></span>}
+                {change && <span className="an-irc">{changeWords(change, false, bar.tempo?.beatUnit).join(' ')}</span>}
+                {item.left.length > 0 && <span className="an-irnote">{t('analysis.ireal.also', { chords: item.left.map(e => e.name).join(', ') })}</span>}
+                {item.fermata && <span className="an-irf" title={t('analysis.fermata')}>𝄐</span>}
+                <span className="an-ircells">
+                    {item.cells.map((cell, i) => (
+                        <span className="an-ircell" key={i}>
+                            {cell === 'slash' ? <span className="an-irslash" title={t('analysis.ireal.held')}>/</span>
+                                : cell && (cell.fermata
+                                    ? <span className="an-irpair"><span className="an-irferm" title={t('analysis.fermata')}>𝄐</span>{nameEl(cell)}</span>
+                                    : nameEl(cell))}
+                        </span>
+                    ))}
+                </span>
+            </button>
+        );
+    };
+
     const first = piece.changes[0];
     return (
-        <div className="an-irv">
+        <div className="an-irv" ref={root}>
             <div className="an-irh">
                 <b>{title}</b>
                 <span>{artists.join(', ')}</span>
                 {first && <i>{changeWords(first, true, piece.bars[0]?.tempo?.beatUnit).join(' · ')}</i>}
             </div>
             {rows.map((row, r) => (
-                <div className="an-irr" key={r}>
-                    {row.map(bar => {
-                        const change = changes.get(bar.index);
-                        return (
-                            <button type="button" key={bar.index} ref={el => { els.current[bar.index] = el; }} className="an-irb" title={t('analysis.barN', { n: bar.number })}
-                                onClick={() => analysisPlayer.playFrom(bar.start)}>
-                                {marks.has(bar.index) && <span className="an-irm">{marks.get(bar.index)}</span>}
-                                {change && <span className="an-irc">{changeWords(change, false, bar.tempo?.beatUnit).join(' ')}</span>}
-                                {bar.fermatas.length > 0 && <span className="an-irf" aria-hidden="true">𝄐</span>}
-                                <span className={`an-irchords n${Math.min(3, cells[bar.index]!.length)}`}>
-                                    {cells[bar.index]!.map((name, i) => <b key={i}>{name.startsWith('N.C') || name === '‖' ? name : chordText(name)}</b>)}
-                                </span>
-                            </button>
-                        );
-                    })}
+                <div className="an-irr" key={r} style={{ gridTemplateColumns: row.widths.map(n => `minmax(min-content, ${n}fr)`).join(' ') }}>
+                    {row.bars.map(barEl)}
+                    {row.widths.slice(row.bars.length).map((_, i) => <span key={`blank${i}`} className="an-irblank" aria-hidden="true" />)}
                 </div>
             ))}
             {link && (

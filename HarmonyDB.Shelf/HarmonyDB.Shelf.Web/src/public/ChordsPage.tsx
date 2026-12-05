@@ -150,7 +150,7 @@ function Chords({ chordsId, share, inApp, title, artists }: { chordsId: string; 
         );
     }
 
-    const sheetBox = sheet && <div className="sheetbox"><ChordSheet sheet={sheet} settings={settings} /></div>;
+    const sheetBox = sheet && <div className="sheetbox"><ChordSheet sheet={sheet} settings={settings} analysis={analysis ? { chordsId, share } : undefined} /></div>;
     return (
         <div className="pane song">
             <div className="songpage">

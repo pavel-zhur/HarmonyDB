@@ -1,5 +1,7 @@
 // The score (MusicXML), engraved: its parts chosen to show (the first at first), the bar that sounds lit by the score's
 // own times on the recording, a tap on a bar plays from there. A score without times is drawn only, and says so.
+// No chord (N.C.) is drawn as a chord symbol, a chord symbol written with an offset stands at its own time, and a free
+// time has no time signature (score/engraving.ts).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +10,7 @@ import type { Score } from '../../data/analysis';
 import { analysisPlayer, useAnalysisClock } from '../clock';
 import { useThemeChange } from '../redraw';
 import { numberRepeats, usePartName, type PartIdentity } from '../partNames';
+import { freeTime, placeHarmonies, teachEngraver } from './score/engraving';
 
 interface Box { left: number; top: number; width: number; height: number }
 
@@ -70,6 +73,7 @@ export default function ScoreView({ score }: { score: Score }) {
     useEffect(() => {
         const el = host.current;
         if (!el) return;
+        teachEngraver();
         // every bar drawn as a measure of its own (no rests of many bars gathered into one): measure i is bar i
         const engraver = new OpenSheetMusicDisplay(el, {
             autoResize: false, backend: 'svg', drawTitle: false, drawComposer: false, drawCredits: false, drawPartNames: true,
@@ -79,8 +83,11 @@ export default function ScoreView({ score }: { score: Score }) {
         let alive = true;
         engraver.load(xml).then(() => {
             if (!alive) return;
+            freeTime(engraver, xml);
+            // (OSMD makes its engraving as it loads a score: made again with the chord symbols at their times)
+            if (placeHarmonies(engraver, xml)) engraver.updateGraphic();
             setState('ready');
-        }, () => alive && setState('failed'));
+        }).catch(() => alive && setState('failed'));
         return () => {
             alive = false;
             engraver.clear();

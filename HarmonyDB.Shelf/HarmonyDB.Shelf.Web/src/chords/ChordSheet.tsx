@@ -3,19 +3,28 @@
 // fingers on it change the chords' size (data-chords, --chords-scale). A tap on a chord plays it (and, when asked,
 // tells the caller which chord it was: the progression's search); a tap on a timed chord or word tells the player
 // while it follows the music, and a timed chord's window offers "play from here" (time.ts).
+// An analysis's sheet (`analysis`): a chord that has its place in the bars plays the notes of the analysis's chord at
+// that place (analysis/sheetChord.ts) — moved as the sheet is transposed, the full chord under simpler names — once the
+// analysis is there; a chord without a place plays by its name.
 
 import { useEffect, useMemo, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { NodeHtml, RepresentationSettings } from '../lib/representations';
+import { analysisQuery } from '../data/analysis';
+import { timelineChordAt } from '../analysis/sheetChord';
 import { forgetPlayedChord, playChord } from './sound';
 import { SheetLight, followTime, playsFrom, seek } from './time';
 import './chords.css';
 
-export function ChordSheet({ sheet, settings, onChord }: {
+export function ChordSheet({ sheet, settings, onChord, analysis }: {
     sheet: NodeHtml;
     settings: RepresentationSettings;
     /** a chord tapped: its index in the sheet */
     onChord?: (index: number) => void;
+    /** the analysis the sheet is of (its id; its share link's token, when opened by one) */
+    analysis?: { chordsId: string; share?: string | null };
 }) {
+    const queries = useQueryClient();
     const html = useMemo(() => sheet.asHtml(settings), [sheet, settings]);
     const box = useRef<HTMLDivElement>(null);
     const chordTap = useRef(onChord);
@@ -34,6 +43,16 @@ export function ChordSheet({ sheet, settings, onChord }: {
     // the fingerings of a chord tapped here do not outlive the sheet (another view, other chords, another page)
     useEffect(() => forgetPlayedChord, []);
 
+    /** The notes of the analysis's chord at the place of the sheet's chord `index`; null: it has no place, or the sheet is no analysis's. */
+    const analysisNotes = (index: number): Promise<readonly number[]> | null => {
+        const place = analysis ? sheet.getAllChords(settings)[index]?.place ?? null : null;
+        if (!analysis || !place || place.fraction === null) return null;
+        return queries.fetchQuery(analysisQuery(analysis.chordsId, analysis.share)).then(found => {
+            const chord = timelineChordAt(found.content?.timeline?.chords ?? [], place);
+            return (chord?.pitches ?? []).map(pitch => pitch + settings.transpose);
+        });
+    };
+
     const tap = (e: React.MouseEvent<HTMLDivElement>) => {
         const target = e.target as Element;
         const chord = target.closest('b.chord');
@@ -42,8 +61,9 @@ export function ChordSheet({ sheet, settings, onChord }: {
             const degree = chord.querySelector('.chord-degree')?.textContent ?? '';
             const name = (chord.textContent ?? '').slice(0, (chord.textContent ?? '').length - degree.length);
             const time = chord.getAttribute('data-time');
-            playChord(data, name, time !== null && playsFrom() ? Number(time) : null);
-            chordTap.current?.(Number(chord.getAttribute('chord-index')));
+            const index = Number(chord.getAttribute('chord-index'));
+            playChord(data, name, time !== null && playsFrom() ? Number(time) : null, analysisNotes(index));
+            chordTap.current?.(index);
         }
         const timed = target.closest('[data-time]');
         if (timed && timed !== box.current) seek(Number(timed.getAttribute('data-time')));

@@ -284,7 +284,7 @@ export function ChordsView({ chordsId, place, shown, onShow, onClose, onSwipe }:
                 // shows its views whether or not it has a text with chords (a piece without words has none)
                 <ChordsViewProvider value={representation}>
                     {timed
-                        ? <AnalysisViews chordsId={chordsId} sheet={sheet && <div className="sheetbox"><ChordSheet sheet={sheet} settings={representation} onChord={pickChord} /></div>}
+                        ? <AnalysisViews chordsId={chordsId} sheet={sheet && <div className="sheetbox"><ChordSheet sheet={sheet} settings={representation} onChord={pickChord} analysis={{ chordsId }} /></div>}
                             edit={place.page?.canAdd ? `/editor?playlist=${place.page.song.playlistId}&song=${place.page.song.id}&from=${chordsId}` : `/editor?from=${encodeURIComponent(chordsId)}`} />
                         : sheet && <div className="sheetbox"><ChordSheet sheet={sheet} settings={representation} onChord={pickChord} /></div>}
                 </ChordsViewProvider>

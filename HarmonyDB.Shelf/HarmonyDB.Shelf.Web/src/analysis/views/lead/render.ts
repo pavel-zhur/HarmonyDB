@@ -37,12 +37,20 @@ function glyph(parent: Element, ch: string, x: number, y: number, px: number, cl
     return node;
 }
 
-/** A text made of runs: plain text, and ♭ ♯ 𝄫 𝄪 from the music font. */
+/**
+ * A text made of runs: plain text, and ♭ ♯ 𝄫 𝄪 from the music font. A run of a chord's degree has its own size and weight
+ * and stands raised (each run says its line: a raised one would lift the runs after it).
+ */
 function runsText(parent: Element, runs: TextRun[], x: number, y: number, px: number, weight: number, cls?: string): SVGTextElement {
     const node = el('text', { y, 'font-size': px, 'font-weight': weight }, parent);
     if (cls) node.setAttribute('class', cls);
     for (const run of runs) {
-        const span = el('tspan', { x: x + run.x }, node);
+        const span = el('tspan', { x: x + run.x, y: y - (run.degree?.raise ?? 0) }, node);
+        if (run.degree) {
+            span.setAttribute('class', 'ls-degree');
+            span.setAttribute('font-size', r(run.degree.px));
+            span.setAttribute('font-weight', String(run.degree.weight));
+        }
         if (run.sign) {
             span.setAttribute('font-family', MUSIC_FONT);
             span.setAttribute('font-weight', '400');

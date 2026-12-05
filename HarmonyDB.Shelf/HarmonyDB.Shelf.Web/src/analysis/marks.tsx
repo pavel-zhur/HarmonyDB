@@ -6,7 +6,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { chordName, chordNameHtml, keyName, useChordsView } from '../chords/view';
 import type { RepresentationSettings } from '../lib/representations';
-import type { Change, Part } from './piece';
+import type { Change } from './piece';
 
 /** A chord's name as the sheet draws it and, small after it, its degree in the key in force (when degrees are shown). */
 export function ChordLabel({ name, degree }: { name: string; degree?: string | null }) {
@@ -26,13 +26,7 @@ export function useChordText(): (name: string) => string {
     return useCallback((name: string) => chordName(name, view), [view]);
 }
 
-/** What a part of a beat writes: its chord's name (as given), "N.C.", a stop, or nothing. */
-export function partName(part: Part): string | null {
-    if (part.chord?.name) return part.chord.name;
-    if (part.silence === 'noChord') return 'N.C.';
-    if (part.silence === 'stop') return '‖';
-    return null;
-}
+export { partName } from './piece';
 
 /** "F#m" → named as the chords are now. */
 export function shownKey(key: string, view: RepresentationSettings): string {

@@ -23,14 +23,26 @@
 
 import type { Lyrics } from '../../../data/analysis';
 import type { Piece, Chord } from '../../piece';
-import type { Names } from './names';
 import { valueOf, WHOLE, writeBar, type Note, type Place, type Span } from './rhythm';
 import { parseKey, type Key } from './spelling';
 import { writtenHeads, type Sound } from './voicing';
 
 const NO_CHORD = 'N.C.';
 
-export interface ChordEvent { pos: number; text: string; rest: boolean }
+/** How the sheet names its chords and keys (names.ts, useNames). */
+export interface Names {
+    /** a chord's text over the staff ("B♭m7/F") */
+    chord: (name: string) => string;
+    /** a chord's degree as the chord sheet shows it now ("VI/III"; the root's alone where the sheet drops the bass); null where degrees are not shown */
+    degree: (degree: string | null) => string | null;
+    /** the key a bar is written in ("Gm"): its signature is this key's */
+    key: (key: string) => string;
+    /** whether the chords are written in another key than the one they are given in */
+    transposed: boolean;
+}
+
+/** A chord symbol: where it stands, its name, its degree as shown after it ("VI/III"; null: none, or not shown) */
+export interface ChordEvent { pos: number; text: string; degree: string | null; rest: boolean }
 
 export interface Word { text: string; t: number; pos: number; line: number }
 
@@ -181,7 +193,9 @@ function placeChords(piece: Piece, bars: MusicBar[], names: Names): void {
         if (!sounds.has(c)) sounds.set(c, soundOf(c));
         return sounds.get(c) ?? null;
     };
-    const eventOf = (c: Chord | null, pos: number): ChordEvent => (c?.name ? { pos, text: names.chord(c.name), rest: false } : { pos, text: NO_CHORD, rest: true });
+    const eventOf = (c: Chord | null, pos: number): ChordEvent => (c?.name
+        ? { pos, text: names.chord(c.name), degree: names.degree(c.degree), rest: false }
+        : { pos, text: NO_CHORD, degree: null, rest: true });
     // what sounds: a chord (a run of one name is one chord here, written with its first chord's notes), or a silence by
     // what is written for it — two silences one after the other are two
     interface Now { chord: Chord | null; silence: string | null }

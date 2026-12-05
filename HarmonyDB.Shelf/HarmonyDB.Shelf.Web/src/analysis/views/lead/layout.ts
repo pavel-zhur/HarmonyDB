@@ -67,8 +67,11 @@ const MAX_BARS = 16;
 
 export type Measure = (text: string, px: number, weight: number) => number;
 
-/** A piece of a text: plain text in the text font, or a sign (♭ ♯ 𝄫 𝄪) from the music font. */
-export interface TextRun { text: string; sign: boolean; x: number; w: number }
+/**
+ * A piece of a text: plain text in the text font, or a sign (♭ ♯ 𝄫 𝄪) from the music font. A piece of a chord's degree
+ * has its own size and weight and stands raised (`degree`).
+ */
+export interface TextRun { text: string; sign: boolean; x: number; w: number; degree?: { px: number; weight: number; raise: number } }
 
 const CHORD_SIGNS: Record<string, GlyphName> = { '♭': 'chordFlat', '♯': 'chordSharp', '𝄫': 'chordDoubleFlat', '𝄪': 'chordDoubleSharp' };
 
@@ -90,6 +93,30 @@ function textRuns(text: string, px: number, weight: number, measure: Measure): {
         }
     }
     return { runs, w: x };
+}
+
+// A chord's degree after its name, as the chord sheet writes it (chords/chords.css, .chord-degree): three quarters of
+// the name's size, a quarter of its own size after the name, raised by half of it, lighter.
+const DEGREE_SIZE = 0.75, DEGREE_GAP = 0.25, DEGREE_RAISE = 0.5, DEGREE_WEIGHT = 500;
+
+// A degree's sharps and flats written as signs, as a name's are — of a Roman degree only, the chord's and its bass's after
+// a slash ("bVII/#IV" → "♭VII/♯IV"); any other text as it is.
+const ROMAN = /^([#b]+)(I|II|III|IV|V|VI|VII)$/;
+export function degreeText(degree: string): string {
+    return degree.split('/').map(part => {
+        const m = ROMAN.exec(part);
+        return m ? m[1]!.replace(/b/g, '♭').replace(/#/g, '♯') + m[2]! : part;
+    }).join('/');
+}
+
+/** A chord symbol: its name, and after it, smaller and raised, its degree when it has one shown. */
+function symbolOf(event: ChordEvent, sizes: Sizes, measure: Measure): { runs: TextRun[]; w: number } {
+    const name = textRuns(event.text, sizes.chord, 600, measure);
+    if (!event.degree) return name;
+    const px = DEGREE_SIZE * sizes.chord, at = name.w + DEGREE_GAP * px;
+    const degree = textRuns(degreeText(event.degree), px, DEGREE_WEIGHT, measure);
+    const own = { px, weight: DEGREE_WEIGHT, raise: DEGREE_RAISE * px };
+    return { runs: [...name.runs, ...degree.runs.map(run => ({ ...run, x: at + run.x, degree: own }))], w: at + degree.w };
 }
 
 /**
@@ -286,9 +313,9 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
         // time signature — on a line's first bar the line's own signature says it
         const key = mb.keyChange ? keySigns(mb.keyChange.from, mb.keyChange.to) : [];
         const keyW = key.length ? (SIG_LEFT + signsWidth(key)) * S : 0;
-        const events: ChordMark[] = mb.events.map(e => ({ pos: e.pos, symbol: textRuns(e.text, sizes.chord, 600, measure), event: e, reminder: false }));
+        const events: ChordMark[] = mb.events.map(e => ({ pos: e.pos, symbol: symbolOf(e, sizes, measure), event: e, reminder: false }));
         const reminder: ChordMark | null = mb.sounding && !(events.length && events[0]!.pos === 0)
-            ? { pos: 0, symbol: textRuns(mb.sounding.text, sizes.chord, 600, measure), event: mb.sounding, reminder: true }
+            ? { pos: 0, symbol: symbolOf(mb.sounding, sizes, measure), event: mb.sounding, reminder: true }
             : null;
         let textW = 0;
         const words = mb.words.map(w => {
