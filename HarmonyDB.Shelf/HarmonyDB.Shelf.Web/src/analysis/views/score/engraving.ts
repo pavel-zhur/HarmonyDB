@@ -1,15 +1,15 @@
 // What the Score view has OSMD (opensheetmusicdisplay 2.3.1, pinned exactly: this leans on its inner methods) do beyond
 // its own reading and engraving:
 //
-//   teachEngraver()               once, before a score is loaded: no chord (N.C.) read and drawn as a chord symbol; a
-//                                 symbol at its own time spaced and placed there
+//   teachEngraver()               once, before a score is loaded: chord symbols read and written as the score writes
+//                                 them, no chord (N.C.) among them (symbols.ts); a symbol at its own time spaced and
+//                                 placed there
+//   doubleSigns(osmd)             for an engraver, before it loads a score: two or three sharps or flats in a chord
+//                                 symbol written ##, bb, ###, bbb (symbols.ts)
 //   freeTime(osmd, xml)           after loading: a free time (<senza-misura/>) drawn with no time signature
 //   placeHarmonies(osmd, xml)     after loading: each chord symbol written with an <offset> moved to its own time;
 //                                 → whether any is (the engraving is then to be made again: osmd.updateGraphic())
 //
-// - No chord: MusicXML writes it as a <harmony> of the kind "none", often without a root; OSMD's reader drops a symbol
-//   without a root. It is read as OSMD keeps a symbol without a root — the kind "none", above the staff, or below it as
-//   the score asks — and OSMD writes that kind "N.C.".
 // - A chord symbol at a time where no note of its staff begins (a "lone" one, over a note held or a rest) is neither
 //   spaced nor placed by OSMD at its time: it reckons its measure's width as if the symbol stood at the measure's start,
 //   and spreads it across the measure from the first note to the end whatever the notes. Here the measure is made wide
@@ -21,6 +21,7 @@
 import * as OSMD from 'opensheetmusicdisplay';
 import type { GraphicalMeasure, MusicSystem, OpenSheetMusicDisplay, SourceMeasure, SourceStaffEntry } from 'opensheetmusicdisplay';
 import { offsetPlace, placeSymbols, stopsOf, wideEnough, type StaffPlace, type SymbolAt } from './places';
+import { teachChordSymbols, writeDoubleSigns } from './symbols';
 
 // ---- the MusicXML read for it --------------------------------------------------------------------------------
 
@@ -138,12 +139,7 @@ export function placeHarmonies(osmd: OpenSheetMusicDisplay, xml: string): boolea
 
 // ---- taught once -----------------------------------------------------------------------------------------------
 
-/** What of OSMD's inner reader and calculator is used here (protected, or not in its typings). */
-interface XmlElement { element(name: string): { value: string } | undefined; attribute(name: string): { value: string } | undefined }
-interface Reader {
-    readChordSymbol(harmony: XmlElement, sheet: { Rules: unknown }, key: unknown): unknown;
-    readPlacement(harmony: XmlElement): unknown;
-}
+/** What of OSMD's inner calculator is used here (protected, or not in its typings). */
 interface Calculator {
     rules: { ChordSymbolXSpacing: number };
     calculateMeasureWidthFromStaffEntries(column: GraphicalMeasure[], least: number): number;
@@ -170,21 +166,17 @@ function staffPlaces(measure: GraphicalMeasure | undefined): StaffPlace[] {
     }));
 }
 
+export function doubleSigns(osmd: OpenSheetMusicDisplay): void {
+    writeDoubleSigns(OSMD, osmd.EngravingRules);
+}
+
 let taught = false;
 
 export function teachEngraver(): void {
     if (taught) return;
     taught = true;
 
-    const reader = OSMD.ChordSymbolReader as unknown as Reader;
-    const read = reader.readChordSymbol;
-    reader.readChordSymbol = function (harmony, sheet, key) {
-        const kind = harmony.element('kind');
-        if (!kind || kind.value.trim() !== 'none') return read.call(this, harmony, sheet, key);
-        const below = harmony.attribute('placement')?.value === 'below';
-        return new OSMD.ChordSymbolContainer(undefined as never, OSMD.ChordSymbolEnum.none, undefined as never, [], sheet.Rules as never,
-            (below ? reader.readPlacement(harmony) : undefined) as never);
-    };
+    teachChordSymbols(OSMD);
 
     const calculator = OSMD.VexFlowMusicSheetCalculator.prototype as unknown as Calculator;
     const width = calculator.calculateMeasureWidthFromStaffEntries, place = calculator.calculateChordSymbolsXPositions;

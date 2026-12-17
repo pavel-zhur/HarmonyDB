@@ -1,7 +1,7 @@
 // The score (MusicXML), engraved: its parts chosen to show (the first at first), the bar that sounds lit by the score's
 // own times on the recording, a tap on a bar plays from there. A score without times is drawn only, and says so.
-// No chord (N.C.) is drawn as a chord symbol, a chord symbol written with an offset stands at its own time, and a free
-// time has no time signature (score/engraving.ts).
+// Chord symbols are written as the score writes them, no chord (N.C.) among them, a chord symbol written with an offset
+// stands at its own time, and a free time has no time signature (score/engraving.ts).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ import type { Score } from '../../data/analysis';
 import { analysisPlayer, useAnalysisClock } from '../clock';
 import { useThemeChange } from '../redraw';
 import { numberRepeats, usePartName, type PartIdentity } from '../partNames';
-import { freeTime, placeHarmonies, teachEngraver } from './score/engraving';
+import { doubleSigns, freeTime, placeHarmonies, teachEngraver } from './score/engraving';
 
 interface Box { left: number; top: number; width: number; height: number }
 
@@ -79,6 +79,7 @@ export default function ScoreView({ score }: { score: Score }) {
             autoResize: false, backend: 'svg', drawTitle: false, drawComposer: false, drawCredits: false, drawPartNames: true,
             autoGenerateMultipleRestMeasuresFromRestMeasures: false,
         });
+        doubleSigns(engraver);
         osmd.current = engraver;
         let alive = true;
         engraver.load(xml).then(() => {
