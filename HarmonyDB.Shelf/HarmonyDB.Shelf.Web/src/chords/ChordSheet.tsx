@@ -3,9 +3,9 @@
 // fingers on it change the chords' size (data-chords, --chords-scale). A tap on a chord plays it (and, when asked,
 // tells the caller which chord it was: the progression's search); a tap on a timed chord or word tells the player
 // while it follows the music, and a timed chord's window offers "play from here" (time.ts).
-// An analysis's sheet (`analysis`): a chord that has its place in the bars plays the notes of the analysis's chord at
-// that place (analysis/sheetChord.ts) — moved as the sheet is transposed, the full chord under simpler names — once the
-// analysis is there; a chord without a place plays by its name.
+// An analysis's sheet (`analysis`): a chord that has its place in the bars plays the notes of the analysis's chord
+// sounding at that place (analysis/sheetChord.ts) — moved as the sheet is transposed, the full chord under simpler names
+// — once the analysis is there; a chord without a place plays by its name.
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -48,7 +48,8 @@ export function ChordSheet({ sheet, settings, onChord, analysis }: {
         const place = analysis ? sheet.getAllChords(settings)[index]?.place ?? null : null;
         if (!analysis || !place || place.fraction === null) return null;
         return queries.fetchQuery(analysisQuery(analysis.chordsId, analysis.share)).then(found => {
-            const chord = timelineChordAt(found.content?.timeline?.chords ?? [], place);
+            const timeline = found.content?.timeline;
+            const chord = timeline ? timelineChordAt(timeline, place) : null;
             return (chord?.pitches ?? []).map(pitch => pitch + settings.transpose);
         });
     };
