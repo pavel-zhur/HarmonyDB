@@ -1,5 +1,7 @@
 // The versions: what changed from release to release, the latest first.
 
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Page } from '../../app/panes';
 import { formatDate } from '../../i18n';
@@ -7,6 +9,16 @@ import type { en } from '../../i18n/en';
 import './about.css';
 
 type Release = keyof typeof en.versions.items;
+type Look = keyof typeof en.versions.looks;
+
+// How the shelf looked: a screen of a computer and two of a phone, under the release they belong to.
+const looks: Partial<Record<Release, [Look, string][]>> = {
+    v1_2: [['now', '2026-12']],
+    v0_10: [['limitless', '2023-12-30']],
+    v0_2: [['designer', '2023-06-22']],
+    v0_1: [['first', '2023-05-10'], ['sketch', '2023-05-01']],
+};
+const shots = ['desktop', 'phone-1', 'phone-2'];
 
 const releases: [Release, string, string][] = [
     ['v1_2', '1.2', '2026-11-15'], ['v1_1', '1.1', '2024-10-01'], ['v1_0', '1.0', '2024-05-21'], ['v0_13', '0.13', '2024-05-01'],
@@ -17,6 +29,13 @@ const releases: [Release, string, string][] = [
 
 export function VersionsScreen() {
     const { t } = useTranslation();
+    const [open, setOpen] = useState<string>();
+    useEffect(() => {
+        if (!open) return;
+        const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(undefined);
+        document.addEventListener('keydown', key);
+        return () => document.removeEventListener('keydown', key);
+    }, [open]);
     return (
         <Page>
             <h1>{t('tools.versions')}</h1>
@@ -26,9 +45,28 @@ export function VersionsScreen() {
                         <b>{t('versions.version', { v: version })}</b> <span className="muted small">· {formatDate(date)}</span>
                         {i === 0 && <span className="ab-latest">{t('versions.latest')}</span>}
                         <ul>{Object.values(t(`versions.items.${key}`, { returnObjects: true }) as Record<string, string>).map(item => <li key={item}>{item}</li>)}</ul>
+                        {looks[key]?.map(([look, name]) => (
+                            <figure key={look} className="ab-look">
+                                <figcaption className="muted small">{t(`versions.looks.${look}`)}</figcaption>
+                                <div className="ab-shots">
+                                    {shots.map(shot => {
+                                        const src = `/img/looks/${name}-${shot}.png`;
+                                        return (
+                                            <button key={shot} type="button" className={`ab-shot ab-${shot === 'desktop' ? 'desk' : 'phone'}`} onClick={() => setOpen(src)}>
+                                                <img src={src} alt={t(`versions.looks.${look}`)} loading="lazy" />
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </figure>
+                        ))}
                     </section>
                 ))}
             </div>
+            {open && createPortal(
+                <div className="scrim ab-big" onClick={() => setOpen(undefined)}><img src={open} alt="" /></div>,
+                document.getElementById('root')!,
+            )}
         </Page>
     );
 }

@@ -241,6 +241,13 @@ export const toolScreens = {
     versions: {
         version: 'Version {{v}}',
         latest: 'latest',
+        looks: {
+            now: 'How it looks now',
+            limitless: 'The Limitless theme',
+            designer: 'The designer’s design',
+            first: 'How the first version looked',
+            sketch: 'Before it, on 1 May 2023: the very first design',
+        },
         items: {
             v1_2: {
                 i0: 'No more clubs: there are people and playlists. A playlist or single chords are shared by a link. A mark, a place in a playlist and a key are three separate things now, not one like.',

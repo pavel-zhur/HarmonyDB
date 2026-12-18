@@ -10,3 +10,11 @@
 .ab-latest { margin-left: 8px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
 .ab-search { display: flex; gap: 8px; align-items: center; }
 .ab-search .search { flex: 1; min-width: 0; }
+.ab-look { margin: 12px 0 0; }
+.ab-look figcaption { margin-bottom: 6px; }
+.ab-shots { display: flex; gap: 8px; align-items: flex-start; }
+.ab-shot { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); cursor: zoom-in; }
+.ab-shot:hover { border-color: var(--accent); }
+.ab-shot img { display: block; height: 110px; width: auto; }
+.ab-big { cursor: zoom-out; }
+.ab-big img { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: var(--shadow); }
