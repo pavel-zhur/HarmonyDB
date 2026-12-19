@@ -84,10 +84,6 @@ public abstract class Io
             error: error ?? "Выберите один из предложенных вариантов, пожалуйста.");
     }
 
-    public (string? strict, string? free) SemiStrictChoice(string request, IReadOnlyCollection<string> buttons)
-        => FreeChoice(request, buttons)
-            .SelectSingle(x => buttons.Contains(x) ? ((string?)x, (string?)null) : (null, x));
-
     public T StrictChoice<T>(string request, Func<string, T> selector, IReadOnlyCollection<string>? buttons = null, string? error = null)
     {
         var currentRequest = request;
