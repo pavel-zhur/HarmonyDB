@@ -130,6 +130,10 @@ services:
       Index__InternalClients__1__Name: import
       Index__InternalClients__1__Key: ${INDEX_IMPORT_KEY}
       Index__InternalClients__1__Scopes__0: index
+      # the admin site reads the headers of the illustrated chords
+      Index__InternalClients__2__Name: admin
+      Index__InternalClients__2__Key: ${INDEX_ADMIN_KEY:?}
+      Index__InternalClients__2__Scopes__0: index
 
       # ---------- Illustrations ----------
       # the address of this module as browsers reach it: the pictures are shown from it
@@ -188,20 +192,20 @@ services:
         PROJECT: OneShelf.Admin.Web
     environment:
       ASPNETCORE_HTTP_PORTS: "80"
-      DatabaseProvider: PostgreSql
-      ConnectionStrings__SongsDatabase: "Host=postgres;Database=${PG_DATABASE};Username=${PG_ROLE_SONGS};Password=${PG_PASSWORD_SONGS}"
       IllustrationsApiClientOptions__Endpoint: &illustrations-endpoint http://api/illustrations/api/
       IllustrationsApiClientOptions__MasterCode: *functions-key
       BillingApiClientOptions__Endpoint: *billing-endpoint
       BillingApiClientOptions__MasterCode: *functions-key
-      AdminOptions__TenantId: ${ADMIN_TENANT_ID}
       # the pages of the new shelf's people, through shelf-api's internal API
       ShelfAdmin__BaseUrl: http://shelf-api/
       ShelfAdmin__Key: ${SHELF_ADMIN_KEY:?}
+      # the titles of the illustrated chords, from the index
+      Index__Name: index
+      Index__Endpoint: http://api/index/api/
+      Index__Key: ${INDEX_ADMIN_KEY:?}
     ports:
       - "${ADMIN_WEB_PORT}:80"
     depends_on:
-      - postgres
       - api
       - shelf-api
 
