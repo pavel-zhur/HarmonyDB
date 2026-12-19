@@ -139,10 +139,6 @@ services:
       Illustrations__InternalClients__0__Name: shelf
       Illustrations__InternalClients__0__Key: ${ILLUSTRATIONS_SHELF_KEY}
       Illustrations__InternalClients__0__Scopes__0: illustrations
-      # the import from the old shelf gives the old illustrations' addresses their chords ids (aliases)
-      Illustrations__InternalClients__1__Name: import
-      Illustrations__InternalClients__1__Key: ${ILLUSTRATIONS_IMPORT_KEY}
-      Illustrations__InternalClients__1__Scopes__0: illustrations.aliases
 
       # ---------- the bots ----------
       # They answer only what a poller (the "bots" profile) brings them from Telegram.
