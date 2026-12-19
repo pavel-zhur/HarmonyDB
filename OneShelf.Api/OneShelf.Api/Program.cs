@@ -1,6 +1,5 @@
 using HarmonyDB.Analyses.Api;
 using HarmonyDB.Index.Api;
-using OneShelf.Authorization.Api;
 using OneShelf.Billing.Api;
 using OneShelf.Collectives.Api;
 using OneShelf.Common.Api.Hosting;
@@ -15,7 +14,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddApiModules(
     new IndexModule(),
     new AnalysesModule(),
-    new AuthorizationModule(),
     new BillingModule(),
     new CollectivesModule(),
     new IllustrationsModule(),

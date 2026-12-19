@@ -65,14 +65,6 @@ services:
       OpenAiOptions__SongImagesPromptsModel: ${OPENAI_SONG_IMAGES_PROMPTS_MODEL}
       OpenAiOptions__SongImagesModel: ${OPENAI_SONG_IMAGES_MODEL}
 
-      # ---------- Authorization ----------
-      # The local way in without Telegram, off unless ALLOW_BAD_HASH is true: a login of any user is accepted
-      # when it carries BAD_HASH in place of Telegram's hash.
-      Authorization__AuthorizationOptions__AllowBadHash: ${ALLOW_BAD_HASH:-false}
-      Authorization__AuthorizationOptions__BadHash: ${BAD_HASH:-}
-      # the bot whose Telegram logins are accepted
-      Authorization__AuthorizationOptions__BotTokens__0: ${TELEGRAM_BOT_TOKEN}
-
       # ---------- Billing ----------
       # (the songs database only)
 

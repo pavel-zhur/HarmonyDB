@@ -41,7 +41,6 @@ public sealed class ModuleSeparationTests
     private static readonly (string From, string To)[] Inherited =
     [
         // the old modules' reaches into the old shelf's songs database
-        ("OneShelf.Authorization.Api", SongsDatabase),
         ("OneShelf.Billing.Api", SongsDatabase),
 
         // the bots built on the old shelf's bot

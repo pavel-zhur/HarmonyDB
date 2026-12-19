@@ -13,6 +13,5 @@ public static class ServiceCollectionExtensions
                 services.GetRequiredService<IConfiguration>(),
                 nameof(SongsDatabase),
                 SongsDatabase.PostgreSqlMigrationsAssembly))
-            .AddSingleton<SongsDatabaseMemory>()
-            .AddScoped<SongsOperations>();
+            .AddSingleton<SongsDatabaseMemory>();
 }

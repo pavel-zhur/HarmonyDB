@@ -1,6 +1,4 @@
-﻿using System.Data;
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using OneShelf.Common.Database.Songs.Model;
 using OneShelf.Common.Database.Songs.Model.Enums;
 using OneShelf.Common.Database.Songs.Services;
@@ -52,25 +50,6 @@ public class SongsDatabase : DbContext
     public required DbSet<LikeCategory> LikeCategories { get; set; }
     
     public required DbSet<BillingUsage> BillingUsages { get; set; }
-
-    /// <summary>
-    /// Takes the next song index of the tenant. The tenant's row stays locked until the transaction ends.
-    /// </summary>
-    public async Task<int> GetNextSongIndex(int tenantId)
-    {
-        if (Database.IsNpgsql())
-        {
-            return (await Database.SqlQuery<int>($"""
-                update "Tenants" set "LatestUsedIndex" = "LatestUsedIndex" + 1 where "Id" = {tenantId}
-                returning "LatestUsedIndex" as "Value"
-                """).ToListAsync()).Single();
-        }
-
-        return (await Database.SqlQuery<int>($"exec getnextsongindex @tenantid={new SqlParameter("tenantid", SqlDbType.Int)
-        {
-            Value = tenantId
-        }}").ToListAsync()).Single();
-    }
 
     /// <summary>
     /// The chords views of all users, without a view followed by the same chords within ten minutes

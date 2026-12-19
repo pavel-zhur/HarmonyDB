@@ -29,7 +29,7 @@ app, with the songs' chords, their analyses and recordings. Its backend and its 
 `HarmonyDB.Shelf/README.md` and `HarmonyDB.Shelf/HarmonyDB.Shelf.Web/README.md`.
 
 ## Technical features
-- The backend is a set of ordinary ASP.NET Core applications run with Docker Compose (see `docker/`). The services that used to be separate apps — the index, authorization, billing, collectives, illustrations, the song sources, the Telegram bots — are modules of one application: each keeps its own endpoints, settings and client, and they still talk to each other over HTTP with keys, so any of them can be split off again.
+- The backend is a set of ordinary ASP.NET Core applications run with Docker Compose (see `docker/`). The services that used to be separate apps — the index, billing, collectives, illustrations, the song sources, the Telegram bots — are modules of one application: each keeps its own endpoints, settings and client, and they still talk to each other over HTTP with keys, so any of them can be split off again.
 - Data is stored in one PostgreSQL database, a schema per service.
 - The index keeps its data fully in memory in compact arrays (about 1.3 GB for 1.2 million songs).
 - Telegram updates are received either by webhooks or by a small poller application, so everything can run on a developer machine.
