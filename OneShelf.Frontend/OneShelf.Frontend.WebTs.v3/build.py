@@ -1,7 +1,7 @@
-"""Собирает index.html из src.html: вшивает картинки шапки и логотипа из WebTs."""
+"""Собирает index.html из src.html: вшивает картинки шапки и логотипа из нового шкафа (HarmonyDB.Shelf.Web/public/img)."""
 import base64, os
 H = os.path.dirname(os.path.abspath(__file__))
-A = os.path.join(H, '..', 'OneShelf.Frontend.WebTs', 'public', 'assets', 'images', 'my')
+A = os.path.join(H, '..', '..', 'HarmonyDB.Shelf', 'HarmonyDB.Shelf.Web', 'public', 'img')
 b = lambda f: 'data:image/png;base64,' + base64.b64encode(open(os.path.join(A, f), 'rb').read()).decode()
 out = open(os.path.join(H, 'src.html'), encoding='utf-8').read().replace('%%HEADER%%', b('header.png'))
 for i in range(1, 6):
