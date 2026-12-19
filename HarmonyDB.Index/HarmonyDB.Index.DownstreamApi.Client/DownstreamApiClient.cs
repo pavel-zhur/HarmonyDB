@@ -51,9 +51,6 @@ public class DownstreamApiClient
     public async Task V1Ping(int sourceIndex)
         => await _clients[sourceIndex].V1Ping();
 
-    public async Task<Dictionary<string, UriAttributes>> V1GetSourcesAndExternalIds(int sourceIndex, IEnumerable<Uri> uris)
-        => await _clients[sourceIndex].V1GetSourcesAndExternalIds(_securityContext.OutputIdentity, uris);
-
     private bool IsAvailable(DownstreamApiClientOptions.DownstreamSourceOptions downstreamOptions)
     {
         var tags = _securityContext.TenantTags;

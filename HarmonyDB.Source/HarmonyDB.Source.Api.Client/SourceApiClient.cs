@@ -42,11 +42,4 @@ public class SourceApiClient : ApiClientBase<SourceApiClient>
 
     public async Task V1Ping()
         => await Ping(SourceApiUrls.V1Ping);
-
-    public async Task<Dictionary<string, UriAttributes>> V1GetSourcesAndExternalIds(Identity identity, IEnumerable<Uri> uris)
-        => (await Post<GetSourcesAndExternalIdsRequest, GetSourcesAndExternalIdsResponse>(SourceApiUrls.V1GetSourcesAndExternalIds, new()
-        {
-            Identity = identity,
-            Uris = uris.ToList(),
-        })).Attributes;
 }
