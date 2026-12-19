@@ -126,14 +126,10 @@ services:
       Index__InternalClients__0__Name: shelf
       Index__InternalClients__0__Key: ${INDEX_SHELF_KEY}
       Index__InternalClients__0__Scopes__0: index
-      # the import from the old shelf (HarmonyDB.Shelf.Import) resolves the old addresses at the relay
-      Index__InternalClients__1__Name: import
-      Index__InternalClients__1__Key: ${INDEX_IMPORT_KEY}
-      Index__InternalClients__1__Scopes__0: index
       # the admin site reads the headers of the illustrated chords
-      Index__InternalClients__2__Name: admin
-      Index__InternalClients__2__Key: ${INDEX_ADMIN_KEY:?}
-      Index__InternalClients__2__Scopes__0: index
+      Index__InternalClients__1__Name: admin
+      Index__InternalClients__1__Key: ${INDEX_ADMIN_KEY:?}
+      Index__InternalClients__1__Scopes__0: index
 
       # ---------- Illustrations ----------
       # the address of this module as browsers reach it: the pictures are shown from it
@@ -388,27 +384,6 @@ services:
       - ${AUDIO_SECRETS_DIR}/youtube-auth.json:/secrets/youtube-auth.json:ro
     depends_on:
       - postgres
-
-  # The one-off import of the old shelf's data into the new one (HarmonyDB.Shelf.Import), run by hand, never started by
-  # "up" (see its README). Who is who in the old data and the keys it calls the relay with are in the git-ignored
-  # import.json beside this file (see import.example.json).
-  shelf-import:
-    profiles: ["import"]
-    build:
-      <<: *app-build
-      args:
-        PROJECT: HarmonyDB.Shelf.Import
-    environment:
-      ConnectionStrings__Shelf: "Host=postgres;Database=shelf;Username=shelf;Password=${SHELF_DB_PASSWORD}"
-      ConnectionStrings__OldShelf: "Host=postgres;Database=${PG_DATABASE};Username=${PG_ROLE_SONGS};Password=${PG_PASSWORD_SONGS}"
-      ConnectionStrings__OldOwnChords: "Host=postgres;Database=${PG_DATABASE};Username=${PG_ROLE_COLLECTIVES};Password=${PG_PASSWORD_COLLECTIVES}"
-      ConnectionStrings__OldIllustrations: "Host=postgres;Database=${PG_DATABASE};Username=${PG_ROLE_ILLUSTRATIONS};Password=${PG_PASSWORD_ILLUSTRATIONS}"
-      Relay__Endpoint: http://api/index/api/
-      Relay__Key: ${INDEX_IMPORT_KEY}
-      Illustrations__Endpoint: http://api/illustrations/api/
-      Illustrations__Key: ${ILLUSTRATIONS_IMPORT_KEY}
-    volumes:
-      - ./import.json:/app/appsettings.json:ro
 
 networks:
   # The new shelf's web servers and its API, on a subnet of their own that does not move when the network is made anew:

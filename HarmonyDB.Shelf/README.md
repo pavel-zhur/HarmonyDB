@@ -49,8 +49,7 @@ before authorization. See
   the person's permissions as stored now; a client acting for the person passes what the person allowed it, and gets
   the intersection, and its identity is marked delegated (`user.IsDelegated()`). `user.GetAccountId()` is the account
   (null for a guest).
-- **Marks**: the kinds are `MarkKinds` in `HarmonyDB.Shelf.Model/Marks` (the three hearts of the old shelf's levels of
-  like are `MarkKinds.OldLikeLevels`); the database keeps the key as text.
+- **Marks**: the kinds are `MarkKinds` in `HarmonyDB.Shelf.Model/Marks`; the database keeps the key as text.
 - **Rate limits**: the foundation has the one rate limiter of the app (a refusal is 429 `too_many_requests`). An area
   adds a policy in `AddServices` and puts it on its endpoints:
 

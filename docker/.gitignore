@@ -1,3 +1,2 @@
 .env
-import.json
 docker-compose.local.yml
