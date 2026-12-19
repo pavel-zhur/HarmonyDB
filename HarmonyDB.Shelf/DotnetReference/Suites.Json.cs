@@ -7,8 +7,7 @@ namespace DotnetReference;
 
 public static partial class Suites
 {
-    /// <summary>The options of the places the original serializes: the API clients (ApiClientBase) and JsonSerializer's defaults
-    /// (what the site stores on the device).</summary>
+    /// <summary>The two namings the models are written with: camelCase (the APIs) and JsonSerializer's defaults.</summary>
     public static readonly JsonSerializerOptions Camel = CreateCamel();
 
     private static JsonSerializerOptions CreateCamel()
@@ -24,10 +23,6 @@ public static partial class Suites
     public static readonly IReadOnlyDictionary<string, Type> ModelTypes = new[]
         {
             typeof(NodeHtml).Assembly,
-            typeof(OneShelf.Frontend.Api.Model.V3.Databasish.Collection).Assembly,
-            typeof(HarmonyDB.Source.Api.Model.V1.Chords).Assembly,
-            typeof(OneShelf.Collectives.Api.Model.V2.Sub.Collective).Assembly,
-            typeof(OneShelf.Authorization.Api.Model.Identity).Assembly,
         }
         .SelectMany(a => a.GetTypes())
         .Where(t => t.FullName != null)

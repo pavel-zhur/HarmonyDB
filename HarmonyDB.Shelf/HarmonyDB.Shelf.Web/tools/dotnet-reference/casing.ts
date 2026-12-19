@@ -1,6 +1,6 @@
 // Writes src/lib/common/dotnet/invariantCasing.ts from what .NET gives for ToLowerInvariant / ToUpperInvariant of
 // every code point (the "chars" case of the reference program):
-//   npx vite-node tools/dotnet-reference/casing.ts -- <outputs.jsonl with the chars case>
+//   node --experimental-transform-types tools/dotnet-reference/casing.ts <outputs.jsonl with the chars case>
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

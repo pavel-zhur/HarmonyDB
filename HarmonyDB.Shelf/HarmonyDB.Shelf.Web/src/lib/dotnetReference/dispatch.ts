@@ -1,21 +1,10 @@
 // Runs a case through the TypeScript ports and returns what they give, in the neutral form that
-// tools/dotnet-reference/DotnetReference (the real C# libraries) writes for the same case. Each function here mirrors
-// the one of the same name in DotnetReference/Suites*.cs: the same calls, in the same order, projected the same way.
+// HarmonyDB.Shelf/DotnetReference (the real C# libraries) writes for the same case. Each function here mirrors the one
+// of the same name in DotnetReference/Suites*.cs: the same calls, in the same order, projected the same way.
 
-import { NoteAlteration } from '../common/HarmonyDB.Common/NoteAlteration';
-import { transposition } from '../common/HarmonyDB.Common/Transposition/TranspositionExtensions';
-import { Separators, searchSyntaxAnySeparatorsToRemove, searchSyntaxRemoveSeparators, toSearchSyntax } from '../common/HarmonyDB.Common.FullTextSearch/FullTextSearchExtensions';
-import { getFragments } from '../common/HarmonyDB.Common.FullTextSearch/SearchHighlightingTools';
-import type { ILike } from '../common/OneShelf.Common.Songs/ILike';
-import { buildCache, find } from '../common/OneShelf.Common.Songs/FullTextSearch/FullTextSearchLogic';
-import type { ISearchableArtist } from '../common/OneShelf.Common.Songs/FullTextSearch/ISearchableArtist';
-import type { ISearchableSong } from '../common/OneShelf.Common.Songs/FullTextSearch/ISearchableSong';
-import { calculateHash } from '../common/OneShelf.Common.Songs/Hashing/MyHashExtensions';
-import { getRating } from '../common/OneShelf.Common.Songs/SongsConstants';
 import { once, withIndices } from '../common/OneShelf.Common/Extensions';
 import { fromBase64String, toBase64String } from '../common/dotnet/Convert';
-import { DateTime } from '../common/dotnet/DateTime';
-import { enumParse, enumToString } from '../common/dotnet/Enum';
+import type { DateTime } from '../common/dotnet/DateTime';
 import { int64HashCode, singleHashCode } from '../common/dotnet/hashCode';
 import { htmlAttributeEncode, htmlEncode } from '../common/dotnet/html';
 import { orderBy, compareStrings } from '../common/dotnet/Linq';
@@ -24,13 +13,12 @@ import { byteParse, compareInts, formatN, formatP, toFloat } from '../common/dot
 import { Out } from '../common/dotnet/Out';
 import { PriorityQueue } from '../common/dotnet/PriorityQueue';
 import {
-    containsIgnoreCase, isDigit, isNullOrWhiteSpace, isUpper, isWhiteSpace, replaceIgnoreCase, split, startsWithIgnoreCase,
-    StringSplitOptions, toLowerInvariant, toLowerInvariantChar, toUpperInvariant, trim, tryParseInt32,
+    containsIgnoreCase, isDigit, isNullOrWhiteSpace, isUpper, isWhiteSpace, replaceIgnoreCase, startsWithIgnoreCase, toLowerInvariant,
+    toLowerInvariantChar, toUpperInvariant, trim, tryParseInt32,
 } from '../common/dotnet/text';
-import { camelCaseJsonSerializerOptions, defaultJsonSerializerOptions, deserialize, jsonByte, jsonDateTime, jsonDouble, jsonGuid, jsonInt32, jsonInt64, jsonNullable, jsonSingle, jsonString, serialize, toCamelCase, type JsonContract } from '../common/dotnet/json/JsonSerializer';
+import { camelCaseJsonSerializerOptions, defaultJsonSerializerOptions, deserialize, jsonByte, jsonBytes, jsonDateTime, jsonDouble, jsonGuid, jsonInt32, jsonInt64, jsonSingle, jsonString, serialize, toCamelCase, type JsonContract } from '../common/dotnet/json/JsonSerializer';
 import { writeJsonDouble, writeJsonSingle, writeJsonString } from '../common/dotnet/json/JsonWriter';
 import type { ILogger } from '../common/dotnet/Logging';
-import { NoteAlterationJson } from '../common/HarmonyDB.Common/NoteAlteration';
 import { NodeHtml, Note, RepresentationSettings, type SimplificationMode } from '../representations';
 import type { ChordsProgression } from '../analysis/Models/ChordsProgression';
 import type { ChordType } from '../analysis/Models/ChordType';
@@ -60,7 +48,6 @@ import type { StructureLink } from '../analysis/Models/Structure/StructureLink';
 import { BlocksChartParameters } from '../analysis/Models/TextGraphics/BlocksChartParameters';
 import type { HarmonyDataV1 } from '../analysis/Models/V1/HarmonyDataV1';
 import type { ChordDataV1 } from '../analysis/Models/V1/ChordDataV1';
-import { CompressedChordsProgressionDataV1 } from '../analysis/Models/V1/CompressedChordsProgressionDataV1';
 import { ChordDataParser } from '../analysis/Services/ChordDataParser';
 import { IndexExtractor } from '../analysis/Services/IndexExtractor';
 import { InputParser } from '../analysis/Services/InputParser';
@@ -77,7 +64,6 @@ import {
     tonalityConfidence, tonicConfidence, toSequence, toSongTonalityTitle, toSongTonalityTitleOfIndex, tryParseBestTonality, type Tonality,
 } from '../analysis/Tools/TonalitiesExtensions';
 import { modelContracts } from './modelContracts';
-import { uriSuite } from './uriSuite';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Input = any;
@@ -123,10 +109,8 @@ export function runCase(suite: string, input: Input): Output {
             case 'loop': return loop(input);
             case 'links': return links(input);
             case 'tonal': return tonal(input);
-            case 'fts': return fts(input);
             case 'dotnet': return dotnet(input);
             case 'json': return json(input);
-            case 'uri': return uriSuite(input, tryRun);
             default: throw new Error(`Unknown suite ${suite}.`);
         }
     });
@@ -299,7 +283,7 @@ function html(input: Input): Output {
     return result;
 }
 
-// What the site does with a song's chords (ChordsView, ProgressionsCacheLoader, DataProvider).
+// What the shelf does with a song's chords: its progression, loops and searches.
 function pipeline(htmlNode: NodeHtml, settings: RepresentationSettings, extracts: { start: number; end: number }[]): Output {
     const result: Record<string, Output> = {};
     const chords = htmlNode.asChords(settings);
@@ -308,18 +292,8 @@ function pipeline(htmlNode: NodeHtml, settings: RepresentationSettings, extracts
     const p = progressionsBuilder.buildProgression(data);
     result.progression = progression(p);
     result.progressionStd = tryRun(() => progression(progressionsBuilder.buildProgression(data, true)));
-    result.compressed = tryRun(() => {
-        const compressed = CompressedChordsProgressionDataV1.compress(data);
-        const decompressed = compressed.decompress();
-        return {
-            seq: compressed.sequence,
-            distinct: compressed.distinct.map(chordData),
-            same: decompressed.length === data.length && decompressed.every((x, i) => x.equalityKey() === data[i]!.equalityKey()),
-        };
-    });
     const compact = p.compact();
     result.compact = tryRun(() => toBase64String(compact.serialize()));
-    result.compactBack = tryRun(() => toBase64String(CompactChordsProgression.deserialize(compact.serialize()).serialize()));
 
     const links = indexExtractor.findStructureLinks('does not matter', compact);
     result.links = links.map(link => ({
@@ -366,8 +340,6 @@ function search(input: Input): Output {
     const progressions = ((input.songs ?? []) as string[][])
         .map(song => progressionsBuilder.buildProgression(song.map(c => chordDataParser.getProgressionData(c))));
     if (input.dup && progressions.length > 0) progressions.push(progressions[0]!);
-    const compacts = progressions.map(p => p.compact());
-    const top: number | null = input.top ?? null;
 
     return {
         progressions: progressions.map(progression),
@@ -379,7 +351,6 @@ function search(input: Input): Output {
             return {
                 search: sequence(searchPhrase, groups),
                 found: tryRun(() => searchResult(progressions, progressionsSearch.search(progressions, searchPhrase))),
-                compact: tryRun(() => [...progressionsSearch.searchSearchable(compacts, searchPhrase, top)].map(([key, value]) => [compacts.indexOf(key as CompactChordsProgression), D(value)])),
             };
         })),
     };
@@ -531,10 +502,6 @@ function links(input: Input): Output {
     return {
         serialized: tryRun(() => toBase64String(compact.serialize())),
         links: tryRun(() => indexExtractor.findStructureLinks(input.id ?? 'x', compact).map(structureLink)),
-        compactSearch: tryRun(() => {
-            const phrase = inputParser.parseSequence(input.phrase);
-            return [...progressionsSearch.searchSearchable([compact], phrase, input.top ?? null)].map(([, value]) => D(value));
-        }),
     };
 }
 
@@ -616,43 +583,6 @@ function tonal(input: Input): Output {
     };
 }
 
-interface SearchableSong extends ISearchableSong {
-    readonly artists: ISearchableArtist[];
-}
-
-function fts(input: Input): Output {
-    const songs: SearchableSong[] = ((input.songs ?? []) as Input[]).map(s => ({
-        title: s.title,
-        additionalKeywords: s.kw ?? null,
-        index: s.index,
-        likes: ((s.likes ?? []) as [number, number][]).map((l): ILike => ({ level: l[1], userId: l[0] })),
-        artists: ((s.artists ?? []) as Input[]).map((a): ISearchableArtist => ({ name: a.name, synonyms: (a.syn ?? []) as string[] })),
-    }));
-
-    const queries = (input.queries ?? []) as string[];
-    const result: Record<string, Output> = {
-        ratings: songs.map(s => tryRun(() => D(getRating(s.likes)))),
-        fragments: ((input.frag ?? []) as [string | null, string][]).map(f => tryRun(() => getFragments(f[0], f[1]).map(x => [x.fragment, x.isHighlighted]))),
-        syntax: queries.map(q => [toSearchSyntax(q), searchSyntaxRemoveSeparators(q), searchSyntaxAnySeparatorsToRemove(q)]),
-    };
-
-    let cache;
-    try {
-        cache = buildCache(songs, s => s.artists);
-        result.cache = cache.map(x => [songs.indexOf(x.song), [...x.words]]);
-    } catch (e) {
-        result.cache = { $error: errorName(e) };
-        return result;
-    }
-
-    result.find = queries.flatMap(q => ((input.users ?? []) as number[]).map(u => tryRun(() => {
-        const { found, isUserSpecific } = find(cache, q, u);
-        return [found.map(s => songs.indexOf(s)), isUserSpecific];
-    })));
-
-    return result;
-}
-
 function deserializeValue<T>(text: string, contract: JsonContract<T>): T {
     return deserialize(text, contract, defaultJsonSerializerOptions);
 }
@@ -729,10 +659,6 @@ function dotnet(input: Input): Output {
                 tryRun(() => deserializeValue(text, jsonInt32)),
                 tryRun(() => deserializeValue(text, jsonInt64)),
                 tryRun(() => deserializeValue(text, jsonByte)),
-                tryRun(() => {
-                    const value = deserializeValue(text, jsonNullable(NoteAlterationJson));
-                    return value === null ? null : enumToString(NoteAlteration, value);
-                }),
             ];
         }
         case 'chars': {
@@ -773,17 +699,12 @@ function dotnet(input: Input): Output {
                 ws: isNullOrWhiteSpace(s),
                 lower: toLowerInvariant(s),
                 upper: toUpperInvariant(s),
-                split0: split(s, Separators),
-                split1: split(s, Separators, StringSplitOptions.RemoveEmptyEntries),
-                split3: split(s, Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-                syntax: toSearchSyntax(s),
                 json: writeJsonString(s),
                 jsonBack: tryRun(() => deserializeValue(writeJsonString(s), jsonString)),
                 camel: toCamelCase(s),
                 int: tryRun(() => tryParseInt32(s)),
                 intTrim: tryRun(() => tryParseInt32(trim(s))),
                 byte: tryRun(() => byteParse(s)),
-                enum: tryRun(() => enumToString(NoteAlteration, enumParse<NoteAlteration>(NoteAlteration, s))),
                 html: htmlEncode(s),
                 attr: htmlAttributeEncode(s),
                 startsWith: s.startsWith(t),
@@ -794,10 +715,6 @@ function dotnet(input: Input): Output {
                 containsIc: containsIgnoreCase(s, t),
                 startsWithIc: startsWithIgnoreCase(s, t),
                 replaceIc: tryRun(() => replaceIgnoreCase(s, t, '<>')),
-                transposition: tryRun(() => {
-                    const v = tryParseInt32(s);
-                    return v === null ? null : transposition(v);
-                }),
                 b64: tryRun(() => hex(fromBase64String(s))),
                 b64loop: tryRun(() => serializeLoop(deserializeLoop(s))),
                 guid: tryRun(() => deserializeValue(writeJsonString(s), jsonGuid)),
@@ -810,23 +727,15 @@ function dotnet(input: Input): Output {
         }
         case 'bytes': {
             const bytes = Uint8Array.from((input.b ?? []) as number[]);
-            return [toBase64String(bytes), serialize(bytes, jsonBytesContract(), defaultJsonSerializerOptions)];
-        }
-        case 'hash': {
-            const values = (input.v ?? []) as number[];
-            return [calculateHash(values), values.map(transposition)];
+            return [toBase64String(bytes), serialize(bytes, jsonBytes, defaultJsonSerializerOptions)];
         }
         default:
             throw new Error(`Unknown function ${input.f}.`);
     }
 }
 
-function jsonBytesContract() {
-    return modelContracts.bytes;
-}
-
 function json(input: Input): Output {
-    const contract = modelContracts.types.get(input.type);
+    const contract = modelContracts.get(input.type);
     if (contract === undefined) throw new Error(`No contract for ${input.type}.`);
     const options = input.naming === 'camel' ? camelCaseJsonSerializerOptions : defaultJsonSerializerOptions;
     const value = deserialize(input.json, contract, options);

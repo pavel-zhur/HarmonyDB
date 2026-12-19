@@ -2,16 +2,8 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Web;
-using HarmonyDB.Common;
-using HarmonyDB.Common.FullTextSearch;
-using HarmonyDB.Common.Representations.OneShelf;
-using HarmonyDB.Common.Transposition;
 using HarmonyDB.Index.Analysis.Models;
 using HarmonyDB.Index.Analysis.Tools;
-using OneShelf.Common;
-using OneShelf.Common.Songs;
-using OneShelf.Common.Songs.FullTextSearch;
-using OneShelf.Common.Songs.Hashing;
 using static DotnetReference.J;
 
 namespace DotnetReference;
@@ -78,65 +70,6 @@ public static partial class Suites
                 Try(() => A(normalized.DeserializeLoop().ToSequence(predicted, beginningNote, out var shift, true).Select(x => (JsonNode?)A(I(x.note), I((int)x.chordType))).Append(I(shift)))),
                 Try(() => S(normalized.DeserializeLoop().SerializeLoop()))))),
         };
-        return result;
-    }
-
-    private class SearchableLike(byte level, long userId) : ILike
-    {
-        public byte Level { get; } = level;
-        public long UserId { get; } = userId;
-    }
-
-    private class SearchableArtist(string name, List<string> synonyms) : ISearchableArtist
-    {
-        public string Name { get; } = name;
-        public IEnumerable<string> Synonyms => synonyms;
-    }
-
-    private class SearchableSong(string title, string? additionalKeywords, int index, List<ILike> likes, List<SearchableArtist> artists) : ISearchableSong
-    {
-        public string Title { get; } = title;
-        public string? AdditionalKeywords { get; } = additionalKeywords;
-        public int Index { get; } = index;
-        public IEnumerable<ILike> Likes => likes;
-        public List<SearchableArtist> Artists { get; } = artists;
-    }
-
-    private static JsonNode Fts(JsonElement input)
-    {
-        var songs = input.Arr("songs").Select(s => new SearchableSong(
-            s.Str("title")!,
-            s.Str("kw"),
-            s.Int("index"),
-            s.Arr("likes").Select(l => (ILike)new SearchableLike((byte)l[1].GetInt32(), l[0].GetInt64())).ToList(),
-            s.Arr("artists").Select(a => new SearchableArtist(a.Str("name")!, a.Strings("syn"))).ToList())).ToList();
-
-        var result = new JsonObject
-        {
-            ["ratings"] = A(songs.Select(s => Try(() => D(s.Likes.GetRating())))),
-            ["fragments"] = A(input.Arr("frag").Select(f => Try(() => A(SearchHighlightingTools.GetFragments(f[0].ValueKind == JsonValueKind.Null ? null : f[0].GetString(), f[1].GetString()!)
-                .Select(x => (JsonNode?)A(S(x.fragment), B(x.isHighlighted))))))),
-            ["syntax"] = A(input.Strings("queries").Select(q => (JsonNode?)A(S(q.ToSearchSyntax()), S(q.SearchSyntaxRemoveSeparators()), B(q.SearchSyntaxAnySeparatorsToRemove())))),
-        };
-
-        IReadOnlyCollection<(SearchableSong song, IReadOnlyCollection<string> words)> cache;
-        try
-        {
-            cache = FullTextSearchLogic.BuildCache(songs, s => s.Artists);
-            result["cache"] = A(cache.Select(x => (JsonNode?)A(I(IndexOfRef(songs, x.song)), A(x.words.Select(S)))));
-        }
-        catch (Exception e)
-        {
-            result["cache"] = Error(e);
-            return result;
-        }
-
-        result["find"] = A(input.Strings("queries").SelectMany(q => input.Arr("users").Select(u => Try(() =>
-        {
-            var (found, isUserSpecific) = FullTextSearchLogic.Find(cache, q, u.GetInt64());
-            return A(A(found.Select(s => (JsonNode?)I(IndexOfRef(songs, s)))), B(isUserSpecific));
-        }))));
-
         return result;
     }
 
@@ -223,8 +156,7 @@ public static partial class Suites
                     Try(() => D(JsonSerializer.Deserialize<float>(text))),
                     Try(() => I(JsonSerializer.Deserialize<int>(text))),
                     Try(() => I(JsonSerializer.Deserialize<long>(text))),
-                    Try(() => I(JsonSerializer.Deserialize<byte>(text))),
-                    Try(() => S(JsonSerializer.Deserialize<NoteAlteration?>(text)?.ToString())));
+                    Try(() => I(JsonSerializer.Deserialize<byte>(text))));
             }
             case "chars":
             {
@@ -274,17 +206,12 @@ public static partial class Suites
                     ("ws", B(string.IsNullOrWhiteSpace(s))),
                     ("lower", S(s.ToLowerInvariant())),
                     ("upper", S(s.ToUpperInvariant())),
-                    ("split0", A(s.Split(FullTextSearchExtensions.Separators).Select(S))),
-                    ("split1", A(s.Split(FullTextSearchExtensions.Separators, StringSplitOptions.RemoveEmptyEntries).Select(S))),
-                    ("split3", A(s.Split(FullTextSearchExtensions.Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(S))),
-                    ("syntax", S(s.ToSearchSyntax())),
                     ("json", S(JsonSerializer.Serialize(s))),
                     ("jsonBack", Try(() => S(JsonSerializer.Deserialize<string>(JsonSerializer.Serialize(s))))),
                     ("camel", S(JsonNamingPolicy.CamelCase.ConvertName(s))),
                     ("int", Try(() => int.TryParse(s, out var v) ? I(v) : null)),
                     ("intTrim", Try(() => int.TryParse(s.Trim(), out var v) ? I(v) : null)),
                     ("byte", Try(() => I(byte.Parse(s)))),
-                    ("enum", Try(() => S(Enum.Parse<NoteAlteration>(s).ToString()))),
                     ("html", S(HttpUtility.HtmlEncode(s))),
                     ("attr", S(HttpUtility.HtmlAttributeEncode(s))),
                     ("startsWith", B(s.StartsWith(t))),
@@ -295,7 +222,6 @@ public static partial class Suites
                     ("containsIc", B(s.Contains(t, StringComparison.InvariantCultureIgnoreCase))),
                     ("startsWithIc", B(s.StartsWith(t, StringComparison.InvariantCultureIgnoreCase))),
                     ("replaceIc", Try(() => S(s.Replace(t, "<>", StringComparison.InvariantCultureIgnoreCase)))),
-                    ("transposition", Try(() => int.TryParse(s, out var v) ? S(v.Transposition()) : null)),
                     ("b64", Try(() => S(Convert.ToHexString(Convert.FromBase64String(s))))),
                     ("b64loop", Try(() => S(s.DeserializeLoop().SerializeLoop()))),
                     ("guid", Try(() => S(JsonSerializer.Deserialize<Guid>(JsonSerializer.Serialize(s)).ToString()))),
@@ -310,12 +236,6 @@ public static partial class Suites
             {
                 var bytes = input.Arr("b").Select(b => (byte)b.GetInt32()).ToArray();
                 return A(S(Convert.ToBase64String(bytes)), S(JsonSerializer.Serialize(bytes)));
-            }
-            case "hash":
-            {
-                return A(
-                    I(MyHashExtensions.CalculateHash(input.Arr("v").Select(x => x.GetInt32()))),
-                    A(input.Arr("v").Select(x => (JsonNode?)S(x.GetInt32().Transposition()))));
             }
             default:
                 throw new ArgumentOutOfRangeException(nameof(f), f, null);

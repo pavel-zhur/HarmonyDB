@@ -58,9 +58,6 @@ public sealed class ModuleSeparationTests
         ("OneShelf.Frontend.Api", "OneShelf.Pdfs.SpecificModel"),
         ("OneShelf.Telegram.Processor", "OneShelf.Pdfs.Generation.Inspiration"),
 
-        // the old web app's tool that generates its references
-        ("DotnetReference", "HarmonyDB.Index.Analysis"),
-
         // the bots built on the old shelf's bot
         ("OneShelf.OneDog.Database", "OneShelf.Telegram.Ai.Model"),
         ("OneShelf.OneDog.Processor", "OneShelf.Telegram"),

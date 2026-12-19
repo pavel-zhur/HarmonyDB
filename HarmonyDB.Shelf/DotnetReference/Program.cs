@@ -1,11 +1,11 @@
 // Runs the real C# libraries on the cases and writes what they return, in a neutral JSON form that
-// src/lib/dotnetReference/dispatch.ts produces from the TypeScript ports for the same cases.
+// HarmonyDB.Shelf.Web/src/lib/dotnetReference/dispatch.ts produces from the TypeScript ports for the same cases.
 //
 //   DotnetReference run <cases.jsonl> <outputs.jsonl>   one output line {"id","out"} per case line {"id","suite","input"}
 //   DotnetReference gen-json <cases.jsonl> <seed> <count>   writes "json" cases generated from the C# models' contracts
 //
-// The suites run in the order of the cases, in one process, with one instance of each service (as the site's
-// singletons), because some of the original's caches are static and their state carries over between calls.
+// The suites run in the order of the cases, in one process, with one instance of each service (as the app's
+// singletons), because some of the libraries' caches are static and their state carries over between calls.
 
 using System.Text;
 using System.Text.Json;

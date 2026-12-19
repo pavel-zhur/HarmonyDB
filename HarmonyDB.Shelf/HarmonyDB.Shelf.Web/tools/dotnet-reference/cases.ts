@@ -1,5 +1,5 @@
 // Writes the generated cases as JSON lines.
-//   npx vite-node tools/dotnet-reference/cases.ts -- <cases.jsonl> [seed] [scale]
+//   node --experimental-transform-types --import ./build/test-hooks.mjs tools/dotnet-reference/cases.ts <cases.jsonl> [seed] [scale]
 
 import { writeFileSync } from 'node:fs';
 import { generateCases } from '../../src/lib/dotnetReference/generate';

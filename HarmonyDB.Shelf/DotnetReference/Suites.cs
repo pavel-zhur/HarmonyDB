@@ -18,13 +18,12 @@ using HarmonyDB.Index.Analysis.Tools;
 using Microsoft.Extensions.Logging.Abstractions;
 using OneShelf.Common;
 using static DotnetReference.J;
-using ISearchableChordsProgressionAlias = HarmonyDB.Index.Analysis.Models.Interfaces.ISearchableChordsProgression;
 
 namespace DotnetReference;
 
 public static partial class Suites
 {
-    // One instance of each service for the whole run, as the site's singletons.
+    // One instance of each service for the whole run, as the app's singletons.
     private static readonly ChordDataParser ChordDataParser = new(NullLogger<ChordDataParser>.Instance);
     private static readonly ProgressionsBuilder ProgressionsBuilder = new(NullLogger<ProgressionsBuilder>.Instance);
     private static readonly ProgressionsSearch ProgressionsSearch = new(NullLogger<ProgressionsSearch>.Instance);
@@ -42,10 +41,8 @@ public static partial class Suites
         "loop" => Loop(input),
         "links" => Links(input),
         "tonal" => Tonal(input),
-        "fts" => Fts(input),
         "dotnet" => Dotnet(input),
         "json" => Json(input),
-        "uri" => UriSuite(input),
         _ => throw new ArgumentOutOfRangeException(nameof(suite), suite, null),
     };
 
@@ -229,7 +226,7 @@ public static partial class Suites
         return result;
     }
 
-    // What the site does with a song's chords (ChordsView, ProgressionsCacheLoader, DataProvider).
+    // What the shelf does with a song's chords: its progression, loops and searches.
     private static JsonNode Pipeline(NodeHtml html, RepresentationSettings settings, List<(int start, int end)> extracts)
     {
         var result = new JsonObject();
@@ -239,17 +236,8 @@ public static partial class Suites
         var progression = ProgressionsBuilder.BuildProgression(data);
         result["progression"] = Progression(progression);
         result["progressionStd"] = Try(() => Progression(ProgressionsBuilder.BuildProgression(data, true)));
-        result["compressed"] = Try(() =>
-        {
-            var compressed = CompressedChordsProgressionDataV1.Compress(data);
-            return O(
-                ("seq", A(compressed.Sequence.Select(x => (JsonNode?)I(x)))),
-                ("distinct", A(compressed.Distinct.Select(ChordData))),
-                ("same", B(compressed.Decompress().SequenceEqual(data))));
-        });
         var compact = progression.Compact();
         result["compact"] = Try(() => S(Convert.ToBase64String(compact.Serialize().ToArray())));
-        result["compactBack"] = Try(() => S(Convert.ToBase64String(CompactChordsProgression.Deserialize(compact.Serialize()).Serialize().ToArray())));
 
         var links = IndexExtractor.FindStructureLinks("does not matter", compact);
         result["links"] = A(links.Select(link => (JsonNode?)O(
@@ -290,8 +278,6 @@ public static partial class Suites
             .Select(song => ProgressionsBuilder.BuildProgression(song.EnumerateArray().Select(c => ChordDataParser.GetProgressionData(c.GetString()!)).ToList()))
             .ToList();
         if (input.Bool("dup") && progressions.Count > 0) progressions.Add(progressions[0]);
-        var compacts = progressions.Select(p => p.Compact()).ToList();
-        var top = input.IntN("top");
 
         return O(
             ("progressions", A(progressions.Select(Progression))),
@@ -303,8 +289,7 @@ public static partial class Suites
                 var groups = progression.HarmonySequence.Select(g => g.harmonyGroup).ToList();
                 return O(
                     ("search", Sequence(search, groups)),
-                    ("found", Try(() => SearchResult(progressions, ProgressionsSearch.Search(progressions, search)))),
-                    ("compact", Try(() => A(ProgressionsSearch.Search(compacts, search, top).Select(f => (JsonNode?)A(I(IndexOfRef(compacts, (CompactChordsProgression)f.Key)), D(f.Value)))))));
+                    ("found", Try(() => SearchResult(progressions, ProgressionsSearch.Search(progressions, search)))));
             })))));
     }
 
@@ -454,11 +439,6 @@ public static partial class Suites
 
         return O(
             ("serialized", Try(() => S(Convert.ToBase64String(progression.Serialize().ToArray())))),
-            ("links", Try(() => A(IndexExtractor.FindStructureLinks(input.Str("id") ?? "x", progression).Select(StructureLink)))),
-            ("compactSearch", Try(() =>
-            {
-                var phrase = InputParser.ParseSequence(input.Str("phrase")!);
-                return A(ProgressionsSearch.Search(new List<ISearchableChordsProgressionAlias> { progression }, phrase, input.IntN("top")).Select(f => (JsonNode?)D(f.Value)));
-            })));
+            ("links", Try(() => A(IndexExtractor.FindStructureLinks(input.Str("id") ?? "x", progression).Select(StructureLink)))));
     }
 }

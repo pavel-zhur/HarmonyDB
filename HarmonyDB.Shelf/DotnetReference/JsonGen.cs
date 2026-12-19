@@ -52,59 +52,6 @@ public static class JsonGen
         "HarmonyDB.Common.Representations.OneShelf.NodeNote",
         "HarmonyDB.Common.Representations.OneShelf.NodeText",
         "HarmonyDB.Common.Representations.OneShelf.Note",
-        "HarmonyDB.Source.Api.Model.V1.Api.GetSongsRequest",
-        "HarmonyDB.Source.Api.Model.V1.Api.GetSongsResponse",
-        "HarmonyDB.Source.Api.Model.V1.Api.SearchRequest",
-        "HarmonyDB.Source.Api.Model.V1.Api.SearchResponse",
-        "HarmonyDB.Source.Api.Model.V1.Chords",
-        "HarmonyDB.Source.Api.Model.V1.SearchHeader",
-        "OneShelf.Authorization.Api.Model.Identity",
-        "OneShelf.Collectives.Api.Model.V2.DeleteRequest",
-        "OneShelf.Collectives.Api.Model.V2.DeleteResponse",
-        "OneShelf.Collectives.Api.Model.V2.GetRequest",
-        "OneShelf.Collectives.Api.Model.V2.GetResponse",
-        "OneShelf.Collectives.Api.Model.V2.InsertRequest",
-        "OneShelf.Collectives.Api.Model.V2.InsertResponse",
-        "OneShelf.Collectives.Api.Model.V2.Sub.Collective",
-        "OneShelf.Collectives.Api.Model.V2.Sub.CollectiveVersion",
-        "OneShelf.Collectives.Api.Model.V2.UpdateRequest",
-        "OneShelf.Collectives.Api.Model.V2.UpdateResponse",
-        "OneShelf.Frontend.Api.Model.V3.Api.ApplyRequest",
-        "OneShelf.Frontend.Api.Model.V3.Api.ApplyResponse",
-        "OneShelf.Frontend.Api.Model.V3.Api.CreateLikeCategoryRequest",
-        "OneShelf.Frontend.Api.Model.V3.Api.CreateLikeCategoryResponse",
-        "OneShelf.Frontend.Api.Model.V3.Api.DeleteLikeCategoryRequest",
-        "OneShelf.Frontend.Api.Model.V3.Api.DeleteLikeCategoryResponse",
-        "OneShelf.Frontend.Api.Model.V3.Api.FormatPreviewRequest",
-        "OneShelf.Frontend.Api.Model.V3.Api.FormatPreviewResponse",
-        "OneShelf.Frontend.Api.Model.V3.Api.GetPdfsRequest",
-        "OneShelf.Frontend.Api.Model.V3.Api.GetPdfsRequestVersion",
-        "OneShelf.Frontend.Api.Model.V3.Api.GetPdfsResponse",
-        "OneShelf.Frontend.Api.Model.V3.Api.GetPdfsResponse+Pdf",
-        "OneShelf.Frontend.Api.Model.V3.Api.GetVisitedChordsRequest",
-        "OneShelf.Frontend.Api.Model.V3.Api.GetVisitedChordsResponse",
-        "OneShelf.Frontend.Api.Model.V3.Api.GetVisitedSearchesRequest",
-        "OneShelf.Frontend.Api.Model.V3.Api.GetVisitedSearchesResponse",
-        "OneShelf.Frontend.Api.Model.V3.Api.IllustrationsRequest",
-        "OneShelf.Frontend.Api.Model.V3.Api.IllustrationsResponse",
-        "OneShelf.Frontend.Api.Model.V3.Api.UpdateLikeCategoryRequest",
-        "OneShelf.Frontend.Api.Model.V3.Api.UpdateLikeCategoryResponse",
-        "OneShelf.Frontend.Api.Model.V3.Databasish.Artist",
-        "OneShelf.Frontend.Api.Model.V3.Databasish.Collection",
-        "OneShelf.Frontend.Api.Model.V3.Databasish.Like",
-        "OneShelf.Frontend.Api.Model.V3.Databasish.LikeCategory",
-        "OneShelf.Frontend.Api.Model.V3.Databasish.Song",
-        "OneShelf.Frontend.Api.Model.V3.Databasish.User",
-        "OneShelf.Frontend.Api.Model.V3.Databasish.Version",
-        "OneShelf.Frontend.Api.Model.V3.Illustrations.AllIllustrations",
-        "OneShelf.Frontend.Api.Model.V3.Illustrations.ImagePublicUrls",
-        "OneShelf.Frontend.Api.Model.V3.Illustrations.SongIllustration",
-        "OneShelf.Frontend.Api.Model.V3.Illustrations.SongIllustrations",
-        "OneShelf.Frontend.Api.Model.V3.Instant.ImportedVersion",
-        "OneShelf.Frontend.Api.Model.V3.Instant.RemovedVersion",
-        "OneShelf.Frontend.Api.Model.V3.Instant.UpdatedLike",
-        "OneShelf.Frontend.Api.Model.V3.Instant.VisitedChords",
-        "OneShelf.Frontend.Api.Model.V3.Instant.VisitedSearch",
     ];
 
     private static string RandomString(Random random)
@@ -232,7 +179,7 @@ public static class JsonGen
         if (depth > 0 && random.Next(12) == 0) return null;
 
         var obj = new JsonObject();
-        // NodeChild: one member set, as the original writes it (the others are skipped when null).
+        // NodeChild: one member set, as the library writes it (the others are skipped when null).
         var oneOf = type == typeof(NodeChild) ? info.Properties[random.Next(depth > 4 ? 2 : info.Properties.Count)].Name : null;
         foreach (var property in info.Properties)
         {

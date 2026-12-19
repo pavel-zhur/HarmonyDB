@@ -1,4 +1,5 @@
-# Builds DotnetReference against the real C# libraries and runs it, in Docker (mcr.microsoft.com/dotnet/sdk:9.0).
+# Builds DotnetReference (HarmonyDB.Shelf/DotnetReference) against the real C# libraries and runs it, in Docker
+# (mcr.microsoft.com/dotnet/sdk:9.0).
 # The repository is mounted read-only and copied into the container (run-in-container.sh); nothing is built in it.
 #
 #   reference.ps1 -DataDir <dir> run <cases.jsonl> <outputs.jsonl>
@@ -24,5 +25,5 @@ docker run --rm `
     -v "${root}:/repo:ro" `
     -v "${data}:/data" `
     mcr.microsoft.com/dotnet/sdk:9.0 `
-    bash /repo/OneShelf.Frontend/OneShelf.Frontend.WebTs/tools/dotnet-reference/run-in-container.sh @programArguments
+    bash /repo/HarmonyDB.Shelf/HarmonyDB.Shelf.Web/tools/dotnet-reference/run-in-container.sh @programArguments
 if ($LASTEXITCODE -ne 0) { throw "DotnetReference failed with exit code $LASTEXITCODE." }

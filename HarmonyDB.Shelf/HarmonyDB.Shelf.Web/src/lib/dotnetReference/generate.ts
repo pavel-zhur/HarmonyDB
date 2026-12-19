@@ -1,8 +1,6 @@
 // Seeded, deterministic cases for the comparison with .NET: broad and nasty inputs for every suite of dispatch.ts.
 // The same seed gives the same cases.
 
-import { generateUriCases } from './generateUri';
-
 export interface Case {
     readonly id: string;
     readonly suite: string;
@@ -284,52 +282,6 @@ const jsonCases: [string, string, 'camel' | 'pascal'][] = [
     ['HarmonyDB.Common.Representations.OneShelf.NodeHtml', '{"Name":"pre","Children":[{"NodeText":null}]}', 'pascal'],
     ['HarmonyDB.Common.Representations.OneShelf.NodeHtml', '{"Name":"pre","IsBlock":true,"IsVariableWidth":true}', 'pascal'],
     ['HarmonyDB.Common.Representations.OneShelf.NodeHtml', `{"Name":"pre","Children":${'['.repeat(70)}${']'.repeat(70)}}`, 'pascal'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.IllustrationsResponse', '{"illustrations":null,"titles":{"10":"a","2":"b","10":"c"}}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.IllustrationsResponse', '{"illustrations":null,"titles":{"-0":"a"}}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.IllustrationsResponse', '{"illustrations":null,"titles":{"01":"a"}}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.IllustrationsResponse', '{"illustrations":null,"titles":{" 1":"a"}}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.IllustrationsResponse', '{"illustrations":null,"titles":{"+1":"a"}}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.IllustrationsResponse', '{"illustrations":null,"titles":{"1.0":"a"}}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.IllustrationsResponse', '{"illustrations":null,"titles":{"2147483648":"a"}}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.GetPdfsResponse', '{"pdfs":{"a":{"pdfData":"AAEC/w=","pageCount":2,"previewLink":null}},"volume":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.GetPdfsResponse', '{"pdfs":{"a":{"pdfData":"AAEC /w==","pageCount":2,"previewLink":null}},"volume":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.GetPdfsResponse', '{"pdfs":{"a":{"pdfData":"AAEC\\/w==","pageCount":2,"previewLink":null}},"volume":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.GetPdfsResponse', '{"pdfs":{"a":{"pdfData":"","pageCount":2,"previewLink":null}},"volume":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.GetPdfsResponse', '{"pdfs":{"a":{"pdfData":"AAE","pageCount":2,"previewLink":null}},"volume":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Api.GetPdfsResponse', '{"pdfs":{"a":{"pdfData":[1,2],"pageCount":2,"previewLink":null}},"volume":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04:05.1234567890","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04:05.12345678901234567","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04:05.99999999","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04:05+0300","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04:05+03","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04:05.000Z","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02 03:04:05","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04:05z","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04:60","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04:05\\u002B03:00","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":9007199254740993,"level":3,"createdOn":"2023-01-02T03:04:05","transpose":null,"versionId":null,"likeCategoryId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.Like', '{"userId":1,"level":3,"createdOn":"2023-01-02T03:04:05","transpose":null,"versionId":null}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Instant.VisitedSearch', '{"query":"q","actionId":"0F8FAD5B-D9CB-469F-A165-70867728950E","happenedOn":"2024-01-01T00:00:00"}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Instant.VisitedSearch', '{"query":"q","actionId":"{0f8fad5b-d9cb-469f-a165-70867728950e}","happenedOn":"2024-01-01T00:00:00"}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Instant.VisitedSearch', '{"query":"q","actionId":"0f8fad5bd9cb469fa16570867728950e","happenedOn":"2024-01-01T00:00:00"}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Instant.VisitedSearch', '{"query":"q","actionId":"(0f8fad5b-d9cb-469f-a165-70867728950e)","happenedOn":"2024-01-01T00:00:00"}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Instant.VisitedSearch', '{"query":"q","actionId":" 0f8fad5b-d9cb-469f-a165-70867728950e","happenedOn":"2024-01-01T00:00:00"}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.LikeCategory', '{"id":1,"userId":1,"name":"n","cssColor":"c","order":0,"privateWeight":0.1,"cssIcon":"i","access":0}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.LikeCategory', '{"id":1,"userId":1,"name":"n","cssColor":"c","order":0,"privateWeight":1e39,"cssIcon":"i","access":0}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.LikeCategory', '{"id":1,"userId":1,"name":"n","cssColor":"c","order":0,"privateWeight":1.00000005,"cssIcon":"i","access":0}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.LikeCategory', '{"id":1,"userId":1,"name":"n","cssColor":"c","order":0,"privateWeight":-0.0,"cssIcon":"i","access":0}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.LikeCategory', '{"id":1,"userId":1,"name":"n","cssColor":"c","order":0,"privateWeight":1E-45,"cssIcon":"i","access":0}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.LikeCategory', '{"id":1,"userId":1,"name":"n","cssColor":"c","order":0,"privateWeight":123456789,"cssIcon":"i","access":0}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.LikeCategory', '{"id":1,"userId":1,"name":"n","cssColor":"c","order":0,"privateWeight":0.00001,"cssIcon":"i","access":0}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.LikeCategory', '{"id":1,"userId":1,"name":"n","cssColor":"c","order":0,"privateWeight":1e7,"cssIcon":"i","access":0}', 'camel'],
-    ['OneShelf.Frontend.Api.Model.V3.Databasish.LikeCategory', '{"id":1,"userId":1,"name":"n","cssColor":"c","order":0,"privateWeight":1e8,"cssIcon":"i","access":0}', 'camel'],
-    ['HarmonyDB.Source.Api.Model.V1.Chords', '{"output":{"name":"pre","classes":null,"children":[]},"bestTonality":"Am","isStable":true,"isPublic":false,"unstableErrorMessage":null,"sourceUri":"https://example.com/a","type":null,"specificAttributes":{"SourceColor":"Primary","n":1.50,"o":{"a":[1,2.0e0,-0.0]},"s":"\\u00e9"},"externalId":"123","source":"S","rating":4.5,"title":"T","artists":["A"]}', 'camel'],
-    ['HarmonyDB.Source.Api.Model.V1.Chords', '{"output":null,"specificAttributes":{"a":null,"a":1}}', 'camel'],
-    ['OneShelf.Authorization.Api.Model.Identity', '{"id":5,"first_name":"B","hash":"h","auth_date":1}', 'camel'],
-    ['OneShelf.Authorization.Api.Model.Identity', '{"id":5,"First_Name":"B","hash":"h","auth_date":1}', 'camel'],
-    ['OneShelf.Authorization.Api.Model.Identity', '{"id":5,"firstName":"B","hash":"h","auth_date":1}', 'camel'],
 ];
 
 export function generateCases(seed: number, scale = 1): Case[] {
@@ -375,7 +327,6 @@ export function generateCases(seed: number, scale = 1): Case[] {
         add('search', {
             songs,
             dup: random.chance(0.2),
-            top: random.pick([null, 1, 2, 0, 2147483647]),
             ex: Array.from({ length: random.int(1, 6) }, () => [random.int(0, songs.length), random.int(-1, 20), random.int(0, 30)]),
         });
     }
@@ -407,8 +358,6 @@ export function generateCases(seed: number, scale = 1): Case[] {
             len: random.int(0, 100),
             id: random.pick(['x', '', 'кино', '123']),
             seqs,
-            phrase: Array.from({ length: random.int(1, 5) }, () => random.pick(['Am', 'C', 'G', 'F', 'Dm', 'E7', 'Hm', 'C#', 'Bb'])).join(' '),
-            top: random.pick([null, 1, 2]),
         });
     }
 
@@ -427,34 +376,6 @@ export function generateCases(seed: number, scale = 1): Case[] {
             loops: Array.from({ length: random.int(0, 4) }, () => random.chance(0.9)
                 ? serializeLoopOf(movementsWithLoops(random, random.int(0, 8)))
                 : random.pick(['', 'AQID', 'AQ==', 'A', '====', 'AQIDBA==', 'AAAA', 'AwkL', '!!!!', 'AQID AQID'])),
-        });
-    }
-
-    const words = ['кино', 'Кино', 'Ёлка', 'ёлка', 'елка', "rock'n'roll", 'rock-n-roll', 'Rock', 'the', 'The Beatles', 'Битлз', 'Аквариум', 'город', 'Город золотой',
-        'a', 'A', 'love', 'Love me do', 'İstanbul', 'straße', 'STRASSE', 'ǅemal', 'ΣΊΣΥΦΟΣ', 'x2', '12', '007', "it's", 'Мама-Анархия', 'дДт', 'ДДТ',
-        'Хвост', 'хвостик', '', ' ', 'Ты,', ',', "'", "''"];
-    for (let i = 0; i < 60 * scale; i++) {
-        const songs = Array.from({ length: random.int(0, 12) }, (_, k) => ({
-            title: Array.from({ length: random.int(1, 4) }, () => random.pick(words)).join(random.pick([' ', '-', ', ', "'"])),
-            kw: random.chance(0.3) ? Array.from({ length: random.int(1, 3) }, () => random.pick(words)).join(' ') : null,
-            index: random.chance(0.9) ? k + 1 : random.int(0, 5),
-            artists: Array.from({ length: random.int(0, 3) }, () => ({ name: random.pick(words), syn: Array.from({ length: random.int(0, 3) }, () => random.pick(words)) })),
-            likes: Array.from({ length: random.int(0, 5) }, () => [random.int(1, 5), random.int(0, 5)]),
-        }));
-        const queries = Array.from({ length: random.int(1, 5) }, () => random.chance(0.15)
-            ? random.pick(['', ' ', '12', ' 3 ', '1', '0', '+2', '2147483648', "'", ',', 'ё', '--', '1\u0000'])
-            : Array.from({ length: random.int(1, 3) }, () => {
-                const w = random.pick(words);
-                return random.chance(0.3) ? w.slice(0, random.int(1, Math.max(2, w.length))) : w;
-            }).join(random.pick([' ', ',', '-'])));
-        add('fts', {
-            songs,
-            queries,
-            users: [random.int(1, 5), 999],
-            frag: Array.from({ length: random.int(1, 6) }, () => [
-                random.chance(0.1) ? null : random.pick(queries),
-                random.chance(0.8) ? random.pick(songs.map(s => s.title).concat(['x'])) : nastyString(random, 3),
-            ]),
         });
     }
 
@@ -491,11 +412,8 @@ export function generateCases(seed: number, scale = 1): Case[] {
     for (const s of nastyStrings) add('dotnet', { f: 'str', s, t: random.pick(nastyStrings) });
     for (let i = 0; i < 300 * scale; i++) add('dotnet', { f: 'str', s: nastyString(random), t: random.chance(0.5) ? nastyString(random, 1) : '' });
     for (let i = 0; i < 20 * scale; i++) add('dotnet', { f: 'bytes', b: Array.from({ length: random.int(0, 10) }, () => random.int(0, 256)) });
-    for (let i = 0; i < 20 * scale; i++) add('dotnet', { f: 'hash', v: Array.from({ length: random.int(0, 20) }, () => random.pick([0, 1, -1, 2147483647, -2147483648, random.int(-1000000, 1000000)])) });
 
     for (const [type, json, naming] of jsonCases) add('json', { type, json, naming });
-
-    cases.push(...generateUriCases(new Random(seed + 0x5552), scale));
 
     return cases;
 }

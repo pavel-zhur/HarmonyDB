@@ -15,7 +15,7 @@ New-Item -ItemType Directory -Force $WorkDir | Out-Null
 $work = (Resolve-Path $WorkDir).Path
 Push-Location $project
 try {
-    npx vite-node tools/dotnet-reference/cases.ts -- "$work/cases.jsonl" $Seed $Scale
+    node --experimental-transform-types --no-warnings --import ./build/test-hooks.mjs tools/dotnet-reference/cases.ts "$work/cases.jsonl" $Seed $Scale
     if ($LASTEXITCODE -ne 0) { throw 'Generating the cases failed.' }
     & "$PSScriptRoot\reference.ps1" -DataDir $work gen-json json-cases.jsonl $Seed ([Math]::Max(1, [int](8 * $Scale)))
     $all = [IO.File]::ReadAllText("$work\cases.jsonl") + [IO.File]::ReadAllText("$work\json-cases.jsonl")
@@ -23,7 +23,7 @@ try {
     & "$PSScriptRoot\reference.ps1" -DataDir $work run all.jsonl dotnet.jsonl
     $compareArguments = @("$work/all.jsonl", '--dotnet', "$work/dotnet.jsonl", '--report', "$work/report.txt")
     if ($Expected) { $compareArguments += @('--expected', $Expected) }
-    npx vite-node tools/dotnet-reference/compare.ts -- @compareArguments
+    node --experimental-transform-types --no-warnings --import ./build/test-hooks.mjs tools/dotnet-reference/compare.ts @compareArguments
 }
 finally {
     Pop-Location

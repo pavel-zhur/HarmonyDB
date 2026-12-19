@@ -1,5 +1,5 @@
 // Runs the cases through the TypeScript ports and compares with what the reference program (.NET) wrote.
-//   npx vite-node tools/dotnet-reference/compare.ts -- <cases.jsonl...> --dotnet <outputs.jsonl...> [--report <file>] [--expected <file>]
+//   node --experimental-transform-types --import ./build/test-hooks.mjs tools/dotnet-reference/compare.ts <cases.jsonl...> --dotnet <outputs.jsonl...> [--report <file>] [--expected <file>]
 // Several case files are taken in order, as one run (the reference program is run on their concatenation); the
 // outputs are read line by line, in the order of the cases (they can be large).
 // --report writes every difference; --expected writes the cases with the .NET outputs, for the committed check.

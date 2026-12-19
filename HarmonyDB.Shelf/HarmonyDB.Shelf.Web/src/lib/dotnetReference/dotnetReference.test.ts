@@ -1,11 +1,12 @@
 // The ports against the real .NET: expected.jsonl holds generated cases with what the C# libraries returned for them
-// (tools/dotnet-reference, run in Docker with .NET 9 and invariant globalization, as the site). Here the same cases run
-// through the TypeScript ports and must give the same. To regenerate: tools/dotnet-reference/README.md.
+// (tools/dotnet-reference, run in Docker with .NET 9 and invariant globalization). Here the same cases run through the
+// TypeScript ports and must give the same. To regenerate: tools/dotnet-reference/README.md.
 
 process.env.TZ = 'Europe/Berlin';
 
-import { describe, expect, it } from 'vitest';
-import expectedText from './expected.jsonl?raw';
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { compareOutputs } from './compare';
 import { runCase } from './dispatch';
 
@@ -16,11 +17,11 @@ interface ExpectedCase {
     readonly expected: unknown;
 }
 
-const cases = expectedText.split('\n').filter(x => x.trim() !== '').map(x => JSON.parse(x) as ExpectedCase);
+const cases = readFileSync(new URL('./expected.jsonl', import.meta.url), 'utf8')
+    .split('\n').filter(x => x.trim() !== '').map(x => JSON.parse(x) as ExpectedCase);
 
 /**
- * The differences that cannot be removed (see PORTING.md, Departures): the parts of a case's output left out of the
- * comparison, with the reason.
+ * The differences that cannot be removed: the parts of a case's output left out of the comparison, with the reason.
  */
 function withoutDepartures(c: ExpectedCase, output: unknown): unknown {
     if (output === null || typeof output !== 'object') return output;
@@ -41,8 +42,8 @@ function withoutDepartures(c: ExpectedCase, output: unknown): unknown {
 
 describe('the ports give what .NET gives', () => {
     it('runs in the time zone the expected outputs were made in', () => {
-        expect(new Date(2024, 5, 1).getTimezoneOffset()).toBe(-120);
-        expect(new Date(2024, 0, 1).getTimezoneOffset()).toBe(-60);
+        assert.equal(new Date(2024, 5, 1).getTimezoneOffset(), -120);
+        assert.equal(new Date(2024, 0, 1).getTimezoneOffset(), -60);
     });
 
     const suites = [...new Set(cases.map(c => c.suite))];
@@ -50,18 +51,13 @@ describe('the ports give what .NET gives', () => {
         it(suite, () => {
             const failures: string[] = [];
             for (const c of cases.filter(x => x.suite === suite)) {
-                if (c.suite === 'json' && String(c.input.json).includes('9007199254740993')) {
-                    // A long beyond 2^53 loses precision in a JavaScript number.
-                    continue;
-                }
-
                 const differences = compareOutputs(withoutDepartures(c, c.expected), withoutDepartures(c, runCase(c.suite, c.input)), '$', [], 3);
                 if (differences.length > 0) {
                     failures.push(`${c.id} ${JSON.stringify(c.input).slice(0, 200)}\n${differences.map(d => `  ${d.path}: .NET ${JSON.stringify(d.expected)?.slice(0, 300)}, TS ${JSON.stringify(d.actual)?.slice(0, 300)}`).join('\n')}`);
                 }
             }
 
-            expect(failures.slice(0, 10).join('\n')).toBe('');
+            assert.equal(failures.slice(0, 10).join('\n'), '');
         });
     }
 });
