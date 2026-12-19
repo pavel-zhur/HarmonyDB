@@ -312,3 +312,9 @@ out of support.
   public page (`OneShelf.Frontend.StaticWeb`), the clients only it used, the index's calls only it made (V1 search,
   search header, sources and ids, the public page's `GetPublic`), the own chords' V1 source and the collectives' V2
   functions. The cross-check of the chord library against .NET moved to the new shelf.
+- The library bot (`TelegramModule`, `OneShelf.Telegram.Processor` and its tests, its PDFs
+  `OneShelf.Pdfs.Generation.Inspiration`) and its poller; its chat lives on as a OneDog domain. With it went what only
+  it used: the schedules of `OneShelf.Common.Api` (`AddSchedule`), the index's `TryImport` and `GetLyrics` (with the
+  index's resolving of addresses at its downstream sources), the illustrations' `Generate` and `GetImagePublic`, and
+  the parts of the shared libraries only it called; and the illustrations' `GetNonEmptyUrls` and
+  `PublishCustomSystemMessagedPrompts`, which nothing called.
