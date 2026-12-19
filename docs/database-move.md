@@ -325,6 +325,8 @@ out of support.
   interactions, visits and searches) and what only it used (`OneShelf.Common.Songs`, the context's full-text search
   memory, the visits' readers): the migration `OldLibraryDropped` drops its tables and the people's columns only it
   read. The context keeps the people and the usages Billing records.
+  Its SQL Server migrations (in `OneShelf.Common.Database.Songs`) are history up to the move: the transfer tool checks
+  its source against them. Their snapshot no longer matches the model, and no SQL Server migration is to be added.
 - The one-off import of the old shelf's data into the new shelf (`HarmonyDB.Shelf.Import`, its tests, its compose
   service, its settings and the index's internal client for it); its memory, the schema `import_old_shelf` of the
   shelf's database, is dropped with it.
