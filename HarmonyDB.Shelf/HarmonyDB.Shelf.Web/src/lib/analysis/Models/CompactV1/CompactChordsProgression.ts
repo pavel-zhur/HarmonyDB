@@ -1,8 +1,5 @@
-import { BinaryReader, BinaryWriter } from '../../../common/dotnet/BinaryIO';
-import { repeat } from '../../../common/dotnet/Linq';
-import type { ChordType } from '../ChordType';
+import { BinaryWriter } from '../../../common/dotnet/BinaryIO';
 import type { ISearchableChordsProgression } from '../Interfaces/ISearchableChordsProgression';
-import { CompactHarmonyMovement } from './CompactHarmonyMovement';
 import { CompactHarmonyMovementsSequence } from './CompactHarmonyMovementsSequence';
 
 /** BinaryData is a Uint8Array here. */
@@ -15,30 +12,6 @@ export class CompactChordsProgression implements ISearchableChordsProgression {
     readonly harmonySequenceLength: number;
 
     readonly extendedHarmonyMovementsSequences: readonly CompactHarmonyMovementsSequence[];
-
-    static deserialize(data: Uint8Array): CompactChordsProgression {
-        const reader = new BinaryReader(data);
-        const harmonySequenceLength = reader.readInt32();
-        return new CompactChordsProgression({
-            harmonySequenceLength,
-            extendedHarmonyMovementsSequences: repeat(0, reader.readInt32())
-                .map(() => {
-                    const firstMovementFromIndex = reader.readInt32();
-                    const firstRoot = reader.readByte();
-                    return new CompactHarmonyMovementsSequence({
-                        firstMovementFromIndex,
-                        firstRoot,
-                        movements: repeat(0, reader.readInt32())
-                            .map(() => {
-                                const rootDelta = reader.readByte();
-                                const fromType = reader.readByte() as ChordType;
-                                const toType = reader.readByte() as ChordType;
-                                return new CompactHarmonyMovement({ rootDelta, fromType, toType });
-                            }),
-                    });
-                }),
-        });
-    }
 
     serialize(): Uint8Array {
         const writer = new BinaryWriter();

@@ -66,20 +66,6 @@ export class IndexOutOfRangeException extends Error {
     }
 }
 
-export class IOException extends Error {
-    constructor(message = 'I/O error occurred.') {
-        super(message);
-        this.name = 'IOException';
-    }
-}
-
-export class EndOfStreamException extends IOException {
-    constructor(message = 'Unable to read beyond the end of the stream.') {
-        super(message);
-        this.name = 'EndOfStreamException';
-    }
-}
-
 /** System.Text.Json.JsonException. */
 export class JsonException extends Error {
     constructor(message: string) {
