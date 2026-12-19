@@ -117,7 +117,7 @@ public class ShelfFunctions(IllustrationsDatabase illustrationsDatabase, Illustr
         var url = await illustrationsDatabase.GetShelfUrl(request.Key);
         var alterationKey = request.Preset == PlainPreset ? null : request.Preset;
         var prompts = await illustrationsGenerator.GetOrCreatePrompts(
-            url, () => Task.FromResult<string?>(request.Lyrics), SystemMessage, null, alterationKey, null, request.AdditionalBillingInfo);
+            url, () => Task.FromResult<string?>(request.Lyrics), SystemMessage, alterationKey, request.AdditionalBillingInfo);
 
         if (prompts == null)
             return Answer(ShelfGenerateOutcome.NoLyrics, 0);
@@ -149,7 +149,7 @@ public class ShelfFunctions(IllustrationsDatabase illustrationsDatabase, Illustr
         if (missing.Count == 0)
             return Answer(ShelfGenerateOutcome.AlreadyMade, 0);
 
-        var made = await illustrationsGenerator.GenerateImages(url, prompts, missing, null, request.AdditionalBillingInfo);
+        var made = await illustrationsGenerator.GenerateImages(url, prompts, missing, request.AdditionalBillingInfo);
         return Answer(ShelfGenerateOutcome.Made, made);
     }
 

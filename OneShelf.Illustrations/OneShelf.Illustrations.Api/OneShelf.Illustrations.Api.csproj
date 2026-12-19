@@ -13,6 +13,5 @@
     <ProjectReference Include="..\..\OneShelf.Common\OneShelf.Common.OpenAi\OneShelf.Common.OpenAi.csproj" />
     <ProjectReference Include="..\..\OneShelf.Illustrations\OneShelf.Illustrations.Api.Model\OneShelf.Illustrations.Api.Model.csproj" />
     <ProjectReference Include="..\..\OneShelf.Illustrations\OneShelf.Illustrations.Database\OneShelf.Illustrations.Database.csproj" />
-    <ProjectReference Include="..\..\HarmonyDB.Index\HarmonyDB.Index.Api.Client\HarmonyDB.Index.Api.Client.csproj" />
   </ItemGroup>
 </Project>

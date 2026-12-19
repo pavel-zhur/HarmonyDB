@@ -22,11 +22,11 @@ public class IllustrationsGenerator(IllustrationsDatabase illustrationsDatabase,
     /// </summary>
     /// <returns>Null when there are no lyrics.</returns>
     public async Task<IllustrationsPrompts?> GetOrCreatePrompts(
-        string url, Func<Task<string?>> lyrics, int? specialSystemMessage, string? customSystemMessage, string? alterationKey, long? userId, string? additionalBillingInfo)
+        string url, Func<Task<string?>> lyrics, int specialSystemMessage, string? alterationKey, string? additionalBillingInfo)
     {
         var allIllustrationsPrompts = await illustrationsDatabase.GetPrompts(url);
         var illustrationsPrompts = allIllustrationsPrompts.FirstOrDefault(x => x.SpecialSystemMessage == specialSystemMessage
-            && x.CustomSystemMessage == customSystemMessage
+            && x.CustomSystemMessage == null
             && x.AlterationKey == alterationKey);
 
         if (illustrationsPrompts != null)
@@ -36,7 +36,7 @@ public class IllustrationsGenerator(IllustrationsDatabase illustrationsDatabase,
         if (string.IsNullOrWhiteSpace(text))
             return null;
 
-        var message = customSystemMessage ?? SystemMessages.SpecialSystemMessages[specialSystemMessage!.Value];
+        var message = SystemMessages.SpecialSystemMessages[specialSystemMessage];
 
         if (alterationKey != null)
             message = $"{message}\r\n{SystemMessages.Alterations[alterationKey].systemMessage}";
@@ -44,7 +44,7 @@ public class IllustrationsGenerator(IllustrationsDatabase illustrationsDatabase,
         var (prompts, memoryPoint) = await dialogRunner.GenerateSongImages(
             text,
             message,
-            userId,
+            userId: null,
             additionalBillingInfo);
 
         illustrationsPrompts = new()
@@ -57,7 +57,6 @@ public class IllustrationsGenerator(IllustrationsDatabase illustrationsDatabase,
             Prompts = prompts,
             Trace = JsonConvert.DeserializeObject(JsonSerializer.Serialize(memoryPoint))!, // :)
             SpecialSystemMessage = specialSystemMessage,
-            CustomSystemMessage = customSystemMessage,
             AlterationKey = alterationKey,
         };
 
@@ -70,14 +69,14 @@ public class IllustrationsGenerator(IllustrationsDatabase illustrationsDatabase,
     /// keeps what was drawn (and paid for).
     /// </summary>
     /// <returns>How many images were made.</returns>
-    public async Task<int> GenerateImages(string url, IllustrationsPrompts illustrationsPrompts, IReadOnlyList<GenerationIndex> indices, long? userId, string? additionalBillingInfo)
+    public async Task<int> GenerateImages(string url, IllustrationsPrompts illustrationsPrompts, IReadOnlyList<GenerationIndex> indices, string? additionalBillingInfo)
     {
         var configuration = new DialogConfiguration
         {
             ImagesVersion = 3,
             SystemMessage = null!,
             Version = null!,
-            UserId = userId,
+            UserId = null,
             AdditionalBillingInfo = additionalBillingInfo,
             UseCase = "illustrations images",
             DomainId = null,

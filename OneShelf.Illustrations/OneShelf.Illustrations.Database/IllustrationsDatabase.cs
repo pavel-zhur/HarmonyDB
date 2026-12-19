@@ -126,9 +126,6 @@ public class IllustrationsDatabase(DbContextOptions<IllustrationsDatabase> optio
         return await prompts.ToListAsync();
     }
 
-    public async Task<List<string>> GetNonEmptyUrls()
-        => await Prompts.Select(x => x.Url).Distinct().ToListAsync();
-
     public async Task<List<IllustrationHeader>> GetIllustrationHeaders(string? url = null)
     {
         var illustrations = Illustrations.AsQueryable();
@@ -190,28 +187,6 @@ public class IllustrationsDatabase(DbContextOptions<IllustrationsDatabase> optio
 
         Entry(illustration).State = EntityState.Detached;
         copies.ForEach(x => Entry(x).State = EntityState.Detached);
-    }
-
-    public async Task PublishCustomSystemMessage(Guid illustrationId, int specialSystemMessage, string? alterationKey)
-    {
-        var illustration = await GetIllustration(illustrationId);
-        var promptsId = illustration!.PromptsId;
-
-        var existingPrompts = await GetPrompts(illustration.Url);
-        if (existingPrompts.Any(x => x.SpecialSystemMessage == specialSystemMessage && x.AlterationKey == alterationKey && x.Id != promptsId))
-            throw new SupportedException("Such version already exists for that url.");
-
-        var targetPrompt = existingPrompts.Single(x => x.Id == promptsId);
-        if ((targetPrompt.SpecialSystemMessage.HasValue && targetPrompt.SpecialSystemMessage != specialSystemMessage)
-            || (targetPrompt.AlterationKey != null && targetPrompt.AlterationKey != alterationKey))
-            throw new SupportedException("Another special system message or alteration key is already assigned to the corresponding prompt.");
-
-        await Prompts
-            .Where(x => x.Id == promptsId)
-            .ExecuteUpdateAsync(x => x
-                .SetProperty(x => x.SpecialSystemMessage, specialSystemMessage)
-                .SetProperty(x => x.AlterationKey, alterationKey)
-                .SetProperty(x => x.CustomSystemMessage, (string?)null));
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

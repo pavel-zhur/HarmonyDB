@@ -1,4 +1,3 @@
-using HarmonyDB.Index.Api.Client;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using OneShelf.Common.Api.Hosting;
@@ -25,7 +24,6 @@ public class IllustrationsModule() : ApiModule("Illustrations")
 
     public override void Configure(WebApplicationBuilder builder)
     {
-        builder.Services.AddIndexApiClient(builder.Configuration);
         builder.Services.AddOpenAi(builder.Configuration);
         // with an OpenAI account the illustrations are drawn: the models that do it must be named; without one, nothing is
         // asked of the settings

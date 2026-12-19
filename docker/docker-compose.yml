@@ -146,8 +146,6 @@ services:
       Illustrations__IllustrationsApiOptions__PublicEndpoint: ${ILLUSTRATIONS_PUBLIC_ENDPOINT}
       Illustrations__BillingApiClientOptions__Endpoint: &billing-endpoint http://api/billing/api/
       Illustrations__BillingApiClientOptions__MasterCode: *functions-key
-      Illustrations__IndexApiClientOptions__Endpoint: &index-endpoint http://api/index/api/
-      Illustrations__IndexApiClientOptions__MasterCode: *functions-key
       Illustrations__InternalClients__0__Name: shelf
       Illustrations__InternalClients__0__Key: ${ILLUSTRATIONS_SHELF_KEY}
       Illustrations__InternalClients__0__Scopes__0: illustrations
@@ -228,7 +226,7 @@ services:
         PROJECT: HarmonyDB.Playground.Web
     environment:
       ASPNETCORE_HTTP_PORTS: "80"
-      IndexApiClientOptions__Endpoint: *index-endpoint
+      IndexApiClientOptions__Endpoint: &index-endpoint http://api/index/api/
       IndexApiClientOptions__MasterCode: *functions-key
       SourceApiClientOptions__Endpoint: *index-endpoint
       SourceApiClientOptions__ServiceCode: ${SERVICE_CODE}
