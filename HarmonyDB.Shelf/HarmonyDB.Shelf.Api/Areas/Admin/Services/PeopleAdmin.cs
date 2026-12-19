@@ -159,16 +159,14 @@ public sealed class PeopleAdmin(ShelfDbContext db, PermissionCatalog catalog, IO
         if (added.Count == 0 && removed.Count == 0)
             return change;
 
-        // Not every writer of permissions takes the account's lock (the import tool does not): a permission given
-        // meanwhile by another is kept as it is, and one taken away meanwhile is simply gone.
-        await db.AccountPermissions.Where(x => x.AccountId == id && removed.Contains(x.Permission))
-            .ExecuteDeleteAsync(cancellationToken);
-        foreach (var permission in added)
+        db.AccountPermissions.RemoveRange(stored.Where(x => removed.Contains(x.Permission)));
+        db.AccountPermissions.AddRange(added.Select(x => new AccountPermission
         {
-            await db.Database.ExecuteSqlAsync(
-                $"INSERT INTO account_permissions (account_id, permission, granted_at, granted_by) VALUES ({id}, {permission}, {now}, {client}) ON CONFLICT DO NOTHING",
-                cancellationToken);
-        }
+            AccountId = id,
+            Permission = x,
+            GrantedAt = now,
+            GrantedBy = client,
+        }));
 
         var entry = new AuditEntry
         {
