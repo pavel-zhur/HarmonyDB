@@ -107,7 +107,7 @@ services:
       SourcesSelf__SelfV2__AddressTemplate: ${SELF_ADDRESS_TEMPLATE:?}
       SourcesSelf__SelfApiOptions__SourceName: ${SELF_SOURCE_NAME}
       SourcesSelf__SelfApiOptions__Hosts__0: ${SELF_HOST}
-      SourcesSelf__CollectivesApiClientOptions__Endpoint: &collectives-endpoint http://api/collectives/api/
+      SourcesSelf__CollectivesApiClientOptions__Endpoint: http://api/collectives/api/
       SourcesSelf__CollectivesApiClientOptions__MasterCode: *functions-key
       # the index calls the source contract, version 2, here
       SourcesSelf__InternalClients__0__Name: index
@@ -122,8 +122,6 @@ services:
       Index__AuthorizationApiClientOptions__CheckIdentityEndpoint: *check-identity
       Index__AuthorizationApiClientOptions__PingEndpoint: *authorization-ping
       Index__AuthorizationApiClientOptions__ServiceCode: ${SERVICE_CODE}
-      Index__CollectivesApiClientOptions__Endpoint: *collectives-endpoint
-      Index__CollectivesApiClientOptions__MasterCode: *functions-key
       Index__IndexApiOptions__LimitConcurrency: "true"
       Index__FileCacheBaseOptions__ReadSource: Disk
       Index__FileCacheBaseOptions__WriteSource: Disk
