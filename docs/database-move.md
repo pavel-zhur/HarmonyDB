@@ -55,7 +55,7 @@ was uploaded.
   `CollectivesDatabase` (`OneShelf.Collectives.Database`), `IllustrationsDatabase` (`OneShelf.Illustrations.Database`)
   and `FrontendDatabase` (`OneShelf.Frontend.Database`, formerly `OneShelf.Frontend.Database.Cosmos`). Their
   connection strings have the names of the contexts. Each has a baseline migration in its `*.PostgreSqlMigrations`
-  project.
+  project. `FrontendDatabase` went later with the old shelf (see "What was removed after the move").
 - The public methods stay as they were and the callers use them the same way. A store hands out snapshots; nothing it
   returns is tracked.
 - A document is a row. What is document-shaped inside it stays JSON, in a `jsonb` column: a collective's versions,
@@ -93,8 +93,8 @@ at once. Making the addresses when read keeps them right wherever the API is ser
 ## Stage three: the Azure Functions apps as ASP.NET modules in one application
 
 **What there was.** Ten Azure Functions apps (isolated worker, with the ASP.NET Core integration): Index, Authorization,
-Billing, Collectives, Frontend API, Illustrations, Sources (Self) and the three bots' runners (the library bot, OneDog,
-OneDragon). Each was its own host with its own settings and keys; they called each other over HTTP through their
+Billing, Collectives, Frontend API (the old shelf's, removed later: see "What was removed after the move"),
+Illustrations, Sources (Self) and the three bots' runners (the library bot, OneDog, OneDragon). Each was its own host with its own settings and keys; they called each other over HTTP through their
 clients. What the Functions host and worker gave them:
 
 - the routes `api/{function name}`, the methods, and the authorization level of each function: anonymous, or a key
@@ -151,8 +151,8 @@ clients. What the Functions host and worker gave them:
 - The API runs with the workstation garbage collector, as the Functions workers did: the server collector of an
   ASP.NET application would hold much more memory.
 - `docker/` describes the stack on PostgreSQL: the database, the API, the PDF service (at this stage still the
-  in-process Functions app, without a storage account; see stage five), the two web sites, the site, and the pollers
-  (profile `bots`, not started by default). Nothing of SQL Server, Cosmos DB or Azure Storage serves it any more. The
+  in-process Functions app, without a storage account; see stage five), the web sites (the old shelf's two went
+  later: see "What was removed after the move"), and the pollers (profile `bots`, not started by default). Nothing of SQL Server, Cosmos DB or Azure Storage serves it any more. The
   project name and the ports come from `.env`, so several stacks can run side by side. It is started with
   `docker compose --env-file .env up -d` in `docker/`. A new database gets its roles and schemas with
   `CreateServiceRole.sql`, and its data from the transfer, run by hand.
@@ -274,8 +274,9 @@ the image read them from there.
   (`runtimes/linux/native`) and copied, with its files made executable, to the temporary folder, as before.
 - The Syncfusion package keeps its version (23.2.6); it runs on .NET 8 as it is.
 - The image (`docker/pdfs-api/Dockerfile`) is on `mcr.microsoft.com/dotnet/aspnet:8.0`, as the other applications,
-  with the libraries Chrome needs and the same fonts as before (Liberation, DejaVu). The site's module finds the
-  service at `http://pdfs-api/pdfs/api/Convert` (`Frontend:PdfsApiClientOptions:Endpoint`).
+  with the libraries Chrome needs and the same fonts as before (Liberation, DejaVu). The new shelf calls it at
+  `http://pdfs-api/pdfs/api/` as its internal client (the old shelf's module, which called `Convert`, is gone: see
+  "What was removed after the move").
 - `OneShelf.Pdfs.LocalWindowsEnvBlinkFiles` stays: built on Windows, it brings the Windows Chrome of the converter's
   Windows package, which the application's launch settings point `BlinkBinariesPath` at, to run the service locally on
   Windows.
@@ -306,3 +307,8 @@ out of support.
   repository (the shared base of the Cosmos DB clients, and the setup of an Azure Functions app); no longer needed.
 - The GitHub workflows: they published the Azure Functions apps and the sites as releases, or had been failing for a
   long time; nothing is deployed that way any more.
+- The old shelf, replaced by the new one (`HarmonyDB.Shelf`): its module (`FrontendModule`, `OneShelf.Frontend.Api`),
+  its database (`OneShelf.Frontend.Database` and its migrations), its TypeScript site (`OneShelf.Frontend.WebTs`), its
+  public page (`OneShelf.Frontend.StaticWeb`), the clients only it used, the index's calls only it made (V1 search,
+  search header, sources and ids, the public page's `GetPublic`), the own chords' V1 source and the collectives' V2
+  functions. The cross-check of the chord library against .NET moved to the new shelf.

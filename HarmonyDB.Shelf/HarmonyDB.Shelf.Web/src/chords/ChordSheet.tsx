@@ -1,5 +1,5 @@
-// The chord sheet as the old frontend showed it: the HTML of NodeHtml.asHtml (its lines, the chords flying over their
-// words, the wrapping — made on purpose, at any width and any font) in a block of the old styles (chords.css). Two
+// The chord sheet: the HTML of NodeHtml.asHtml (its lines, the chords flying over their words, the wrapping — made on
+// purpose, at any width and any font) in a block of the sheet's styles (chords.css). Two
 // fingers on it change the chords' size (data-chords, --chords-scale). A tap on a chord plays it (and, when asked,
 // tells the caller which chord it was: the progression's search); a tap on a timed chord or word tells the player
 // while it follows the music, and a timed chord's window offers "play from here" (time.ts).

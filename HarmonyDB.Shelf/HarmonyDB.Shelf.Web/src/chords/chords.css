@@ -1,5 +1,5 @@
-/* The chord sheet: the old frontend's styles of div.chords-block (public/css/app.scss), kept as they were — the
-   chords' places over their words and the wrapping rest on them — in the design's colours and font. The size: 14px
+/* The chord sheet: the styles of the sheet's HTML (NodeHtml.asHtml) — the chords' places over their words and the
+   wrapping rest on them — in the design's colours and font. The size: 14px
    times the chords' scale (two fingers on the sheet). */
 .sheet { font: calc(14px * var(--chords-scale, 1)) / 1.5715 var(--mono); user-select: none; -webkit-user-select: none; touch-action: pan-y; overflow-wrap: break-word; }
 /* as the old pre: the text keeps 1.25rem free on the right, where a chord flying over the line's last word may hang */

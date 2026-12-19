@@ -23,39 +23,10 @@ Moving forward, I plan to develop an open source harmonic database index engine 
   - It is unlikely that I will be able to accomplish this alone, as I am not experienced enough in both music theory and front-end development. I hope for a community collaboration one day.
 - An open source backend for the distributed song chord library exchange network, with optional pluggable sources and conditional access or distribution rules, allowing any existing song chord collection to join the index network and/or use the index features to provide more functionality to their users (the index comes with the LGPL license).
 
-## Front end features in detail
-- Works as an app on Android, IPhone, desktop browsers (a TypeScript and React app).
-- Responsive layout on mobile and desktop. On PC monitors, a library is displayed along with the chords (two-column layout). Quick jump to the top icons are provided. Loading indicators are shown, the app is responsive to user interaction.
-- Allows to download the library offline (including shortlists, ratings, etc). Download works in the background, manually initiated, with progress displayed in the header.
-- Search for songs - in the local library and in the index sources.
-- Transposition, saving of favorite key, support of multiple chord versions of a song.
-- Viewing favorite keys and favorite versions of other club members.
-- Show all chords with flats or sharps.
-- Correct lyrics wrapping on narrow screen, with chord positions maintained correctly.
-- Actions work correctly in offline mode and sync when connected.
-- Library actions work correctly when using multiple devices, conflicting changes are applied correctly.
-- Recently viewed chords and recent searches are available.
-- Songs are searchable by index (handy for jamming).
-- A nice design theme is used.
-- Telegram authentication.
-- Books pdfs generation, ready for printing. The documents are created with the idea of minimizing the need to turn pages when playing a song.
-- Multiple clubs support.
-- Library supports custom user tags. Tags can be private or shared for viewing or editing.
-- A circle of fifths shows the chords used in a song.
-- Ability to select tonic and display degrees instead of notes for chord roots (e.g. 1m instead of Am).
-- A nice chord parsing is implemented for playing and searching chords.
-- Guitar tuner.
-- Display of guitar chord fingerings. Song chords are clickable, the sound is played and a button appears to view the chords.
-- Zooming the text, saving the convenient zoom factor on a device.
-- Option to simplify chords: remove 7, 9, sus, basses, 11/13.
-- Searching songs by chord progressions in the offline library, with the percentage of coverage displayed. Ability to enter the chord progression or select a progression in an existing song for the search.
-- Detection of chord loops in songs.
-- Ability to view generated lyrics illustrations (a telegram bot feature using the GPT).
-- Ability to add own song chords or own versions of existing chords and make them public or private.
-- Sharing private chords with certain people by one-time invitation only.
-- Keywords are highlighted in search results. Local library search works instantly, no connection required. The search query is split into words as keywords, whole phrases or whole words are not needed.
-- I couldn't choose a logo, so 27 logos switch automatically with the nice header animation.
-- Flexible library filters and views: by user shortlists, tags, artist grouping, club rating, personal rating, with or without illustrations, with personal versions, etc.
+## The shelf
+The web and mobile app is the shelf (`HarmonyDB.Shelf`): a chord library of people and playlists, installable as an
+app, with the songs' chords, their analyses and recordings. Its backend and its web app are described in
+`HarmonyDB.Shelf/README.md` and `HarmonyDB.Shelf/HarmonyDB.Shelf.Web/README.md`.
 
 ## Other features
 - A Telegram Bot that:
@@ -76,15 +47,10 @@ Moving forward, I plan to develop an open source harmonic database index engine 
 - The whole stack builds from source on Linux.
 - Front end:
   - TypeScript and React, built with Vite (`HarmonyDB.Shelf/HarmonyDB.Shelf.Web`), with its chord library checked against the .NET originals.
-  - Indexed DB.
-  - Notification of new version when it is ready. The service worker code is tweaked a bit to make the updates arrive faster.
-  - Library updates only when changed (hash comparison saves traffic).
-  - Published once, and then a quick buildless transformation is run for different tenants to update the app settings and the build number.
 - Open AI:
   - Chat optimization to keep API usage costs low in an infinite dialog. GPT functions are used to detect when users change topics and the context can be cut.
 - Chords and lyrics:
   - A unified model suitable for songs from different sources.
-- The front end is a static site.
 
 ### How it was hosted before
 Until 2026 the project lived on Azure:

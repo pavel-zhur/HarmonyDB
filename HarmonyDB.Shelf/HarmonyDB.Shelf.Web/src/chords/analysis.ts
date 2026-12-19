@@ -1,5 +1,5 @@
-// The old frontend's analysis services (lib/analysis), made once, used as its ChordsView used them: the progression of
-// a sheet, its loops and their places in the sheet, a progression between two chords, the chords of a circle of fifths.
+// The analysis services of the chord library (lib/analysis), made once: the progression of a sheet, its loops and their
+// places in the sheet, a progression between two chords, the chords of a circle of fifths.
 
 import type { ILogger } from '../lib/common/dotnet/Logging';
 import type { ChordsProgression } from '../lib/analysis/Models/ChordsProgression';
