@@ -1,26 +1,27 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using OneShelf.Authorization.Api.Client;
 using OneShelf.Authorization.Api.Model;
-using System.Data;
 using OneShelf.Common.Api.Common;
 
 namespace OneShelf.Common.Api.WithAuthorization;
 
+/// <summary>
+/// A function whose request carries an identity. Only the service's identity is accepted, and only when
+/// <c>respectServiceCode</c> is set.
+/// </summary>
 public abstract class AuthorizationFunctionBase<TRequest>
     where TRequest : IRequestWithIdentity
 {
-    private readonly ConcurrencyLimiter? _concurrencyLimiter;
     private readonly AuthorizationApiClient _authorizationApiClient;
     private readonly bool _respectServiceCode;
-    
+
     protected readonly SecurityContext SecurityContext;
     protected readonly ILogger Logger;
 
-    protected AuthorizationFunctionBase(ILoggerFactory loggerFactory, AuthorizationApiClient authorizationApiClient, SecurityContext securityContext, ConcurrencyLimiter? concurrencyLimiter = null, bool respectServiceCode = false, bool limitConcurrency = false)
+    protected AuthorizationFunctionBase(ILoggerFactory loggerFactory, AuthorizationApiClient authorizationApiClient, SecurityContext securityContext, bool respectServiceCode = false)
     {
-        _concurrencyLimiter = limitConcurrency ? concurrencyLimiter ?? throw new("Concurrency limiter is required.") : null;
         Logger = loggerFactory.CreateLogger(GetType());
         _authorizationApiClient = authorizationApiClient;
         SecurityContext = securityContext;
@@ -33,20 +34,13 @@ public abstract class AuthorizationFunctionBase<TRequest>
         {
             Logger.LogInformation("C# HTTP trigger function processed a request.");
 
-            var authorizationCheckResult = _respectServiceCode ? await _authorizationApiClient.CheckIdentityRespectingCode(request.Identity) : await _authorizationApiClient.CheckIdentity(request.Identity);
-            if (authorizationCheckResult == null)
+            if (!_respectServiceCode || !_authorizationApiClient.CheckIdentityRespectingCode(request.Identity))
             {
-                SecurityContext.InitService();
-                return await ExecuteWithConcurrency(httpRequest, request);
+                return new UnauthorizedResult();
             }
 
-            if (authorizationCheckResult.IsSuccess)
-            {
-                SecurityContext.InitSuccessful(request.Identity, authorizationCheckResult);
-                return await ExecuteWithConcurrency(httpRequest, request);
-            }
-
-            return await ExecuteFailed(authorizationCheckResult.AuthorizationError!);
+            SecurityContext.InitService();
+            return await ExecuteSuccessful(httpRequest, request);
         }
         catch (UnauthorizedException e)
         {
@@ -69,27 +63,14 @@ public abstract class AuthorizationFunctionBase<TRequest>
         }
     }
 
-    private async Task<IActionResult> ExecuteWithConcurrency(HttpRequest httpRequest, TRequest request)
-    {
-        if (_concurrencyLimiter != null)
-        {
-            return await _concurrencyLimiter.ExecuteOrThrow(() => ExecuteSuccessful(httpRequest, request));
-        }
-
-        return await ExecuteSuccessful(httpRequest, request);
-    }
-
     protected abstract Task<IActionResult> ExecuteSuccessful(HttpRequest httpRequest, TRequest request);
-
-    protected virtual Task<IActionResult> ExecuteFailed(string authorizationError)
-        => Task.FromResult<IActionResult>(new UnauthorizedObjectResult(authorizationError));
 }
 
 public abstract class AuthorizationFunctionBase<TRequest, TResponse> : AuthorizationFunctionBase<TRequest>
     where TRequest : IRequestWithIdentity
 {
-    protected AuthorizationFunctionBase(ILoggerFactory loggerFactory, AuthorizationApiClient authorizationApiClient, SecurityContext securityContext, ConcurrencyLimiter? concurrencyLimiter = null, bool respectServiceCode = false, bool limitConcurrency = false)
-        : base(loggerFactory, authorizationApiClient, securityContext, concurrencyLimiter, respectServiceCode, limitConcurrency)
+    protected AuthorizationFunctionBase(ILoggerFactory loggerFactory, AuthorizationApiClient authorizationApiClient, SecurityContext securityContext, bool respectServiceCode = false)
+        : base(loggerFactory, authorizationApiClient, securityContext, respectServiceCode)
     {
     }
 

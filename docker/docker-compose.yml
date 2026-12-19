@@ -108,8 +108,6 @@ services:
       SourcesSelf__InternalClients__1__Scopes__0: preview
 
       # ---------- Index ----------
-      Index__AuthorizationApiClientOptions__CheckIdentityEndpoint: http://api/authorization/api/CheckIdentity?code=${FUNCTIONS_KEY}
-      Index__AuthorizationApiClientOptions__PingEndpoint: http://api/authorization/api/Ping
       Index__AuthorizationApiClientOptions__ServiceCode: ${SERVICE_CODE}
       Index__IndexApiOptions__LimitConcurrency: "true"
       Index__FileCacheBaseOptions__ReadSource: Disk
