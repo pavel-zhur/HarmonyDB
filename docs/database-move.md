@@ -92,8 +92,8 @@ at once. Making the addresses when read keeps them right wherever the API is ser
 
 ## Stage three: the Azure Functions apps as ASP.NET modules in one application
 
-**What there was.** Ten Azure Functions apps (isolated worker, with the ASP.NET Core integration): Index, Authorization,
-Billing, Collectives, Frontend API (the old shelf's, removed later: see "What was removed after the move"),
+**What there was.** Ten Azure Functions apps (isolated worker, with the ASP.NET Core integration): Index, Authorization
+(removed later: see "What was removed after the move"), Billing, Collectives, Frontend API (the old shelf's, removed later: see "What was removed after the move"),
 Illustrations, Sources (Self) and the three bots' runners (the library bot, OneDog, OneDragon). Each was its own host with its own settings and keys; they called each other over HTTP through their
 clients. What the Functions host and worker gave them:
 
@@ -111,7 +111,7 @@ clients. What the Functions host and worker gave them:
 
 - `OneShelf.Common.Api` holds what the host and the worker gave, in plain ASP.NET Core:
   - `ApiModule`: what a Functions app was. A module has a name; its functions are served under the path base of the
-    name in lower case (`/index/api/...`, `/authorization/api/...`, `/sourcesself/api/...`), so that the functions of
+    name in lower case (`/index/api/...`, `/authorization/api/...` (removed later), `/sourcesself/api/...`), so that the functions of
     the same name in different modules (`Ping`, `IncomingUpdate`, `MigrateDb`, `V1GetSong`...) do not meet. Its
     `Configure` is what its `Program` did.
   - Each module runs as its own ASP.NET Core application inside the host (`ApiModuleHost`): its own services, its own
@@ -129,7 +129,7 @@ clients. What the Functions host and worker gave them:
   - `AddSchedule`: work run on a cron schedule with seconds, in UTC, as the timer triggers were, each switched on or
     off by the setting `Schedules:{name}`, which is required.
 - The ten Functions projects are converted in place: each is a class library with its functions and its module
-  (`IndexModule`, `AuthorizationModule`, ...), its `Program`, `host.json` and the Functions tooling files gone. The
+  (`IndexModule`, `AuthorizationModule` (removed later), ...), its `Program`, `host.json` and the Functions tooling files gone. The
   modules still call each other over HTTP, through their clients, with their keys, as separate applications do, so
   any of them can be run alone again.
 - `OneShelf.Api` is the application that runs them all.
@@ -318,3 +318,6 @@ out of support.
   index's resolving of addresses at its downstream sources), the illustrations' `Generate` and `GetImagePublic`, and
   the parts of the shared libraries only it called; and the illustrations' `GetNonEmptyUrls` and
   `PublishCustomSystemMessagedPrompts`, which nothing called.
+- The old authorization (`AuthorizationModule`, `OneShelf.Authorization.Api`): it checked the signed logins of a
+  Telegram widget against the old shelf's people, and nothing signs in that way any more. The authorization library
+  keeps the service's identity only: a function with an identity in its request accepts the service's code.
