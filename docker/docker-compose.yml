@@ -456,7 +456,7 @@ services:
       dockerfile: docker/Dockerfile
       # the fingerings' model the app is built with (one file: fingerings.json)
       additional_contexts:
-        fingerings: ../OneShelf.Frontend/OneShelf.Frontend.WebTs/src/resources
+        fingerings: ../HarmonyDB.Common/HarmonyDB.Common.Fingerings/Resources
     environment:
       # the proxies in front whose X-Forwarded-For gives the visitor's address (CIDR, separated by spaces; none: visitors
       # come straight to it)
@@ -478,7 +478,7 @@ services:
       dockerfile: docker/Dockerfile
       target: public
       additional_contexts:
-        fingerings: ../OneShelf.Frontend/OneShelf.Frontend.WebTs/src/resources
+        fingerings: ../HarmonyDB.Common/HarmonyDB.Common.Fingerings/Resources
     environment:
       # the proxies in front whose X-Forwarded-For gives the visitor's address (CIDR, separated by spaces; none: visitors
       # come straight to it)

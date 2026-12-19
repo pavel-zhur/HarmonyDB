@@ -1,8 +1,8 @@
-// The fingerings' model (the old frontend's resources/fingerings.json, 7.5 MB: the chords' types, each with the pictures
-// of its fingerings on every root) split at build time into what one window needs: a piece per type and root (a few
-// pictures, 10–25 KB), and a small index of them. The app imports `virtual:shelf-fingerings` — the index's address —
-// and fetches the index, then the one piece of the chord tapped (chords/fingerings.ts). Every file is named by its
-// content (assets/fingerings/…), so it never changes under its name; the worker keeps each on first use
+// The fingerings' model (HarmonyDB.Common.Fingerings' Resources/fingerings.json, 7.5 MB: the chords' types, each with
+// the pictures of its fingerings on every root) split at build time into what one window needs: a piece per type and
+// root (a few pictures, 10–25 KB), and a small index of them. The app imports `virtual:shelf-fingerings` — the index's
+// address — and fetches the index, then the one piece of the chord tapped (chords/fingerings.ts). Every file is named
+// by its content (assets/fingerings/…), so it never changes under its name; the worker keeps each on first use
 // (serviceWorker.ts, `onDemand`). The dev server serves the same files from memory.
 
 import crypto from 'node:crypto';
