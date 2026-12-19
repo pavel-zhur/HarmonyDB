@@ -14,6 +14,5 @@ public static class ServiceCollectionExtensions
                 nameof(SongsDatabase),
                 SongsDatabase.PostgreSqlMigrationsAssembly))
             .AddSingleton<SongsDatabaseMemory>()
-            .AddScoped<CategoriesCatalog>()
             .AddScoped<SongsOperations>();
 }

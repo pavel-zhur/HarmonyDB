@@ -15,9 +15,5 @@
 		<None Include="..\..\nuget readme.md" Pack="true" Link="nuget readme.md" PackagePath="\readme.md" />
 	</ItemGroup>
 
-	<ItemGroup>
-	  <ProjectReference Include="..\..\HarmonyDB.Common\HarmonyDB.Common.FullTextSearch\HarmonyDB.Common.FullTextSearch.csproj" />
-	</ItemGroup>
-
 
 </Project>

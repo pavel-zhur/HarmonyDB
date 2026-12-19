@@ -1,16 +1,14 @@
 ﻿using System.Data;
-using System.Linq.Expressions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using OneShelf.Common.Database.Songs.Model;
 using OneShelf.Common.Database.Songs.Model.Enums;
 using OneShelf.Common.Database.Songs.Services;
-using OneShelf.Telegram.Ai.Model;
 using Version = OneShelf.Common.Database.Songs.Model.Version;
 
 namespace OneShelf.Common.Database.Songs;
 
-public class SongsDatabase : DbContext, IInteractionsRepository<InteractionType>
+public class SongsDatabase : DbContext
 {
     public const string PostgreSqlMigrationsAssembly = "OneShelf.Common.Database.Songs.PostgreSqlMigrations";
 
@@ -334,47 +332,4 @@ or DATEDIFF(minute, v2, SearchedOn) < -10
             modelBuilder.ApplyPostgreSqlStoreTypes();
         }
     }
-
-    #region IInteractionsRepository
-
-    public void Initialize(Expression<Func<IInteraction<InteractionType>, bool>> scopeFilter)
-    {
-        throw new InvalidOperationException();
-    }
-
-    Task<List<IInteraction<InteractionType>>> IInteractionsRepository<InteractionType>.Get(Func<IQueryable<IInteraction<InteractionType>>, IQueryable<IInteraction<InteractionType>>> query)
-    {
-        return query(Interactions).ToListAsync();
-    }
-
-    async Task IInteractionsRepository<InteractionType>.Add(List<IInteraction<InteractionType>> interactions)
-    {
-        Interactions.AddRange(interactions.Cast<Interaction>());
-        await SaveChangesAsyncX();
-    }
-
-    async Task IInteractionsRepository<InteractionType>.Update(IInteraction<InteractionType> interaction)
-    {
-        await SaveChangesAsyncX();
-    }
-
-    InteractionType IInteractionsRepository<InteractionType>.OwnChatterMessage => InteractionType.OwnChatterMessage;
-
-    InteractionType IInteractionsRepository<InteractionType>.OwnChatterImageMessage => InteractionType.OwnChatterImageMessage;
-
-    InteractionType IInteractionsRepository<InteractionType>.OwnChatterMemoryPoint => InteractionType.OwnChatterMemoryPoint;
-
-    InteractionType IInteractionsRepository<InteractionType>.OwnChatterResetDialog => InteractionType.OwnChatterResetDialog;
-
-    InteractionType IInteractionsRepository<InteractionType>.ImagesLimit => InteractionType.ImagesLimit;
-
-    InteractionType IInteractionsRepository<InteractionType>.ImagesSuccess => InteractionType.ImagesSuccess;
-    InteractionType IInteractionsRepository<InteractionType>.VideosLimit => InteractionType.VideosLimit;
-    InteractionType IInteractionsRepository<InteractionType>.VideosSuccess => InteractionType.VideosSuccess;
-    InteractionType IInteractionsRepository<InteractionType>.SongsLimit => InteractionType.MusicLimit;
-    InteractionType IInteractionsRepository<InteractionType>.SongsSuccess => InteractionType.MusicSuccess;
-
-    InteractionType IInteractionsRepository<InteractionType>.Audio => InteractionType.OwnChatterAudio;
-
-    #endregion
 }

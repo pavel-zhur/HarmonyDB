@@ -1,14 +1,12 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using OneShelf.Common.Database.Songs.Model.Enums;
-using OneShelf.Common.Songs;
-using OneShelf.Common.Songs.FullTextSearch;
 
 namespace OneShelf.Common.Database.Songs.Model;
 
 [Index(nameof(SourceUniqueIdentifier), IsUnique = true)]
 [Index(nameof(Index))]
-public class Song : IValidatableObject, ISearchableSong
+public class Song : IValidatableObject
 {
     public int Id { get; set; }
 
@@ -42,8 +40,6 @@ public class Song : IValidatableObject, ISearchableSong
     public ICollection<Like> Likes { get; set; } = null!;
 
     public ICollection<Comment> Comments { get; set; } = null!;
-
-    IEnumerable<ILike> ISearchableSong.Likes => Likes;
 
     public User CreatedByUser { get; set; } = null!;
 

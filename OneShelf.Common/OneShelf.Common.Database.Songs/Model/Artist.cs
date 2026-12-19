@@ -1,12 +1,11 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using OneShelf.Common.Database.Songs.Model.Enums;
-using OneShelf.Common.Songs.FullTextSearch;
 
 namespace OneShelf.Common.Database.Songs.Model;
 
 [Index(nameof(Name), nameof(TenantId), IsUnique = true)]
-public class Artist : IValidatableObject, ISearchableArtist
+public class Artist : IValidatableObject
 {
     public int Id { get; set; }
 
@@ -19,8 +18,6 @@ public class Artist : IValidatableObject, ISearchableArtist
     public ICollection<Song> Songs { get; set; } = null!;
 
     public ICollection<ArtistSynonym> Synonyms { get; set; } = null!;
-
-    IEnumerable<string> ISearchableArtist.Synonyms => Synonyms.Select(x => x.Title);
 
     public ICollection<Message> Messages { get; set; } = null!;
 
