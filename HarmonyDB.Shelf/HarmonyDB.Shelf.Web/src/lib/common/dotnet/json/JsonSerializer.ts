@@ -114,7 +114,7 @@ const int32Min = -2147483648n, int32Max = 2147483647n, int64Min = -9223372036854
 
 export const jsonInt32: JsonContract<number> = valueType('System.Int32', n => readInteger(n, int32Min, int32Max), v => String(v));
 
-/** long. Values beyond ±2^53 lose precision in JavaScript numbers (see PORTING.md, Departures). */
+/** long. Values beyond ±2^53 lose precision in JavaScript numbers. */
 export const jsonInt64: JsonContract<number> = valueType('System.Int64', n => readInteger(n, int64Min, int64Max), v => String(v));
 
 export const jsonByte: JsonContract<number> = valueType('System.Byte', n => readInteger(n, 0n, 255n), v => String(v));

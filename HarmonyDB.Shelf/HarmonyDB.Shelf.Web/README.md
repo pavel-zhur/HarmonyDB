@@ -33,7 +33,8 @@ src/
   player/             the player of a song's page and of a track (controller.ts, PlayerBar.tsx) and its sound
                       (player/sound: the transport, the tempo's stretcher, the mixer); the sound loads on first use
   testing/            what the tests need of a browser under node
-  lib/                (to come, unit 14) the old frontend's src/lib copied as it is: chord sheet, transposition, analysis…
+  lib/                the chord library, ported from the C# libraries: the sheet (representations), the analysis;
+                      dotnetReference/ checks it against .NET (tools/dotnet-reference/README.md)
 build/                the service worker (copied from the old frontend) and its build step
 docker/               the image: the build, served by nginx (security headers, CSP); /api, /mcp, /oauth and /.well-known
                       go to shelf-api — nothing of the app lives under them

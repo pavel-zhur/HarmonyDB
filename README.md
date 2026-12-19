@@ -56,7 +56,6 @@ Moving forward, I plan to develop an open source harmonic database index engine 
 - Keywords are highlighted in search results. Local library search works instantly, no connection required. The search query is split into words as keywords, whole phrases or whole words are not needed.
 - I couldn't choose a logo, so 27 logos switch automatically with the nice header animation.
 - Flexible library filters and views: by user shortlists, tags, artist grouping, club rating, personal rating, with or without illustrations, with personal versions, etc.
-- Permanent links for club songs without the app, with a separate static website.
 
 ## Other features
 - A Telegram Bot that:
@@ -70,13 +69,13 @@ Moving forward, I plan to develop an open source harmonic database index engine 
   - Gathers chord links from the telegram group and adds them to the library on behalf of the user who posted the link.
 
 ## Technical features
-- The backend is a set of ordinary ASP.NET Core applications run with Docker Compose (see `docker/`). The services that used to be separate apps — the index, authorization, billing, collectives, the frontend API, illustrations, the song sources, the Telegram bots — are modules of one application: each keeps its own endpoints, settings and client, and they still talk to each other over HTTP with keys, so any of them can be split off again.
+- The backend is a set of ordinary ASP.NET Core applications run with Docker Compose (see `docker/`). The services that used to be separate apps — the index, authorization, billing, collectives, illustrations, the song sources, the Telegram bots — are modules of one application: each keeps its own endpoints, settings and client, and they still talk to each other over HTTP with keys, so any of them can be split off again.
 - Data is stored in one PostgreSQL database, a schema per service.
 - The index keeps its data fully in memory in compact arrays (about 1.3 GB for 1.2 million songs).
 - Telegram updates are received either by webhooks or by a small poller application, so everything can run on a developer machine.
 - The whole stack builds from source on Linux.
 - Front end:
-  - TypeScript and React, built with Vite; a one-to-one port of the earlier Blazor WebAssembly app (see `OneShelf.Frontend/OneShelf.Frontend.WebTs/PORTING.md`), with its libraries checked against the .NET originals.
+  - TypeScript and React, built with Vite (`HarmonyDB.Shelf/HarmonyDB.Shelf.Web`), with its chord library checked against the .NET originals.
   - Indexed DB.
   - Notification of new version when it is ready. The service worker code is tweaked a bit to make the updates arrive faster.
   - Library updates only when changed (hash comparison saves traffic).

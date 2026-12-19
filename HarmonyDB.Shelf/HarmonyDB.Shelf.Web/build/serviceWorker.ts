@@ -1,5 +1,4 @@
-// The app's service worker, as the old frontend publishes its own (OneShelf.Frontend.WebTs/build/serviceWorker.ts,
-// copied): after the build,
+// The app's service worker, as the old frontend published its own (its build step, copied): after the build,
 // - service-worker-assets.js, the manifest: every published file of the app with the SHA-256 of its content;
 // - service-worker.js: build/service-worker.js with the manifest's version on its first line, so that the worker
 //   itself changes whenever a published file does, and the browser installs it as an update.

@@ -1,5 +1,5 @@
-# The services of this repository on one PostgreSQL: the old shelf (its site, its public page, its bots) and the new
-# shelf (HarmonyDB.Shelf: its API, its app, its public page, the music service), on the same API and data. The project
+# The services of this repository on one PostgreSQL: the API with its modules and bots, and the shelf
+# (HarmonyDB.Shelf: its API, its app, its public page, the music service), on the same API and data. The project
 # name, the ports, secrets and local choices come from .env (see .env.example); settings that are not secret are here.
 #
 # The API (OneShelf.Api) runs all the services, each a module under its own path base: http://api/<module>/api/...
@@ -49,7 +49,6 @@ services:
       ConnectionStrings__DragonDatabase: "Host=postgres;Database=${PG_DATABASE};Username=${PG_ROLE_ONEDRAGON};Password=${PG_PASSWORD_ONEDRAGON}"
       ConnectionStrings__CollectivesDatabase: "Host=postgres;Database=${PG_DATABASE};Username=${PG_ROLE_COLLECTIVES};Password=${PG_PASSWORD_COLLECTIVES}"
       ConnectionStrings__IllustrationsDatabase: "Host=postgres;Database=${PG_DATABASE};Username=${PG_ROLE_ILLUSTRATIONS};Password=${PG_PASSWORD_ILLUSTRATIONS}"
-      ConnectionStrings__FrontendDatabase: "Host=postgres;Database=${PG_DATABASE};Username=${PG_ROLE_FRONTEND};Password=${PG_PASSWORD_FRONTEND}"
       ConnectionStrings__AnalysesDatabase: "Host=postgres;Database=${PG_DATABASE};Username=${PG_ROLE_ANALYSES:?};Password=${PG_PASSWORD_ANALYSES:?}"
       # the OpenAI account and the Google ones (illustrations, the bots)
       OpenAiOptions__OpenAiApiKey: ${OPENAI_API_KEY}
@@ -176,19 +175,6 @@ services:
       Illustrations__InternalClients__1__Key: ${ILLUSTRATIONS_IMPORT_KEY}
       Illustrations__InternalClients__1__Scopes__0: illustrations.aliases
 
-      # ---------- Frontend: the API of the site ----------
-      Frontend__AuthorizationApiClientOptions__CheckIdentityEndpoint: *check-identity
-      Frontend__AuthorizationApiClientOptions__PingEndpoint: *authorization-ping
-      Frontend__AuthorizationQuickCheckOptions__Secret: ${QUICK_CHECK_SECRET}
-      Frontend__SourceApiClientOptions__Endpoint: *index-endpoint
-      Frontend__IndexApiClientOptions__Endpoint: *index-endpoint
-      Frontend__IndexApiClientOptions__MasterCode: *functions-key
-      Frontend__SelfApiClientOptions__Endpoint: http://api/sourcesself/api/
-      Frontend__SelfApiClientOptions__MasterCode: *functions-key
-      Frontend__IllustrationsApiClientOptions__Endpoint: &illustrations-endpoint http://api/illustrations/api/
-      Frontend__IllustrationsApiClientOptions__MasterCode: *functions-key
-      Frontend__PdfsApiClientOptions__Endpoint: http://pdfs-api/pdfs/api/Convert?code=${FUNCTIONS_KEY}
-
       # ---------- the bots ----------
       # They answer only what a poller (the "bots" profile) brings them from Telegram.
 
@@ -216,7 +202,7 @@ services:
       Telegram__TelegramOptions__ReactToUrls__4: ${TELEGRAM_REACT_TO_URL_4}
       Telegram__IndexApiClientOptions__Endpoint: *index-endpoint
       Telegram__IndexApiClientOptions__MasterCode: *functions-key
-      Telegram__IllustrationsApiClientOptions__Endpoint: *illustrations-endpoint
+      Telegram__IllustrationsApiClientOptions__Endpoint: &illustrations-endpoint http://api/illustrations/api/
       Telegram__IllustrationsApiClientOptions__MasterCode: *functions-key
       Telegram__BillingApiClientOptions__Endpoint: *billing-endpoint
       Telegram__BillingApiClientOptions__MasterCode: *functions-key
@@ -329,43 +315,6 @@ services:
       Pdfs__InternalClients__0__Scopes__0: pdf
     ports:
       - "${PDFS_API_PORT}:80"
-
-  # The site. It also passes the browser's calls on to the two modules it uses (see its nginx.conf.template).
-  frontend-web:
-    build:
-      context: ..
-      dockerfile: docker/frontend-web/Dockerfile
-      additional_contexts:
-        assets: frontend-web
-    environment:
-      # "Development" shows the "enter without Telegram" link on the login page
-      BLAZOR_ENVIRONMENT: ${FRONTEND_ENVIRONMENT}
-      # With ALLOW_BAD_HASH true the site gets BAD_HASH in its settings and the page /enter.html, which logs
-      # the browser in as the local identity (see frontend-web/configure.sh). Otherwise it gets neither.
-      ALLOW_BAD_HASH: ${ALLOW_BAD_HASH:-false}
-      BAD_HASH: ${BAD_HASH:-}
-      LOCAL_IDENTITY_ID: ${LOCAL_IDENTITY_ID:-}
-      LOCAL_IDENTITY_FIRST_NAME: ${LOCAL_IDENTITY_FIRST_NAME:-}
-      LOCAL_IDENTITY_USERNAME: ${LOCAL_IDENTITY_USERNAME:-}
-    configs:
-      - source: frontend-web-settings
-        target: /config/appsettings.json
-    ports:
-      - "${FRONTEND_WEB_PORT}:80"
-    depends_on:
-      - api
-
-  # The page of the public links to the songs people add themselves; it passes its one call on to the Index.
-  static-web:
-    build:
-      context: ..
-      dockerfile: docker/static-web/Dockerfile
-      additional_contexts:
-        assets: static-web
-    ports:
-      - "${STATIC_WEB_PORT}:80"
-    depends_on:
-      - api
 
   # The new shelf's backend (HarmonyDB.Shelf.Api). It applies its database's migrations when it starts.
   shelf-api:
@@ -542,18 +491,6 @@ networks:
     ipam:
       config:
         - subnet: ${SHELF_WEB_SUBNET}
-
-configs:
-  frontend-web-settings:
-    content: |
-      {
-        "TelegramBotId": "${TELEGRAM_BOT_USERNAME}",
-        "HideUnstable": false,
-        "CollectivesApiClientOptions:Endpoint": "http://localhost:${FRONTEND_WEB_PORT}/collectives-api/api/",
-        "FrontendApiClientOptions:Endpoint": "http://localhost:${FRONTEND_WEB_PORT}/frontend-api/api/",
-        "FrontendOptions:LocalSourceName": "Local",
-        "FrontendOptions:AppInsightsConnectionString": "${FRONTEND_APPINSIGHTS_CONNECTION_STRING}"
-      }
 
 volumes:
   postgres-data:

@@ -44,7 +44,6 @@ public sealed class ModuleSeparationTests
         ("OneShelf.Authorization.Api", SongsDatabase),
         ("OneShelf.Billing.Api", SongsDatabase),
         ("OneShelf.Collectives.Api", SongsDatabase),
-        ("OneShelf.Frontend.Api", SongsDatabase),
         ("OneShelf.Pdfs.Generation.Inspiration", SongsDatabase),
         ("OneShelf.Telegram.Processor", SongsDatabase),
 
@@ -53,9 +52,6 @@ public sealed class ModuleSeparationTests
         ("OneShelf.Sources.Self.Api", "OneShelf.Pdfs.SpecificModel"),
 
         // the old shelf's PDFs, made in its own process
-        ("OneShelf.Frontend.Api", "OneShelf.Pdfs.Generation.Inspiration"),
-        ("OneShelf.Frontend.Api", "OneShelf.Pdfs.Generation.Volumes"),
-        ("OneShelf.Frontend.Api", "OneShelf.Pdfs.SpecificModel"),
         ("OneShelf.Telegram.Processor", "OneShelf.Pdfs.Generation.Inspiration"),
 
         // the bots built on the old shelf's bot

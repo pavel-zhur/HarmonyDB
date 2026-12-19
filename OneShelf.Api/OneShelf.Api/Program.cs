@@ -4,7 +4,6 @@ using OneShelf.Authorization.Api;
 using OneShelf.Billing.Api;
 using OneShelf.Collectives.Api;
 using OneShelf.Common.Api.Hosting;
-using OneShelf.Frontend.Api;
 using OneShelf.Illustrations.Api;
 using OneShelf.OneDog.Runner.Functions;
 using OneShelf.OneDragon.Runner.Functions;
@@ -20,7 +19,6 @@ builder.AddApiModules(
     new AuthorizationModule(),
     new BillingModule(),
     new CollectivesModule(),
-    new FrontendModule(),
     new IllustrationsModule(),
     new SourcesSelfModule(),
     new TelegramModule(),
