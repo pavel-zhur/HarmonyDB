@@ -87,30 +87,4 @@ internal static class Mapper
         VersionComment = version.VersionComment,
         Visibility = version.Visibility.ToModelVisibility() ?? throw new("The version is deleted."),
     };
-
-    public static CollectiveVersion ToModelVersion(this Database.Models.Collective collective, Uri uri)
-    {
-        var version = collective.Versions.Last();
-        return new()
-        {
-            CreatedOn = collective.Versions.First().CreatedOn,
-            UpdatedOn = version.CreatedOn,
-            CollectiveId = collective.Id,
-            CreatedByUserId = collective.CreatedByUserId,
-            SearchTag = version.SearchTag,
-            VersionNumber = collective.Versions.Count,
-            Collective = new()
-            {
-                Title = version.Title,
-                Authors = version.Authors,
-                Bpm = version.Bpm,
-                Contents = version.Contents,
-                Description = version.Description,
-                Tonality = version.Tonality,
-                VersionComment = version.VersionComment,
-                Visibility = version.Visibility.ToModelVisibility() ?? throw new("The collective is deleted."),
-            },
-            Uri = uri,
-        };
-    }
 }

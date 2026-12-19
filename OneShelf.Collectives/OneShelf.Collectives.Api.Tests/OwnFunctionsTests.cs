@@ -13,8 +13,6 @@ using OneShelf.Collectives.Api.Model.VInternal;
 using OneShelf.Collectives.Database;
 using OneShelf.Common.Api.Hosting;
 using OneShelf.Common.Database;
-using OneShelf.Common.Database.Songs;
-using OneShelf.Common.Database.Songs.Services;
 using DatabaseVersion = OneShelf.Collectives.Database.Models.Version;
 using ModelCollective = OneShelf.Collectives.Api.Model.V2.Sub.Collective;
 using ModelVisibility = OneShelf.Collectives.Api.Model.V2.Sub.CollectiveVisibility;
@@ -22,10 +20,9 @@ using ModelVisibility = OneShelf.Collectives.Api.Model.V2.Sub.CollectiveVisibili
 namespace OneShelf.Collectives.Api.Tests;
 
 /// <summary>
-/// The own chords' store as the common application hosts it, over real databases (the store's and the old shelf's, each
-/// made for the test and dropped after it, on the PostgreSQL given in COLLECTIVES_TEST_DATABASE as a superuser's
-/// connection string; without it the tests are reported skipped): an edit gives a new code, and chords written in the
-/// old shelf are read here and not changed here.
+/// The own chords' store as the common application hosts it, over a real database (made for the test and dropped after
+/// it, on the PostgreSQL given in COLLECTIVES_TEST_DATABASE as a superuser's connection string; without it the tests are
+/// reported skipped): an edit gives a new code, and chords written in the old shelf are read here and not changed here.
 /// </summary>
 public sealed class OwnFunctionsTests : IAsyncLifetime
 {
@@ -35,7 +32,6 @@ public sealed class OwnFunctionsTests : IAsyncLifetime
     private static readonly string? Server = Environment.GetEnvironmentVariable("COLLECTIVES_TEST_DATABASE");
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private readonly string _songs = $"songs_{Guid.NewGuid():N}";
     private readonly string _store = $"store_{Guid.NewGuid():N}";
     private WebApplication? _host;
     private HttpClient _client = null!;
@@ -44,7 +40,6 @@ public sealed class OwnFunctionsTests : IAsyncLifetime
     {
         if (Server == null) return;
 
-        await Execute($"CREATE DATABASE \"{_songs}\"; ");
         await Execute($"CREATE DATABASE \"{_store}\";");
 
         var builder = WebApplication.CreateBuilder();
@@ -53,10 +48,8 @@ public sealed class OwnFunctionsTests : IAsyncLifetime
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["DatabaseProvider"] = "PostgreSql",
-            ["ConnectionStrings:SongsDatabase"] = Connection(_songs),
             ["ConnectionStrings:CollectivesDatabase"] = Connection(_store),
             ["Collectives:CollectivesOptions:UrlTemplate"] = "https://own.example/?id={0}&tag={1}&version={2}",
-            ["Collectives:CollectivesOptions:UrlIdPattern"] = @"^https\:\/\/own\.example\/\?id\=([0-9a-f\-]{36})\&tag\=[0-9]{6}\&version\=[0-9]+$",
             ["Collectives:InternalClients:0:Name"] = "shelf",
             ["Collectives:InternalClients:0:Key"] = Key,
             ["Collectives:InternalClients:0:Scopes:0"] = CollectivesModule.InternalScope,
@@ -67,8 +60,6 @@ public sealed class OwnFunctionsTests : IAsyncLifetime
         _host.MapApiModules();
         await _host.StartAsync();
 
-        await using (var songs = Songs())
-            await songs.Database.MigrateAsync();
         await using (var store = Store())
             await store.Database.MigrateAsync();
 
@@ -82,7 +73,6 @@ public sealed class OwnFunctionsTests : IAsyncLifetime
 
         await _host.DisposeAsync();
         NpgsqlConnection.ClearAllPools();
-        await Execute($"DROP DATABASE \"{_songs}\" WITH (FORCE);");
         await Execute($"DROP DATABASE \"{_store}\" WITH (FORCE);");
     }
 
@@ -185,9 +175,6 @@ public sealed class OwnFunctionsTests : IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<T>(Json))!;
     }
 
-    private SongsDatabase Songs() => Create<SongsDatabase>(new DbContextOptionsBuilder<SongsDatabase>()
-        .UseDatabase(DatabaseProvider.PostgreSql, Connection(_songs), SongsDatabase.PostgreSqlMigrationsAssembly).Options);
-
     private CollectivesDatabase Store() => Create<CollectivesDatabase>(new DbContextOptionsBuilder<CollectivesDatabase>()
         .UseDatabase(DatabaseProvider.PostgreSql, Connection(_store), CollectivesDatabase.PostgreSqlMigrationsAssembly).Options);
 
@@ -195,7 +182,7 @@ public sealed class OwnFunctionsTests : IAsyncLifetime
     /// A context as the application makes it (its sets are made by the context, not given).
     /// </summary>
     private static T Create<T>(DbContextOptions options) where T : DbContext
-        => ActivatorUtilities.CreateInstance<T>(new ServiceCollection().AddLogging().AddSingleton<SongsDatabaseMemory>().BuildServiceProvider(), options);
+        => ActivatorUtilities.CreateInstance<T>(new ServiceCollection().AddLogging().BuildServiceProvider(), options);
 
     private static string Connection(string database) => new NpgsqlConnectionStringBuilder(Server) { Database = database }.ConnectionString;
 

@@ -43,7 +43,6 @@ public sealed class ModuleSeparationTests
         // the old modules' reaches into the old shelf's songs database
         ("OneShelf.Authorization.Api", SongsDatabase),
         ("OneShelf.Billing.Api", SongsDatabase),
-        ("OneShelf.Collectives.Api", SongsDatabase),
         ("OneShelf.Pdfs.Generation.Inspiration", SongsDatabase),
         ("OneShelf.Telegram.Processor", SongsDatabase),
 

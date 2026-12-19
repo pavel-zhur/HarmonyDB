@@ -15,9 +15,4 @@
 		<None Include="..\..\nuget readme.md" Pack="true" Link="nuget readme.md" PackagePath="\readme.md" />
 	</ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\..\OneShelf.Authorization\OneShelf.Authorization.Api.Model\OneShelf.Authorization.Api.Model.csproj" />
-  </ItemGroup>
-
-
 </Project>

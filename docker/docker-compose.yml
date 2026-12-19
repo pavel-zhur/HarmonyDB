@@ -94,9 +94,6 @@ services:
 
       # ---------- Collectives (the songs people add themselves) ----------
       Collectives__CollectivesOptions__UrlTemplate: ${COLLECTIVES_URL_TEMPLATE}
-      Collectives__CollectivesOptions__UrlIdPattern: ${COLLECTIVES_URL_ID_PATTERN}
-      Collectives__AuthorizationApiClientOptions__CheckIdentityEndpoint: &check-identity http://api/authorization/api/CheckIdentity?code=${FUNCTIONS_KEY}
-      Collectives__AuthorizationApiClientOptions__PingEndpoint: &authorization-ping http://api/authorization/api/Ping
       # the new shelf writes and reads its people's own chords here
       Collectives__InternalClients__0__Name: shelf
       Collectives__InternalClients__0__Key: ${COLLECTIVES_SHELF_KEY}
@@ -119,8 +116,8 @@ services:
       SourcesSelf__InternalClients__1__Scopes__0: preview
 
       # ---------- Index ----------
-      Index__AuthorizationApiClientOptions__CheckIdentityEndpoint: *check-identity
-      Index__AuthorizationApiClientOptions__PingEndpoint: *authorization-ping
+      Index__AuthorizationApiClientOptions__CheckIdentityEndpoint: http://api/authorization/api/CheckIdentity?code=${FUNCTIONS_KEY}
+      Index__AuthorizationApiClientOptions__PingEndpoint: http://api/authorization/api/Ping
       Index__AuthorizationApiClientOptions__ServiceCode: ${SERVICE_CODE}
       Index__IndexApiOptions__LimitConcurrency: "true"
       Index__FileCacheBaseOptions__ReadSource: Disk
