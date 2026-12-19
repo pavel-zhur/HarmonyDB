@@ -1,4 +1,3 @@
-using System.Globalization;
 using HarmonyDB.Shelf.Database;
 using HarmonyDB.Shelf.Import;
 using HarmonyDB.Shelf.Import.Audit;
@@ -163,7 +162,7 @@ async Task<Resolution> ResolveAsync()
     foreach (var author in old.Versions.Where(x => x.CollectiveId != null && asked.GetValueOrDefault(x.Uri) is { SourceId: null }).GroupBy(x => old.OwnChords.SingleOrDefault(c => c.Id == x.CollectiveId)?.AuthorUserId))
     {
         if (author.Key is { } person && accounts.ContainsKey(person))
-            foreach (var (uri, answer) in await resolver.ResolveAsync(author.Select(x => x.Uri).Distinct().ToList(), [AccountSubjects.OfTelegram(person.ToString(CultureInfo.InvariantCulture))], cancellationToken))
+            foreach (var (uri, answer) in await resolver.ResolveAsync(author.Select(x => x.Uri).Distinct().ToList(), [AccountSubjects.Of(accounts[person])], cancellationToken))
                 asked[uri] = answer;
     }
 

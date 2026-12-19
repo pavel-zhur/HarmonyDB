@@ -22,7 +22,7 @@ namespace HarmonyDB.Shelf.Tests.OwnChords;
 public sealed class OwnChordsTests(WorkFixture fixture) : IClassFixture<WorkFixture>
 {
     [DatabaseFact]
-    public async Task TheAuthorIsKnownByTheAccountAndItsTelegramSignIns()
+    public async Task TheAuthorIsKnownByTheAccountNotByItsSignIns()
     {
         var withTelegram = await fixture.AccountAsync(("telegram", "111"), ("google", "g-1"), ("telegram", "222"));
         var withoutTelegram = await fixture.AccountAsync(("google", "g-2"));
@@ -40,7 +40,7 @@ public sealed class OwnChordsTests(WorkFixture fixture) : IClassFixture<WorkFixt
         }
 
         var authors = fixture.Store.Requests.Where(x => x.Operation == "OwnUpdate" && x.Body.GetProperty("collectiveId").GetGuid() == id).Select(x => x.Body.GetProperty("author")).ToList();
-        Assert.Equal([$"account:{withTelegram:D}", "telegram:111", "telegram:222"], authors[0].GetProperty("subjects").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal([$"account:{withTelegram:D}"], authors[0].GetProperty("subjects").EnumerateArray().Select(x => x.GetString()));
         Assert.Equal([$"account:{withoutTelegram:D}"], authors[1].GetProperty("subjects").EnumerateArray().Select(x => x.GetString()));
     }
 
@@ -55,10 +55,10 @@ public sealed class OwnChordsTests(WorkFixture fixture) : IClassFixture<WorkFixt
         await using var scope = fixture.Api.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<HarmonyDB.Shelf.Api.Areas.Me.Services.ProfileRemoval>().DeleteAsync(account, CancellationToken.None);
 
-        // one removal by all the person's names (the store removes only what was written here); nothing one by one
+        // one removal by all the person's names; nothing one by one
         var removals = fixture.Store.Requests.Where(x => x.Operation == "OwnRemovePrivate"
             && x.Body.GetProperty("author").GetProperty("subjects")[0].GetString() == $"account:{account:D}").ToList();
-        Assert.Equal([$"account:{account:D}", "telegram:444"], Assert.Single(removals).Body.GetProperty("author").GetProperty("subjects").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal([$"account:{account:D}"], Assert.Single(removals).Body.GetProperty("author").GetProperty("subjects").EnumerateArray().Select(x => x.GetString()));
         Assert.DoesNotContain(fixture.Store.Requests, x => x.Operation == "OwnDelete");
     }
 
@@ -114,7 +114,7 @@ public sealed class OwnChordsTests(WorkFixture fixture) : IClassFixture<WorkFixt
         await using var scope = fixture.Api.Services.CreateAsyncScope();
         Assert.Equal(3, await scope.ServiceProvider.GetRequiredService<OwnChordsService>().CountAsync(account, CancellationToken.None));
         var author = fixture.Store.Requests.Last(x => x.Operation == "OwnList").Body.GetProperty("author");
-        Assert.Equal([$"account:{account:D}", "telegram:333"], author.GetProperty("subjects").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal([$"account:{account:D}"], author.GetProperty("subjects").EnumerateArray().Select(x => x.GetString()));
     }
 
     [DatabaseFact]
