@@ -51,12 +51,6 @@ public class DownstreamApiClient
     public async Task V1Ping(int sourceIndex)
         => await _clients[sourceIndex].V1Ping();
 
-    public async Task<SearchResponse> V1Search(int sourceIndex, SearchRequest request)
-        => await _clients[sourceIndex].V1Search(request);
-
-    public async Task<SearchHeader> V1GetSearchHeader(Identity identity, int sourceIndex, string externalId)
-        => await _clients[sourceIndex].V1GetSearchHeader(identity, externalId);
-
     public async Task<Dictionary<string, UriAttributes>> V1GetSourcesAndExternalIds(int sourceIndex, IEnumerable<Uri> uris)
         => await _clients[sourceIndex].V1GetSourcesAndExternalIds(_securityContext.OutputIdentity, uris);
 

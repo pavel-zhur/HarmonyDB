@@ -11,10 +11,6 @@ public class DownstreamApiClientOptions
     {
         public required List<SourceOptions> Sources { get; init; }
 
-        public required bool IsSearchSupported { get; init; }
-
-        public required bool IsSearchDelegated { get; init; }
-
         public required bool AreProgressionsProvidedForIndexing { get; init; }
 
         public required bool AreSongsProvidedForIndexResults { get; init; }

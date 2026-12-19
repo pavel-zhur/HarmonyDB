@@ -164,42 +164,6 @@ public class ApiClientBase<TClient>
         return response;
     }
 
-    protected async Task<string> PostDirect(string url, string request, Action? unauthorized = null, ApiTraceBag? apiTraceBag = null, string? conditionalStreamId = null)
-    {
-        var started = DateTime.Now;
-        using var client = _httpClientFactory.CreateClient();
-        using var httpResponseMessage = await client.PostAsync(new Uri(Options.GetEndpoint(conditionalStreamId), url), new StringContent(request, MediaTypeHeaderValue.Parse("application/json")));
-        if (httpResponseMessage.StatusCode == UnauthorizedException.StatusCode)
-        {
-            unauthorized?.Invoke();
-            throw new UnauthorizedException(await httpResponseMessage.Content.ReadAsStringAsync());
-        }
-
-        if (httpResponseMessage.StatusCode == ConcurrencyException.StatusCode)
-        {
-            throw new ConcurrencyException();
-        }
-
-        if (httpResponseMessage.StatusCode == CacheItemNotFoundException.StatusCode)
-        {
-            throw new CacheItemNotFoundException();
-        }
-
-        httpResponseMessage.EnsureSuccessStatusCode();
-        var response = await httpResponseMessage.Content.ReadAsStringAsync();
-
-        apiTraceBag?.Requests.Add(new()
-        {
-            Method = "POST",
-            Request = MaskIdentity(request),
-            Response = response,
-            Url = new Uri(Options.GetEndpoint(conditionalStreamId), $"{url}?code={{code}}").ToString(),
-            TimeTaken = DateTime.Now - started,
-        });
-
-        return response;
-    }
-
     protected async Task<byte[]> GetBytes(string url, string? conditionalStreamId = null)
     {
         using var client = _httpClientFactory.CreateClient();

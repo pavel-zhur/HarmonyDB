@@ -10,7 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OneShelf.Authorization.Api.Client;
-using OneShelf.Collectives.Api.Client;
 using OneShelf.Common.Api;
 using OneShelf.Common.Api.Hosting;
 using OneShelf.Common.Api.WithAuthorization;
@@ -22,7 +21,6 @@ public class IndexModule() : ApiModule("Index")
     public override void Configure(WebApplicationBuilder builder)
     {
         builder.Services
-            .AddCollectivesApiClient(builder.Configuration)
             .AddAuthorizationApiClient(builder.Configuration)
             .AddDownstreamApiClient(builder.Configuration)
             .AddIndexApiClient(builder.Configuration)
