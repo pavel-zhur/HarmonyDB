@@ -23,13 +23,13 @@ public class DownstreamApiClient
         _clients = _options.DownstreamSources.Select(o => new SourceApiClient(o, httpClientFactory)).ToList();
     }
 
-    public int GetDownstreamSourceIndexBySourceKey(string sourceKey) => _options.DownstreamSources.WithIndices().Where(x => IsAvailable(x.x)).First(s => s.x.Sources.Any(s => s.Key == sourceKey)).i;
+    public int GetDownstreamSourceIndexBySourceKey(string sourceKey) => _options.DownstreamSources.WithIndices().First(s => s.x.Sources.Any(s => s.Key == sourceKey)).i;
 
-    public IEnumerable<int> GetDownstreamSourceIndices(Func<DownstreamApiClientOptions.DownstreamSourceOptions, bool> selector) => _options.DownstreamSources.WithIndices().Where(x => selector(x.x)).Where(x => IsAvailable(x.x)).Select(x => x.i);
+    public IEnumerable<int> GetDownstreamSourceIndices(Func<DownstreamApiClientOptions.DownstreamSourceOptions, bool> selector) => _options.DownstreamSources.WithIndices().Where(x => selector(x.x)).Select(x => x.i);
 
-    public string GetSourceTitle(string sourceKey) => _options.DownstreamSources.Where(IsAvailable).SelectMany(x => x.Sources).Single(s => s.Key == sourceKey).Title;
-    
-    public int GetDownstreamSourceIndexByExternalId(string externalId) => _options.DownstreamSources.WithIndices().Where(x => IsAvailable(x.x)).Single(s => s.x.ExternalIdPrefixes.Any(externalId.StartsWith)).i;
+    public string GetSourceTitle(string sourceKey) => _options.DownstreamSources.SelectMany(x => x.Sources).Single(s => s.Key == sourceKey).Title;
+
+    public int GetDownstreamSourceIndexByExternalId(string externalId) => _options.DownstreamSources.WithIndices().Single(s => s.x.ExternalIdPrefixes.Any(externalId.StartsWith)).i;
 
     public async Task PingAll()
     {
@@ -50,15 +50,4 @@ public class DownstreamApiClient
 
     public async Task V1Ping(int sourceIndex)
         => await _clients[sourceIndex].V1Ping();
-
-    private bool IsAvailable(DownstreamApiClientOptions.DownstreamSourceOptions downstreamOptions)
-    {
-        var tags = _securityContext.TenantTags;
-
-        if (downstreamOptions.TenantTagsForbidden.Intersect(tags).Any()) return false;
-
-        if (downstreamOptions.TenantTagsRequired.Any() && !downstreamOptions.TenantTagsRequired.Intersect(tags).Any()) return false;
-
-        return true;
-    }
 }

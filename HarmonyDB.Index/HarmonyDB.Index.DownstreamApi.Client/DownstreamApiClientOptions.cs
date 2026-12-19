@@ -15,10 +15,6 @@ public class DownstreamApiClientOptions
 
         public required bool AreSongsProvidedForIndexResults { get; init; }
 
-        public required List<string> TenantTagsRequired { get; init; } = [];
-        
-        public required List<string> TenantTagsForbidden { get; init; } = [];
-
         public required List<string> ExternalIdPrefixes { get; set; } = [];
     }
 
