@@ -159,35 +159,6 @@ services:
       # ---------- the bots ----------
       # They answer only what a poller (the "bots" profile) brings them from Telegram.
 
-      # Telegram: the library bot. Its two schedules: the hourly rebuild of the library in the chat and the daily
-      # selection sent to the users.
-      Telegram__Schedules__Hourly: ${TELEGRAM_HOURLY:-false}
-      Telegram__Schedules__DailySelection: ${TELEGRAM_DAILY_SELECTION:-false}
-      Telegram__TelegramOptions__AdminId: ${TELEGRAM_ADMIN_ID}
-      Telegram__TelegramOptions__TenantId: ${TELEGRAM_TENANT_ID}
-      Telegram__TelegramOptions__Token: ${TELEGRAM_BOT_TOKEN}
-      Telegram__TelegramOptions__BotUsername: ${TELEGRAM_BOT_USERNAME}
-      Telegram__TelegramOptions__WebHooksSecretToken: ${TELEGRAM_WEBHOOK_SECRET}
-      Telegram__TelegramOptions__FilesChatId: ${TELEGRAM_FILES_CHAT_ID}
-      Telegram__TelegramOptions__PublicLibraryChatId: ${TELEGRAM_PUBLIC_LIBRARY_CHAT_ID}
-      Telegram__TelegramOptions__PublicDogChatId: ${TELEGRAM_PUBLIC_DOG_CHAT_ID}
-      Telegram__TelegramOptions__PublicTopicId: ${TELEGRAM_PUBLIC_TOPIC_ID}
-      Telegram__TelegramOptions__AnnouncementsTopicId: ${TELEGRAM_ANNOUNCEMENTS_TOPIC_ID}
-      Telegram__TelegramOptions__OwnChatterTopicId: ${TELEGRAM_OWN_CHATTER_TOPIC_ID}
-      Telegram__TelegramOptions__NeverPromoteResponseStickerFileId: ${TELEGRAM_NEVER_PROMOTE_STICKER_FILE_ID}
-      # the addresses of chords the bot picks up from the chat
-      Telegram__TelegramOptions__ReactToUrls__0: ${TELEGRAM_REACT_TO_URL_0}
-      Telegram__TelegramOptions__ReactToUrls__1: ${TELEGRAM_REACT_TO_URL_1}
-      Telegram__TelegramOptions__ReactToUrls__2: ${TELEGRAM_REACT_TO_URL_2}
-      Telegram__TelegramOptions__ReactToUrls__3: ${TELEGRAM_REACT_TO_URL_3}
-      Telegram__TelegramOptions__ReactToUrls__4: ${TELEGRAM_REACT_TO_URL_4}
-      Telegram__IndexApiClientOptions__Endpoint: *index-endpoint
-      Telegram__IndexApiClientOptions__MasterCode: *functions-key
-      Telegram__IllustrationsApiClientOptions__Endpoint: &illustrations-endpoint http://api/illustrations/api/
-      Telegram__IllustrationsApiClientOptions__MasterCode: *functions-key
-      Telegram__BillingApiClientOptions__Endpoint: *billing-endpoint
-      Telegram__BillingApiClientOptions__MasterCode: *functions-key
-
       # OneDog: the bots of the domains in its database (each with its token there)
       OneDog__TelegramOptions__AdminId: ${TELEGRAM_ADMIN_ID}
       OneDog__BillingApiClientOptions__Endpoint: *billing-endpoint
@@ -212,20 +183,6 @@ services:
   # The pollers bring the bots their updates from Telegram. Started only with the "bots" profile: while one runs,
   # its real bot is live here. (The OneDog bots' pollers are local additions, see docker-compose.local.yml.)
 
-  telegram-poller:
-    profiles: ["bots"]
-    build:
-      <<: *app-build
-      args:
-        PROJECT: OneShelf.Telegram.Polling
-    environment:
-      PollerOptions__Token: ${TELEGRAM_BOT_TOKEN}
-      PollerOptions__IncomingUpdateUrl: http://api/telegram/api/IncomingUpdate
-      PollerOptions__WebHooksSecretHeader: X-Telegram-Bot-Api-Secret-Token
-      PollerOptions__WebHooksSecretToken: ${TELEGRAM_WEBHOOK_SECRET}
-    depends_on:
-      - api
-
   onedragon-poller:
     profiles: ["bots"]
     build:
@@ -249,7 +206,7 @@ services:
       ASPNETCORE_HTTP_PORTS: "80"
       DatabaseProvider: PostgreSql
       ConnectionStrings__SongsDatabase: "Host=postgres;Database=${PG_DATABASE};Username=${PG_ROLE_SONGS};Password=${PG_PASSWORD_SONGS}"
-      IllustrationsApiClientOptions__Endpoint: *illustrations-endpoint
+      IllustrationsApiClientOptions__Endpoint: &illustrations-endpoint http://api/illustrations/api/
       IllustrationsApiClientOptions__MasterCode: *functions-key
       BillingApiClientOptions__Endpoint: *billing-endpoint
       BillingApiClientOptions__MasterCode: *functions-key

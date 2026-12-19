@@ -28,17 +28,6 @@ The web and mobile app is the shelf (`HarmonyDB.Shelf`): a chord library of peop
 app, with the songs' chords, their analyses and recordings. Its backend and its web app are described in
 `HarmonyDB.Shelf/README.md` and `HarmonyDB.Shelf/HarmonyDB.Shelf.Web/README.md`.
 
-## Other features
-- A Telegram Bot that:
-  - Allows the club admin to maintain the library.
-  - Maintains a telegram forum topic with the songs in sync with the library, handles shortlist buttons directly from telegram.
-  - Allows to generate illustrations for the songs based on the lyrics. Multiple moods supported.
-  - Users can chat with the bot in one of the telegram forum topics. The bot responds with text and images where appropriate (OpenAI GPT and image generation models).
-  - OpenAI API usage is logged for analysis by admins.
-  - Supports commands in PM (by admins, tenant admins, regular users).
-  - Supports song inline search.
-  - Gathers chord links from the telegram group and adds them to the library on behalf of the user who posted the link.
-
 ## Technical features
 - The backend is a set of ordinary ASP.NET Core applications run with Docker Compose (see `docker/`). The services that used to be separate apps — the index, authorization, billing, collectives, illustrations, the song sources, the Telegram bots — are modules of one application: each keeps its own endpoints, settings and client, and they still talk to each other over HTTP with keys, so any of them can be split off again.
 - Data is stored in one PostgreSQL database, a schema per service.

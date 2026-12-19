@@ -17,6 +17,5 @@
     <ProjectReference Include="..\..\OneShelf.OneDog\OneShelf.OneDog.Runner.Functions\OneShelf.OneDog.Runner.Functions.csproj" />
     <ProjectReference Include="..\..\OneShelf.OneDragon\OneShelf.OneDragon.Runner.Functions\OneShelf.OneDragon.Runner.Functions.csproj" />
     <ProjectReference Include="..\..\OneShelf.Sources\OneShelf.Sources.Self.Api\OneShelf.Sources.Self.Api.csproj" />
-    <ProjectReference Include="..\..\OneShelf.Telegram\OneShelf.Telegram.Runner.Functions\OneShelf.Telegram.Runner.Functions.csproj" />
   </ItemGroup>
 </Project>

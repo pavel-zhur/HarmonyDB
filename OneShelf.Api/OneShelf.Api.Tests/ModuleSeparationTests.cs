@@ -43,11 +43,6 @@ public sealed class ModuleSeparationTests
         // the old modules' reaches into the old shelf's songs database
         ("OneShelf.Authorization.Api", SongsDatabase),
         ("OneShelf.Billing.Api", SongsDatabase),
-        ("OneShelf.Pdfs.Generation.Inspiration", SongsDatabase),
-        ("OneShelf.Telegram.Processor", SongsDatabase),
-
-        // the old shelf's PDFs, made in its own process
-        ("OneShelf.Telegram.Processor", "OneShelf.Pdfs.Generation.Inspiration"),
 
         // the bots built on the old shelf's bot
         ("OneShelf.OneDog.Database", "OneShelf.Telegram.Ai.Model"),
