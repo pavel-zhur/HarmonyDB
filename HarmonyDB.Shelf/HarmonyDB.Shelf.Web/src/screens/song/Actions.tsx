@@ -13,7 +13,7 @@ import { jobFileUrl, makeBook, resultOf } from '../../data/jobs';
 import { useConfiguration, useSession } from '../../data/session';
 import { toast } from '../../app/toasts';
 import { updateSong } from '../../data/song';
-import { addToPlaylist, makeStaticLink, removeStaticLink, removeVariant, useChordsPlaces, useStaticLink, setMainVariant, shareLink, unlinkVariant, useOwnChords, type ChordsVariant, type SongPage } from '../../data/song';
+import { addToPlaylist, makeStaticLink, removeStaticLink, removeVariant, useChordsPlaces, useStaticLink, setMainVariant, shareLink, unlinkVariant, type ChordsVariant, type SongPage } from '../../data/song';
 import { offerSignIn } from '../../data/signInOffer';
 import { Soon } from '../../kit/controls';
 import { Icon } from '../../kit/Icon';
@@ -225,14 +225,12 @@ export function VariantMenu({ anchor, onClose, page, variant }: { anchor: HTMLEl
     const { t } = useTranslation();
     const navigate = useNavigate();
     const wide = useWide();
-    const { data: own } = useOwnChords();
     // as the shelf keeps the chords; their source as the device knows it for the person
     const ref = variant.chords;
     const label = useLabels([ref.id])(ref.id);
     const playlistId = page.song.playlistId, songId = page.song.id;
     const many = page.variants.length > 1;
     const main = page.myMainItemId === variant.itemId;
-    const ownItem = own?.items.find(x => x.chordsId === variant.chords.id) ?? null;
     const named = ref.title != null && (ref.title.toLowerCase() !== page.song.title.toLowerCase() || ref.artists.join(', ').toLowerCase() !== page.song.artists.join(', ').toLowerCase());
     const run = (action: () => Promise<unknown>) => {
         onClose();
@@ -254,7 +252,6 @@ export function VariantMenu({ anchor, onClose, page, variant }: { anchor: HTMLEl
                 </p>
             )}
             {page.canEdit && <Rename page={page} onDone={onClose} />}
-            {ownItem && !ownItem.editable && <p className="note">{t('song.menu.notEditable')}</p>}
             {page.canAdd && (
                 <>
                     <hr />

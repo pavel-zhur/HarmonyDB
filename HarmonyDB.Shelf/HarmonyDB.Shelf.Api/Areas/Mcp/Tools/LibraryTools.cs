@@ -198,7 +198,7 @@ public static class LibraryTools
 
         new("get_my_own_chords",
             "One of this person's own chords: its current version's text and fields (or an older version by number), and " +
-            "the list of versions; editable false for those written in the old shelf, which are not changed or deleted here. " +
+            "the list of versions. " +
             IndexTools.SheetFormat,
             McpToolEffect.Read,
             async (
@@ -216,7 +216,6 @@ public static class LibraryTools
                     ownChordsId = details.Item.Id,
                     details.Item.ChordsId,
                     version = version ?? details.Item.Version,
-                    details.Item.Editable,
                     text,
                     versions = details.History.Select(x => new { x.Version, x.CreatedAt, comment = Slim.Short(x.Text.VersionComment, 100) }).ToList(),
                 };

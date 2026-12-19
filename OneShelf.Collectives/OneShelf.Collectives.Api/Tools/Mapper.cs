@@ -40,31 +40,20 @@ internal static class Mapper
             VersionComment = collective.VersionComment,
         };
 
-    public static OwnCollective ToOwn(this Database.Models.Collective collective, Uri uri, bool withHistory)
-        => ToOwn(collective.Id, collective.Versions, uri, withHistory, OldAuthor(collective.CreatedByUserId), false);
-
     public static OwnCollective ToOwn(this Database.Models.AuthoredCollective collective, Uri uri, bool withHistory)
-        => ToOwn(collective.Id, collective.Versions, uri, withHistory, collective.Author, true);
-
-    /// <summary>
-    /// The author's name of own chords written in the old shelf, by a Telegram user.
-    /// </summary>
-    public static string OldAuthor(long telegramUserId) => $"telegram:{telegramUserId}";
-
-    private static OwnCollective ToOwn(Guid id, List<Version> versions, Uri uri, bool withHistory, string author, bool editable)
     {
+        var versions = collective.Versions;
         var version = versions.Last();
         return new()
         {
-            CollectiveId = id,
+            CollectiveId = collective.Id,
             Collective = version.ToModel(),
             VersionNumber = versions.Count,
             CreatedOn = versions.First().CreatedOn,
             UpdatedOn = version.CreatedOn,
             SearchTag = version.SearchTag,
             Uri = uri,
-            Author = author,
-            Editable = editable,
+            Author = collective.Author,
             History = withHistory
                 ? versions.Select((x, i) => new OwnCollectiveVersion
                 {

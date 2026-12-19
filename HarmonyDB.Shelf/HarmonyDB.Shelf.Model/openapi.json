@@ -9271,7 +9271,6 @@
       "OwnChordsItem": {
         "required": [
           "createdAt",
-          "editable",
           "id",
           "text",
           "updatedAt",
@@ -9301,9 +9300,6 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
-          },
-          "editable": {
-            "type": "boolean"
           }
         },
         "additionalProperties": false

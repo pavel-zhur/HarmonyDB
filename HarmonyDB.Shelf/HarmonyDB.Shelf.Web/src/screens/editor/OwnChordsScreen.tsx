@@ -84,7 +84,7 @@ function Line({ item, inNone, where }: { item: Item; inNone: boolean; where: Sch
                     </Popover>
                 </>
             )}
-            {item.editable && <Link className="btn sm" to={`/editor?own=${encodeURIComponent(item.id)}`}><Icon name="pen" />{t('editor.own.edit')}</Link>}
+            <Link className="btn sm" to={`/editor?own=${encodeURIComponent(item.id)}`}><Icon name="pen" />{t('editor.own.edit')}</Link>
         </div>
     );
 }

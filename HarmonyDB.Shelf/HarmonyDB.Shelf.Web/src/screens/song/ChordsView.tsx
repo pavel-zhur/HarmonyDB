@@ -155,9 +155,9 @@ export function ChordsView({ chordsId, place, shown, onShow, onClose, onSwipe }:
     const places = useChordsPlaces(state === 'open' ? chordsId : null);
     const inMine = new Set((places.data?.places ?? []).filter(x => x.chords === chordsId).map(x => x.playlistId)).size;
     const authorComment = answer?.content?.sheet?.authorComment;
-    // chords I wrote, editable here: edited from their header
+    // chords I wrote: edited from their header
     const own = useOwnChords();
-    const mineToEdit = own.data?.items.find(x => x.chordsId === chordsId && x.editable) ?? null;
+    const mineToEdit = own.data?.items.find(x => x.chordsId === chordsId) ?? null;
 
     return (
         <section className="vview" onTouchStart={start} onTouchEnd={end} onTouchCancel={() => { touch.current = null; }}>

@@ -45,32 +45,6 @@ public sealed class OwnChordsTests(WorkFixture fixture) : IClassFixture<WorkFixt
     }
 
     [DatabaseFact]
-    public async Task OwnChordsWrittenInTheOldShelfAreNotChangedOrDeletedHere()
-    {
-        var account = await fixture.AccountAsync(("telegram", "555"));
-        var id = Guid.NewGuid();
-        var old = new StoredOwnChords(id, new(["Artist"], "Title", ">Am\nla", StoredVisibility.Private, null, null, null, null),
-            1, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, new($"https://own.example/{id}"), "telegram:555", false, null);
-        fixture.Store.Answer = (operation, _) => operation switch
-        {
-            "OwnGet" => (HttpStatusCode.OK, old),
-            "OwnUpdate" or "OwnDelete" => (HttpStatusCode.Conflict, null),
-            _ => (HttpStatusCode.NotFound, null),
-        };
-        using var client = fixture.Api.CreateClient();
-
-        await Browser.AssertError(
-            await client.SendAsync(FakeIndex.As(HttpMethod.Put, $"/api/own-chords/{id}", account, body: new UpdateOwnChordsRequest { Text = Text() })),
-            HttpStatusCode.Conflict,
-            OwnChordsErrorCodes.NotEditable);
-        await Browser.AssertError(
-            await client.SendAsync(FakeIndex.As(HttpMethod.Delete, $"/api/own-chords/{id}", account)),
-            HttpStatusCode.Conflict,
-            OwnChordsErrorCodes.NotEditable);
-        Assert.DoesNotContain(fixture.Store.Requests, x => x.Operation == "OwnDelete" && x.Body.GetProperty("collectiveId").GetGuid() == id);
-    }
-
-    [DatabaseFact]
     public async Task DeletingAProfileAsksTheStoreToRemoveItsPrivateOwnChordsFirst()
     {
         var account = await fixture.AccountAsync(("telegram", "444"));
@@ -132,7 +106,7 @@ public sealed class OwnChordsTests(WorkFixture fixture) : IClassFixture<WorkFixt
     {
         var account = await fixture.AccountAsync(("telegram", "333"));
         var text = new StoredText(["Artist"], "Title", ">Am\nla", StoredVisibility.Private, null, null, null, null);
-        StoredOwnChords Stored() => new(Guid.NewGuid(), text, 1, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, new($"https://own.example/{Guid.NewGuid()}"), "telegram:333", false, null);
+        StoredOwnChords Stored() => new(Guid.NewGuid(), text, 1, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, new($"https://own.example/{Guid.NewGuid()}"), $"account:{account:D}", null);
         fixture.Store.Answer = (operation, _) => operation == "OwnList"
             ? (HttpStatusCode.OK, new { items = new[] { Stored(), Stored(), Stored() } })
             : (HttpStatusCode.NotFound, null);
@@ -150,7 +124,7 @@ public sealed class OwnChordsTests(WorkFixture fixture) : IClassFixture<WorkFixt
         var collectiveId = Guid.NewGuid();
         var chordsId = $"own-{collectiveId}";
         StoredOwnChords Version(int number, StoredVisibility visibility) => new(collectiveId, new(["Somebody"], "A song", "words", visibility, null, null, null, null),
-            number, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, new Uri($"https://own.example/?id={collectiveId}&v={number}"), $"account:{me:D}", true, []);
+            number, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, new Uri($"https://own.example/?id={collectiveId}&v={number}"), $"account:{me:D}", []);
         fixture.Store.Answer = (operation, _) => operation switch
         {
             "OwnInsert" => (HttpStatusCode.OK, Version(1, StoredVisibility.Private)),
@@ -211,7 +185,7 @@ public sealed class OwnChordsTests(WorkFixture fixture) : IClassFixture<WorkFixt
         var chordsId = $"own-{collectiveId}";
         fixture.Store.Answer = (operation, _) => operation == "OwnInsert"
             ? (HttpStatusCode.OK, new StoredOwnChords(collectiveId, new(["Somebody"], "A song", "words", StoredVisibility.Club, null, null, null, null),
-                1, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, new Uri(uri), $"account:{me:D}", true, []))
+                1, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, new Uri(uri), $"account:{me:D}", []))
             : (HttpStatusCode.InternalServerError, null);
         var answering = false;
         fixture.Index.Answer = (operation, body) => operation == "V2Resolve"

@@ -13,7 +13,6 @@ using OneShelf.Collectives.Api.Model.VInternal;
 using OneShelf.Collectives.Database;
 using OneShelf.Common.Api.Hosting;
 using OneShelf.Common.Database;
-using DatabaseVersion = OneShelf.Collectives.Database.Models.Version;
 using ModelCollective = OneShelf.Collectives.Api.Model.V2.Sub.Collective;
 using ModelVisibility = OneShelf.Collectives.Api.Model.V2.Sub.CollectiveVisibility;
 
@@ -22,12 +21,11 @@ namespace OneShelf.Collectives.Api.Tests;
 /// <summary>
 /// The own chords' store as the common application hosts it, over a real database (made for the test and dropped after
 /// it, on the PostgreSQL given in COLLECTIVES_TEST_DATABASE as a superuser's connection string; without it the tests are
-/// reported skipped): an edit gives a new code, and chords written in the old shelf are read here and not changed here.
+/// reported skipped): an edit gives a new code, and another person's names reach nothing.
 /// </summary>
 public sealed class OwnFunctionsTests : IAsyncLifetime
 {
     private const string Key = "shelf-key-0123456789abcdefghijklmnopqrstuvwxyz";
-    private const long OldAuthor = 555;
 
     private static readonly string? Server = Environment.GetEnvironmentVariable("COLLECTIVES_TEST_DATABASE");
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -83,67 +81,24 @@ public sealed class OwnFunctionsTests : IAsyncLifetime
         var inserted = await Post<OwnCollective>("OwnInsert", new { author, collective = Text("First", ModelVisibility.Private) });
         var updated = await Post<OwnCollective>("OwnUpdate", new { author, collectiveId = inserted.CollectiveId, collective = Text("Second", ModelVisibility.Private) });
 
-        Assert.True(inserted.Editable);
         Assert.Equal(2, updated.VersionNumber);
         Assert.NotEqual(inserted.SearchTag, updated.SearchTag);
         Assert.Contains($"tag={updated.SearchTag}&version=2", updated.Uri.ToString());
-    }
-
-    [DatabaseFact]
-    public async Task OldChordsAreReadHereAndNotChangedHere()
-    {
-        var collectiveId = Guid.NewGuid();
-        await using (var store = Store())
-        {
-            await store.UpsertCollective(new()
-            {
-                Id = collectiveId,
-                CreatedByUserId = OldAuthor,
-                LatestVisibility = Database.Models.CollectiveVisibility.Private,
-                Versions = [new DatabaseVersion { Title = "First", Authors = ["Somebody"], Contents = "Am\nwords", SearchTag = 111111, CreatedOn = DateTime.UtcNow, Visibility = Database.Models.CollectiveVisibility.Private }],
-            });
-        }
-
-        var author = new { subjects = new[] { "account:a", $"telegram:{OldAuthor}" } };
-        var read = await Post<OwnCollective>("OwnGet", new { author, collectiveId });
-        Assert.False(read.Editable);
-        Assert.Equal("First", read.Collective.Title);
-        Assert.Contains((await Post<OwnListResponse>("OwnList", new { author })).Items, x => x.CollectiveId == collectiveId && !x.Editable);
-
-        Assert.Equal(HttpStatusCode.Conflict, (await _client.PostAsJsonAsync("http://localhost/collectives/api/OwnUpdate", new { author, collectiveId, collective = Text("Second", ModelVisibility.Public) }, Json)).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await _client.PostAsJsonAsync("http://localhost/collectives/api/OwnDelete", new { author, collectiveId }, Json)).StatusCode);
-
-        await using (var store = Store())
-        {
-            var kept = await store.GetCollective(collectiveId);
-            Assert.Single(kept!.Versions);
-            Assert.Equal(Database.Models.CollectiveVisibility.Private, kept.LatestVisibility);
-        }
 
         // another person's names reach nothing
-        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsJsonAsync("http://localhost/collectives/api/OwnGet", new { author = new { subjects = new[] { "telegram:1" } }, collectiveId }, Json)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsJsonAsync("http://localhost/collectives/api/OwnGet", new { author = new { subjects = new[] { "account:z" } }, collectiveId = inserted.CollectiveId }, Json)).StatusCode);
     }
+
     [DatabaseFact]
     public async Task RemovingPrivateOwnChordsRemovesTheirRowsAndLeavesTheOthers()
     {
-        var author = new { subjects = new[] { "account:b", $"telegram:{OldAuthor}" } };
+        var author = new { subjects = new[] { "account:b", "account:b-merged" } };
         var privateOne = await Post<OwnCollective>("OwnInsert", new { author, collective = Text("Private", ModelVisibility.Private) });
         var deletedPrivate = await Post<OwnCollective>("OwnInsert", new { author, collective = Text("Deleted", ModelVisibility.Private) });
         Assert.Equal(HttpStatusCode.NoContent, (await _client.PostAsJsonAsync("http://localhost/collectives/api/OwnDelete", new { author, collectiveId = deletedPrivate.CollectiveId }, Json)).StatusCode);
         var club = await Post<OwnCollective>("OwnInsert", new { author, collective = Text("Club", ModelVisibility.Club) });
         var shown = await Post<OwnCollective>("OwnInsert", new { author, collective = Text("Public", ModelVisibility.Public) });
         var someoneElses = await Post<OwnCollective>("OwnInsert", new { author = new { subjects = new[] { "account:c" } }, collective = Text("Theirs", ModelVisibility.Private) });
-        var old = Guid.NewGuid();
-        await using (var store = Store())
-        {
-            await store.UpsertCollective(new()
-            {
-                Id = old,
-                CreatedByUserId = OldAuthor,
-                LatestVisibility = Database.Models.CollectiveVisibility.Private,
-                Versions = [new DatabaseVersion { Title = "Old", Authors = ["Somebody"], Contents = "Am\nwords", SearchTag = 111111, CreatedOn = DateTime.UtcNow, Visibility = Database.Models.CollectiveVisibility.Private }],
-            });
-        }
 
         Assert.Equal(2, (await Post<OwnRemovePrivateResponse>("OwnRemovePrivate", new { author })).Removed);
         Assert.Equal(0, (await Post<OwnRemovePrivateResponse>("OwnRemovePrivate", new { author })).Removed);
@@ -156,7 +111,6 @@ public sealed class OwnFunctionsTests : IAsyncLifetime
             Assert.Contains(club.CollectiveId, left);
             Assert.Contains(shown.CollectiveId, left);
             Assert.Contains(someoneElses.CollectiveId, left);
-            Assert.NotNull(await store.GetCollective(old));
         }
     }
 

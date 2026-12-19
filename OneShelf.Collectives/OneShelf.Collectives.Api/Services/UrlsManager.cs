@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OneShelf.Collectives.Api.Models;
-using OneShelf.Collectives.Database.Models;
 
 namespace OneShelf.Collectives.Api.Services;
 
@@ -20,7 +19,4 @@ public class UrlsManager
     {
         return string.Format(_options.UrlTemplate, id, searchTag, versionNumber);
     }
-
-    public Uri Generate(Collective collective) =>
-        new(Generate(collective.Id, collective.Versions.Last().SearchTag, collective.Versions.Count));
 }

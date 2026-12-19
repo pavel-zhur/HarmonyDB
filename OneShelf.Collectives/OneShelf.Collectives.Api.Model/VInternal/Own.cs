@@ -5,7 +5,6 @@ namespace OneShelf.Collectives.Api.Model.VInternal;
 /// <summary>
 /// Who acts on own chords: opaque names of one person, as the calling service gives them, each once. The first is the
 /// person's name now: what they write is authored by it. Own chords are theirs when any of the names is their author.
-/// Chords written in the old shelf are authored by <c>telegram:</c> and the Telegram user's id.
 /// </summary>
 public class OwnChordsAuthor
 {
@@ -34,11 +33,6 @@ public class OwnCollective
     /// Who wrote them: an opaque name (see <see cref="OwnChordsAuthor"/>).
     /// </summary>
     public required string Author { get; set; }
-
-    /// <summary>
-    /// Whether they can be changed and deleted here. Those written in the old shelf cannot: they are changed there.
-    /// </summary>
-    public required bool Editable { get; set; }
 
     /// <summary>
     /// Every version, the first first; given by <see cref="CollectivesApiUrls.OwnGet"/> only.
@@ -102,9 +96,8 @@ public class OwnDeleteRequest
 }
 
 /// <summary>
-/// Removes for good, every version with its text, the private own chords written here by any of the names: those
-/// private now and those deleted while private. Others (club, public, written in the old shelf) stay. Done again, it
-/// removes what is left.
+/// Removes for good, every version with its text, the private own chords written by any of the names: those private now
+/// and those deleted while private. Others (club, public) stay. Done again, it removes what is left.
 /// </summary>
 public class OwnRemovePrivateRequest
 {
@@ -130,7 +123,7 @@ public class ItemsRequest
 public class ItemsResponse
 {
     /// <summary>
-    /// The own chords asked that exist and are not deleted, of both kinds of authors; the others are left out.
+    /// The own chords asked that exist and are not deleted; the others are left out.
     /// </summary>
     public required List<OwnCollective> Items { get; set; }
 }

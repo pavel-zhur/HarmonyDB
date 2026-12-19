@@ -78,13 +78,6 @@ public record OwnChordsItem
     public required DateTimeOffset CreatedAt { get; init; }
 
     public required DateTimeOffset UpdatedAt { get; init; }
-
-
-    /// <summary>
-    /// Whether they can be changed and deleted here. Those written in the old shelf are only read here: they are changed
-    /// in the old shelf.
-    /// </summary>
-    public required bool Editable { get; init; }
 }
 
 public record OwnChordsList
@@ -199,7 +192,4 @@ public static class OwnChordsErrorCodes
 
     /// <summary>400: a song is given without its playlist, or the other way round.</summary>
     public const string SongNeedsPlaylist = "song_needs_playlist";
-
-    /// <summary>409: these own chords are not changed or deleted here (<see cref="OwnChordsItem.Editable"/>).</summary>
-    public const string NotEditable = "own_chords_not_editable";
 }

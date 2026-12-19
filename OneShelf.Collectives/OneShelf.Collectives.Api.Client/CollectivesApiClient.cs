@@ -14,7 +14,7 @@ public class CollectivesApiClient : ApiClientBase<CollectivesApiClient>
 
     /// <param name="collectiveIds">The ids to read; null for all.</param>
     /// <returns>The own chords of these ids (of all, when none are given) that exist and are not deleted, whoever wrote
-    /// them: a Telegram user in the old shelf or an account of the new one.</returns>
+    /// them.</returns>
     public async Task<ItemsResponse> Items(IReadOnlyCollection<Guid>? collectiveIds)
         => await PostWithCode<ItemsRequest, ItemsResponse>(CollectivesApiUrls.Items, new()
         {
