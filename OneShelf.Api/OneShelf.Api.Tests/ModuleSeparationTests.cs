@@ -5,7 +5,7 @@ namespace OneShelf.Api.Tests;
 /// <summary>
 /// The modules of the common application are kept apart: a project of one module references another module only
 /// through that module's client and API model (<c>*.Api.Client</c>, <c>*.Api.Model</c>) — never its application, its
-/// database or its logic; and nobody but the old shelf's own reaches into the old shelf's songs database. What was
+/// database or its logic; and nobody but Billing reaches into the songs database. What was
 /// there before this rule is listed below by name, project by project, so that nothing new slips in beside it; and a
 /// listed reach that is gone is to be taken off the list.
 /// </summary>
@@ -31,7 +31,7 @@ public sealed class ModuleSeparationTests
     ];
 
     /// <summary>
-    /// The old shelf's songs database: not a module's, and still reached into by the old modules.
+    /// The songs database (the people and the usages Billing keeps): not a module's, and reached into by Billing.
     /// </summary>
     private const string SongsDatabase = "OneShelf.Common.Database.Songs";
 
@@ -40,7 +40,7 @@ public sealed class ModuleSeparationTests
     /// </summary>
     private static readonly (string From, string To)[] Inherited =
     [
-        // the old modules' reaches into the old shelf's songs database
+        // Billing's reach into the songs database
         ("OneShelf.Billing.Api", SongsDatabase),
 
         // the bots built on the old shelf's bot

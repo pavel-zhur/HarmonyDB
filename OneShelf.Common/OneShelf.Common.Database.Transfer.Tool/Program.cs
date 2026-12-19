@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using OneShelf.Collectives.Database;
 using OneShelf.Common.Database.Songs;
-using OneShelf.Common.Database.Songs.Services;
 using OneShelf.Common.Database.Transfer;
 using OneShelf.Common.Database.Transfer.Tool;
 using OneShelf.Illustrations.Database;
@@ -11,7 +10,6 @@ using OneShelf.OneDragon.Database;
 
 var services = new ServiceCollection()
     .AddLogging()
-    .AddSingleton<SongsDatabaseMemory>()
     .AddSingleton<ImagesProcessor>()
     .BuildServiceProvider();
 

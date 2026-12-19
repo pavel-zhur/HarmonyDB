@@ -1,6 +1,5 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using OneShelf.Common.Database.Songs.Services;
 
 namespace OneShelf.Common.Database.Songs;
 
@@ -12,6 +11,5 @@ public static class ServiceCollectionExtensions
             .AddDbContext<SongsDatabase>((services, o) => o.UseConfiguredDatabase(
                 services.GetRequiredService<IConfiguration>(),
                 nameof(SongsDatabase),
-                SongsDatabase.PostgreSqlMigrationsAssembly))
-            .AddSingleton<SongsDatabaseMemory>();
+                SongsDatabase.PostgreSqlMigrationsAssembly));
 }

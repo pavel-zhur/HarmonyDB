@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.DependencyInjection;
-using OneShelf.Common.Database.Songs.Services;
 
 namespace OneShelf.Common.Database.Songs.PostgreSqlMigrations;
 
@@ -18,7 +17,6 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<SongsDatab
 
         var services = new ServiceCollection()
             .AddLogging()
-            .AddSingleton<SongsDatabaseMemory>()
             .BuildServiceProvider();
 
         return ActivatorUtilities.CreateInstance<SongsDatabase>(services, options);

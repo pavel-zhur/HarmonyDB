@@ -321,3 +321,7 @@ out of support.
 - The old authorization (`AuthorizationModule`, `OneShelf.Authorization.Api`): it checked the signed logins of a
   Telegram widget against the old shelf's people, and nothing signs in that way any more. The authorization library
   keeps the service's identity only: a function with an identity in its request accepts the service's code.
+- The old shelf's library in `SongsDatabase` (songs, versions, artists, likes, comments, messages, the bot's
+  interactions, visits and searches) and what only it used (`OneShelf.Common.Songs`, the context's full-text search
+  memory, the visits' readers): the migration `OldLibraryDropped` drops its tables and the people's columns only it
+  read. The context keeps the people and the usages Billing records.
