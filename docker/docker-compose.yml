@@ -106,14 +106,9 @@ services:
       # the address of own chords the source contract, version 2, gives (their public page), with {id}, {code}, {version}
       SourcesSelf__SelfV2__AddressTemplate: ${SELF_ADDRESS_TEMPLATE:?}
       SourcesSelf__SelfApiOptions__SourceName: ${SELF_SOURCE_NAME}
-      SourcesSelf__SelfApiOptions__ShortSourceName: ${SELF_SHORT_SOURCE_NAME}
       SourcesSelf__SelfApiOptions__Hosts__0: ${SELF_HOST}
       SourcesSelf__CollectivesApiClientOptions__Endpoint: &collectives-endpoint http://api/collectives/api/
       SourcesSelf__CollectivesApiClientOptions__MasterCode: *functions-key
-      SourcesSelf__AuthorizationApiClientOptions__CheckIdentityEndpoint: *check-identity
-      SourcesSelf__AuthorizationApiClientOptions__PingEndpoint: *authorization-ping
-      # the Index asks this source as the service when it shows a public link
-      SourcesSelf__AuthorizationApiClientOptions__ServiceCode: ${SERVICE_CODE}
       # the index calls the source contract, version 2, here
       SourcesSelf__InternalClients__0__Name: index
       SourcesSelf__InternalClients__0__Key: ${SELF_INDEX_KEY:?}
@@ -124,8 +119,6 @@ services:
       SourcesSelf__InternalClients__1__Scopes__0: preview
 
       # ---------- Index ----------
-      # Its downstream sources are a list ordered by their numbers; this file gives it the collectives as number 9,
-      # leaving the lower numbers free.
       Index__AuthorizationApiClientOptions__CheckIdentityEndpoint: *check-identity
       Index__AuthorizationApiClientOptions__PingEndpoint: *authorization-ping
       Index__AuthorizationApiClientOptions__ServiceCode: ${SERVICE_CODE}
@@ -135,12 +128,6 @@ services:
       Index__FileCacheBaseOptions__ReadSource: Disk
       Index__FileCacheBaseOptions__WriteSource: Disk
       Index__FileCacheBaseOptions__DiskPath: /cache
-      Index__DownstreamApiClientOptions__DownstreamSources__9__Sources__0__Key: ${SELF_SOURCE_NAME}
-      Index__DownstreamApiClientOptions__DownstreamSources__9__Sources__0__Title: ${SELF_SOURCE_NAME}
-      Index__DownstreamApiClientOptions__DownstreamSources__9__ExternalIdPrefixes__0: ${SELF_EXTERNAL_ID_PREFIX}
-      Index__DownstreamApiClientOptions__DownstreamSources__9__Endpoint: http://api/sourcesself/api/
-      Index__DownstreamApiClientOptions__DownstreamSources__9__MasterCode: *functions-key
-      Index__DownstreamApiClientOptions__DownstreamSources__9__ServiceCode: ${SERVICE_CODE}
       # the sources of the source contract, version 2 (number 1 is left free)
       Index__RelayV2__Sources__0__Name: own-chords
       Index__RelayV2__Sources__0__Endpoint: http://api/sourcesself/api/

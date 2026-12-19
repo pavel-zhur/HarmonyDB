@@ -47,10 +47,6 @@ public sealed class ModuleSeparationTests
         ("OneShelf.Pdfs.Generation.Inspiration", SongsDatabase),
         ("OneShelf.Telegram.Processor", SongsDatabase),
 
-        // the own chords' source's two foreign models
-        ("OneShelf.Sources.Self.Api", "OneShelf.Frontend.SpecificModel"),
-        ("OneShelf.Sources.Self.Api", "OneShelf.Pdfs.SpecificModel"),
-
         // the old shelf's PDFs, made in its own process
         ("OneShelf.Telegram.Processor", "OneShelf.Pdfs.Generation.Inspiration"),
 

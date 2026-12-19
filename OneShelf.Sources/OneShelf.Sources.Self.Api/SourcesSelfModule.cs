@@ -1,10 +1,8 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using OneShelf.Authorization.Api.Client;
 using OneShelf.Collectives.Api.Client;
 using OneShelf.Common.Api.Hosting;
-using OneShelf.Common.Api.WithAuthorization;
 using OneShelf.Sources.Self.Api.Models;
 using OneShelf.Sources.Self.Api.Services;
 using OneShelf.Sources.Self.Api.Services.V2;
@@ -18,10 +16,7 @@ public class SourcesSelfModule() : ApiModule("SourcesSelf")
         builder.Services
             .Configure<SelfApiOptions>(x => builder.Configuration.GetSection(nameof(SelfApiOptions)).Bind(x))
             .AddScoped<StructureParser>()
-            .AddScoped<MetadataBuilder>()
-            .AddCollectivesApiClient(builder.Configuration)
-            .AddAuthorizationApiClient(builder.Configuration)
-            .AddSecurityContext();
+            .AddCollectivesApiClient(builder.Configuration);
 
         // the source contract, version 2
         builder.Services

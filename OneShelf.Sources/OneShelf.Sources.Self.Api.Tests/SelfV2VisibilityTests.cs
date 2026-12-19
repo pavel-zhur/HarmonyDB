@@ -49,7 +49,6 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["SourcesSelf:SelfApiOptions:SourceName"] = "Own",
-            ["SourcesSelf:SelfApiOptions:ShortSourceName"] = "O",
             ["SourcesSelf:SelfApiOptions:Hosts:0"] = Host,
             ["SourcesSelf:CollectivesApiClientOptions:Endpoint"] = $"{fakes}/api/",
             ["SourcesSelf:CollectivesApiClientOptions:MasterCode"] = "code",
