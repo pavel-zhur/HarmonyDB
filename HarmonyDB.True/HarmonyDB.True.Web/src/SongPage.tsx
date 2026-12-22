@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Portrait } from './Portrait.tsx';
+import { useHead } from './head.ts';
 import { artistAddress, songsAddress } from './places.ts';
 import { RepresentationSettings, sheetFromApi } from './shelf.ts';
 import { slug } from './slugs.ts';
@@ -19,9 +20,12 @@ export function SongPage() {
     const { artist, song: name } = useParams();
     const songs = useSongs();
 
+    const song = Array.isArray(songs) ? songs.find(one => one.slug === name && slug(one.artists[0] ?? '') === artist) : undefined;
+    const named = song && { song: song.title, artist: song.artists.join(', ') };
+    useHead(named ? t('songHead', named) : t('noSong'), { description: named && t('songSays', named), missing: !song });
+
     if (songs === 'failed') return <main><p className="page-said">{t('songsFailed')}</p></main>;
     if (!songs) return <main />;
-    const song = songs.find(one => one.slug === name && slug(one.artists[0] ?? '') === artist);
     if (!song) {
         return (
             <main>
@@ -40,10 +44,6 @@ function Found({ song }: { song: Song }) {
         () => (chords && chords !== 'failed' && chords.sheet ? sheetFromApi(chords.sheet).asHtml(settings) : null),
         [chords],
     );
-
-    useEffect(() => {
-        document.title = `${song.title}, ${song.artists.join(', ')} | ${t('title')}`;
-    }, [song, t]);
 
     useEffect(() => {
         countVisit(song.id);

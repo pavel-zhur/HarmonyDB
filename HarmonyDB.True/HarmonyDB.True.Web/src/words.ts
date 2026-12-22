@@ -1,5 +1,6 @@
 // The page's language and its words. The language is the address's (/<code>/…): the page comes with it in
-// <html lang> (build/pages.ts), and only that language's words are loaded.
+// <html lang>, and only that language's words are loaded. On the server each language has this module to itself, asked for by
+// the language's code (render.js?<code>: server/server.ts).
 
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
@@ -16,7 +17,7 @@ const files = import.meta.glob<{ default: Words }>('./lang/*.ts');
 
 /** The language of this page. */
 export const language: Language = (() => {
-    const code = document.documentElement.lang;
+    const code = import.meta.env.SSR ? new URL(import.meta.url).search.slice(1) : document.documentElement.lang;
     const found = languages.find(one => one.code === code);
     if (!found) throw new Error(`The page has no language of ours: "${code}"`);
     return found.code;
@@ -32,13 +33,12 @@ export async function loadWords(): Promise<void> {
     });
 }
 
-/** This page's address in another language: the same page, the other prefix. */
-export function addressIn(other: Language): string {
-    const { pathname, search, hash } = window.location;
-    return `/${other}${pathname.slice(language.length + 1) || '/'}${search}${hash}`;
+/** A page's address in another language: the same page, the other prefix. */
+export function addressIn(other: Language, { pathname, search }: { pathname: string; search: string }): string {
+    return `/${other}${pathname.slice(language.length + 1) || '/'}${search}`;
 }
 
-/** The reader chose a language: addresses without one lead to it from now on (the web server reads the cookie). */
+/** The reader chose a language: addresses without one lead to it from now on (the server reads the cookie). */
 export function remember(chosen: Language): void {
     document.cookie = `lang=${chosen}; path=/; max-age=31536000; samesite=lax`;
 }

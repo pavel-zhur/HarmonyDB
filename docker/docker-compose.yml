@@ -365,12 +365,13 @@ services:
     networks:
       - shelf-web
 
-  # True (HarmonyDB.True.Web): its own app and nginx with the shelf's content policy; only the guest's reading of the
-  # API goes on to shelf-api. Its address is TRUE_SITE_ORIGIN.
+  # True (HarmonyDB.True.Web): its own app and nginx with the shelf's content policy; the guest's reading of the API
+  # goes on to shelf-api, the pages to true-pages.
   true-web:
     build:
       context: ../HarmonyDB.True/HarmonyDB.True.Web
       dockerfile: docker/Dockerfile
+      target: web
       # the shelf's web: its chord sheet's drawing, and its web servers' headers and proxies in front
       additional_contexts:
         shelf-web: ../HarmonyDB.Shelf/HarmonyDB.Shelf.Web
@@ -378,9 +379,26 @@ services:
       # the proxies in front whose X-Forwarded-For gives the visitor's address (CIDR, separated by spaces; none: visitors
       # come straight to it)
       SHELF_EDGE_PROXIES: ${SHELF_EDGE_PROXIES}
-      TRUE_SITE_ORIGIN: ${TRUE_SITE_ORIGIN}
     ports:
       - "${TRUE_WEB_PORT}:80"
+    depends_on:
+      - shelf-api
+      - true-pages
+    networks:
+      - shelf-web
+
+  # True's pages, made on the server from what shelf-api gives a guest; reached only through true-web. The site's
+  # address is TRUE_SITE_ORIGIN.
+  true-pages:
+    build:
+      context: ../HarmonyDB.True/HarmonyDB.True.Web
+      dockerfile: docker/Dockerfile
+      target: pages
+      additional_contexts:
+        shelf-web: ../HarmonyDB.Shelf/HarmonyDB.Shelf.Web
+    environment:
+      TRUE_SITE_ORIGIN: ${TRUE_SITE_ORIGIN}
+      TRUE_API: http://shelf-api.shelf-web
     depends_on:
       - shelf-api
     networks:

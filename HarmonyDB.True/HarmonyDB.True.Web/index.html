@@ -1,6 +1,4 @@
 <!doctype html>
-<!-- The page of one language: the build makes one of it for each (build/pages.ts), putting in the language, the head's
-     words and the addresses of this page in every language. -->
 <html lang="__LANG__">
 <head>
     <meta charset="utf-8">
@@ -12,7 +10,8 @@
     <script src="/boot.js"></script>
 </head>
 <body>
-    <div id="root"></div>
+    <div id="root"><!-- true:page --></div>
+    <script type="application/json" id="answers">__ANSWERS__</script>
     <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

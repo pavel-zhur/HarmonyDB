@@ -3,6 +3,7 @@
 
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useHead } from './head.ts';
 import { songsAddress } from './places.ts';
 import { SongList } from './SongList.tsx';
 import { ago, mineFirst, useSongs, type Song } from './songs.ts';
@@ -40,6 +41,7 @@ export function SongsPage() {
     const songs = useSongs();
     const [parameters] = useSearchParams();
     const order = orders.find(one => one === parameters.get('by')) ?? 'popular';
+    useHead(t('songs'));
 
     return (
         <main>
@@ -47,10 +49,10 @@ export function SongsPage() {
                 <header className="songs-head">
                     <h1>{t('songs')}</h1>
                     {Array.isArray(songs) && songs.length > 0 && (
-                        <p className="songs-count">
+                        <p className="songs-count" suppressHydrationWarning>
                             {t('count', {
                                 number: songs.length,
-                                when: ago(new Date(Math.max(...songs.map(song => song.added.getTime()))), language),
+                                when: ago(songs.map(song => song.added).sort().at(-1)!, language),
                             })}
                         </p>
                     )}

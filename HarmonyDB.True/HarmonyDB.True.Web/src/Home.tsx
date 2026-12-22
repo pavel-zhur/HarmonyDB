@@ -4,6 +4,7 @@
 
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useHead } from './head.ts';
 import { requestsAddress, songAddress, songsAddress } from './places.ts';
 import { useRequests } from './requests.ts';
 import { AskingHands } from './Marks.tsx';
@@ -58,6 +59,7 @@ function Now() {
 
 export function Home() {
     const { t } = useTranslation();
+    useHead(t('lead'));
 
     return (
         <main className="map">

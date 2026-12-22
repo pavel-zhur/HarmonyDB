@@ -21,7 +21,7 @@ export function SongList({ songs }: { songs: Song[] }) {
                             </span>
                         ))}
                     </span>
-                    <time dateTime={song.added.toISOString()}>{day(song.added, language)}</time>
+                    <time dateTime={song.added}>{day(song.added, language)}</time>
                 </li>
             ))}
         </ul>

@@ -1,6 +1,7 @@
 // The requests for songs: those shown, sending one, and saying how to be told when it is made.
 
-import { read, send, useRead } from './api.ts';
+import { useRead } from './answers.ts';
+import { read, send } from './api.ts';
 import type { Language } from './languages.ts';
 import type { Got, Schemas } from './shelf.ts';
 
@@ -9,7 +10,8 @@ export interface Request {
     song: string;
     name: string | null;
     state: 'queued' | 'working';
-    asked: Date;
+    /** When it was asked for (ISO 8601). */
+    asked: string;
     /** The interface's language it goes with, told by its letters: with Cyrillic ones Russian, else English. */
     language: Language;
     /** Whether it is chosen for the home page. */
@@ -18,8 +20,6 @@ export interface Request {
 
 export type Sent = Schemas['SentTrueRequest'];
 
-let list: Promise<Request[]> | undefined;
-
 async function all(): Promise<Request[]> {
     const requests = await read<Got<'/api/true/requests'>>('/api/true/requests');
     return requests.map(request => ({
@@ -27,7 +27,7 @@ async function all(): Promise<Request[]> {
         song: request.song,
         name: request.name ?? null,
         state: request.status,
-        asked: new Date(request.createdAt),
+        asked: request.createdAt,
         language: /\p{Script=Cyrillic}/u.test(request.song) ? 'ru' : 'en',
         onHome: request.onHome,
     }));
@@ -35,7 +35,7 @@ async function all(): Promise<Request[]> {
 
 /** The requests, read once for the whole page. */
 export function useRequests(): Request[] | 'failed' | undefined {
-    return useRead(() => (list ??= all()), 'requests');
+    return useRead(all, 'requests');
 }
 
 // The request sent last from this tab, with its key: a sign-in leaves the page and comes back to it.

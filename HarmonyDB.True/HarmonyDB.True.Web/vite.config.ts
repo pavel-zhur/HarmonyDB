@@ -2,9 +2,14 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pages } from './build/pages.ts';
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
     plugins: [react(), pages()],
+    // the pages' server is whole in its files: it runs with no node_modules (docker/Dockerfile), and each language's copy
+    // of the app has its own words (server/server.ts)
+    ssr: { noExternal: true },
     build: {
+        outDir: isSsrBuild ? 'dist/server' : 'dist/web',
+        ...(isSsrBuild && { rollupOptions: { input: { server: 'server/server.ts', render: 'src/render.tsx' }, output: { entryFileNames: '[name].js' } } }),
         // every file a file of its own (no data: addresses: the page's content policy allows the app's own files only)
         assetsInlineLimit: 0,
     },
@@ -16,4 +21,4 @@ export default defineConfig({
             '/api': 'http://localhost:14110',
         },
     },
-});
+}));

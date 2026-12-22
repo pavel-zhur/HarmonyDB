@@ -1,7 +1,7 @@
 // The requests: anyone asks for a song, and everyone sees what is asked for and how far it is, by the song's name. One
 // just sent is not in the list: it is shown once it has been looked at.
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Refused } from './api.ts';
@@ -71,8 +71,12 @@ function Ask() {
     // back from a sign-in at a provider: its outcome is in the address, the request it was for is kept in the tab
     const [parameters] = useSearchParams();
     const outcome = parameters.get('notice');
-    const [sent, setSent] = useState<Sent | null>(() => (outcome === null ? null : lastSent()));
+    const [sent, setSent] = useState<Sent | null>(null);
     const [state, setState] = useState<'asking' | 'busy' | 'tooMany' | 'failed'>('asking');
+
+    useEffect(() => {
+        if (outcome !== null) setSent(lastSent());
+    }, [outcome]);
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -141,7 +145,7 @@ export function Requests() {
                             <span className={`requests-state requests-${request.state}`}>{t(request.state)}</span>
                             <span className="requests-who">
                                 {request.name && `${request.name}, `}
-                                <time dateTime={request.asked.toISOString()}>{ago(request.asked, language)}</time>
+                                <time dateTime={request.asked} suppressHydrationWarning>{ago(request.asked, language)}</time>
                             </span>
                         </li>
                     ))}

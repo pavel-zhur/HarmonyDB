@@ -53,7 +53,7 @@ function Languages() {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     // the page shown now: the links lead to it in each language
-    useLocation();
+    const here = useLocation();
     const menu = useRef<HTMLDivElement>(null);
 
     // open: a press outside it, or Escape, closes it
@@ -90,7 +90,7 @@ function Languages() {
                 {languages.map(one => (
                     <a
                         key={one.code}
-                        href={addressIn(one.code)}
+                        href={addressIn(one.code, here)}
                         hrefLang={one.code}
                         lang={one.code}
                         aria-current={one.code === language ? 'true' : undefined}

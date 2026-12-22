@@ -21,6 +21,16 @@ export function GoogleMark() {
     );
 }
 
+/** A letter, on a circle as the services' marks are. */
+export function MailMark() {
+    return (
+        <svg className="mark" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="12" fill="var(--chord)" />
+            <path d="M6.5 8.3h11v7.6h-11zM6.5 8.6l5.5 4.3 5.5-4.3" fill="none" stroke="var(--page)" strokeWidth="1.3" strokeLinejoin="round" />
+        </svg>
+    );
+}
+
 /** Two hands cupped together with a note in them. The hands are from "Dua" of Hugeicons (MIT licence). */
 export function AskingHands() {
     return (
