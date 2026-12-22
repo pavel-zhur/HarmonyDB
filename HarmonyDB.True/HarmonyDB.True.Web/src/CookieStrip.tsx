@@ -13,7 +13,7 @@ export function CookieStrip() {
             <p>{t('cookies')}</p>
             <div>
                 <button type="button" onClick={() => { give('no'); }}>{t('cookiesNo')}</button>
-                <button type="button" onClick={() => { give('yes'); }}>{t('cookiesYes')}</button>
+                <button type="button" className="cookies-yes" onClick={() => { give('yes'); }}>{t('cookiesYes')}</button>
             </div>
         </section>
     );

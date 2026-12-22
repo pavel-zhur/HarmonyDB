@@ -204,3 +204,11 @@ h2 {
 .cookies button:hover {
     border-color: var(--quiet);
 }
+.cookies .cookies-yes {
+    border-color: transparent;
+    background: light-dark(#1f7a45, #7fd6a0);
+    color: var(--page);
+}
+.cookies .cookies-yes:hover {
+    background: light-dark(#17623a, #a0e6ba);
+}
