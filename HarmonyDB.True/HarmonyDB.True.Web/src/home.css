@@ -65,7 +65,7 @@ main.map h1 {
     background: var(--ink);
     color: var(--page);
 }
-.now .ask .hands { flex: none; width: 2.3rem; height: 2.3rem; }
+.now .ask .hands { flex: none; width: 2.7rem; height: 2.7rem; }
 .now .ask span { display: grid; gap: 0.1rem; }
 .now .ask small { font-size: 0.8rem; font-weight: 400; color: color-mix(in srgb, var(--page) 72%, var(--ink)); }
 .now .ask:hover { background: var(--chord); text-decoration: none; }
