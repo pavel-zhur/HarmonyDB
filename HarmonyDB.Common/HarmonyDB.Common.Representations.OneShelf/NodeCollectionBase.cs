@@ -71,9 +71,9 @@ public abstract class NodeCollectionBase : NodeBase
             {
                 var split = nodeText.Text.Split('\n');
 
-                // The text's time goes with its first words.
-                var timed = nodeText.Time.HasValue ? Array.FindIndex(split, x => !string.IsNullOrWhiteSpace(x)) : -1;
-                NodeText Part(string text, int i) => new(text) { Time = i == timed ? nodeText.Time : null };
+                // The text's time and its end go with its first words.
+                var timed = nodeText.Time.HasValue || nodeText.End.HasValue ? Array.FindIndex(split, x => !string.IsNullOrWhiteSpace(x)) : -1;
+                NodeText Part(string text, int i) => i == timed ? new(text) { Time = nodeText.Time, End = nodeText.End } : new(text);
 
                 newChildren.AddRange(split.SelectMany((x, i) => i == 0 ? Part(x, i).Once() : new NodeLine().Once().Cast<NodeBase>().Append(Part(x, i))).Select(x => x.AsChild()));
             }

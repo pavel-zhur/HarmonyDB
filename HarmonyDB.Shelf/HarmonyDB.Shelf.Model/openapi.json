@@ -9363,6 +9363,11 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "end": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false

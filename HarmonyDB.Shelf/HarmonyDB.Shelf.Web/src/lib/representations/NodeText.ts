@@ -19,15 +19,26 @@ export class NodeText extends NodeBase {
     /** When the text (a word, the beginning of a line) is heard, in seconds from the start, when known. */
     readonly time: number | null;
 
-    /** `new NodeText(text) { Time = time }` */
-    constructor(text: string, time: number | null = null) {
+    /**
+     * Until when the text is heard, in seconds from the start, when known: only with its time, and not before it.
+     * After it, until the next text, nothing is sung.
+     */
+    readonly end: number | null;
+
+    /** `new NodeText(text) { Time = time, End = end }` */
+    constructor(text: string, time: number | null = null, end: number | null = null) {
         super();
         this.text = text.replace(/\r/g, '');
         this.time = time;
+        this.end = end;
     }
 
     override appendHtmlTo(builder: StringBuilder, representationSettings: RepresentationSettings,
         traversalContext: TraversalContext): void {
+        if (this.end !== null && !(this.time !== null && this.end >= this.time)) {
+            throw new Error('A text\'s end may only stand with its time, and not before it.');
+        }
+
         if (traversalContext.isInsideChord) {
             builder.append(representationSettings.chordSuperscripts ? this.beautify(this.text) : htmlEncode(this.text));
             return;
@@ -35,7 +46,7 @@ export class NodeText extends NodeBase {
 
         const moment = this.moment(traversalContext.times);
         if (moment !== null) {
-            builder.append(`<span ${TimeAttribute.format(moment)}>`);
+            builder.append(`<span ${TimeAttribute.format(moment)}${this.end !== null ? ` ${TimeAttribute.formatEnd(this.end)}` : ''}>`);
             builder.append(htmlEncode(this.text));
             builder.append('</span>');
             return;
@@ -86,15 +97,16 @@ export class NodeText extends NodeBase {
     }
 
     override shallowClone(): NodeBase {
-        return new NodeText(this.text, this.time);
+        return new NodeText(this.text, this.time, this.end);
     }
 
     override moment(_times: SheetTimes | null): number | null {
         return this.time;
     }
 
-    static readonly json: JsonContract<NodeText> = jsonClass<NodeText>('HarmonyDB.Common.Representations.OneShelf.NodeText', init => new NodeText(init.text as string, (init.time ?? null) as number | null), () => [
+    static readonly json: JsonContract<NodeText> = jsonClass<NodeText>('HarmonyDB.Common.Representations.OneShelf.NodeText', init => new NodeText(init.text as string, (init.time ?? null) as number | null, (init.end ?? null) as number | null), () => [
         jsonProperty('Text', jsonString),
         jsonProperty('Time', jsonNullable(jsonDouble), { ignoreWhenWritingNull: true }),
+        jsonProperty('End', jsonNullable(jsonDouble), { ignoreWhenWritingNull: true }),
     ]);
 }

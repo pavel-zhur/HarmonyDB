@@ -113,7 +113,7 @@ export class NodeLine extends NodeCollectionBase {
                     if (trimmedIndex === -1) throw new Error('Could not have happened.');
 
                     position += Math.trunc(trimmedIndex * fix);
-                    flies.push({ position, node: new NodeText(trimmed, nodeText.time), length: trimmed.length });
+                    flies.push({ position, node: new NodeText(trimmed, nodeText.time, nodeText.end), length: trimmed.length });
                     position += Math.trunc((nodeText.text.length - trimmedIndex) * fix);
                 } else {
                     position += Math.trunc(nodeText.text.length * fix);
@@ -183,9 +183,9 @@ export class NodeLine extends NodeCollectionBase {
                 if (currentTextIndex === -1) throw new ArgumentOutOfRangeException('index');
                 const part1 = substring(currentText.text, 0, position2Relative);
                 const part2 = substring(currentText.text, position2Relative);
-                // The text's time stays with its beginning.
-                parent.children[currentTextIndex] = new NodeText(part1, part1.length > 0 ? currentText.time : null).asChild();
-                currentText = new NodeText(part2, part1.length > 0 ? null : currentText.time);
+                // The text's time and its end stay with its beginning (the rest of it, up to a space, is lit with it).
+                parent.children[currentTextIndex] = (part1.length > 0 ? new NodeText(part1, currentText.time, currentText.end) : new NodeText(part1)).asChild();
+                currentText = part1.length > 0 ? new NodeText(part2) : new NodeText(part2, currentText.time, currentText.end);
                 currentPosition += part1.length;
                 parent.children.splice(currentTextIndex + 1, 0,
                     new NodeHtml({

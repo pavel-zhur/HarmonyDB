@@ -216,7 +216,7 @@ public class NodeHtml : NodeCollectionBase
             {
                 if (child.NodeText is { Time: null } text && newChildren.Count > 0 && newChildren[^1].NodeText is { } previous)
                 {
-                    newChildren[^1] = new NodeText(previous.Text + text.Text) { Time = previous.Time }.AsChild();
+                    newChildren[^1] = new NodeText(previous.Text + text.Text) { Time = previous.Time, End = previous.End }.AsChild();
                 }
                 else
                 {

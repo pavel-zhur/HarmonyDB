@@ -212,7 +212,7 @@ export class NodeHtml extends NodeCollectionBase {
                 const text = child.nodeText;
                 const previous = newChildren.length > 0 ? newChildren[newChildren.length - 1]!.nodeText : null;
                 if (text !== null && text.time === null && previous !== null) {
-                    newChildren[newChildren.length - 1] = new NodeText(previous.text + text.text, previous.time).asChild();
+                    newChildren[newChildren.length - 1] = new NodeText(previous.text + text.text, previous.time, previous.end).asChild();
                 } else {
                     newChildren.push(child);
                 }
