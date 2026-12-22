@@ -24,4 +24,9 @@ public record HeaderAttributes
     /// The meter, as "4/4", "6/8".
     /// </summary>
     public string? TimeSignature { get; init; }
+
+    /// <summary>
+    /// The language the song is sung in, a BCP 47 language tag ("en", "ru").
+    /// </summary>
+    public string? Language { get; init; }
 }

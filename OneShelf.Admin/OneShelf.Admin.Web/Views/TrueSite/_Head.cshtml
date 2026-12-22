@@ -1,0 +1,17 @@
+@* The styles of the site True's pages, and what the last change came to. *@
+<partial name="../ShelfPeople/_Shelf" />
+<style>
+    .true-request { border-top: 1px solid #ddd; padding: 10px 0; }
+    .true-request.waiting { background: #fff9e8; }
+    .true-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 6px; margin-bottom: 6px; }
+    .true-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+    .true-row select { width: auto; }
+</style>
+@if (TempData["ShelfMessage"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+@if (TempData["ShelfError"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}

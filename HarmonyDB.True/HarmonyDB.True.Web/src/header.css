@@ -1,0 +1,221 @@
+/* The header: a strip with the notes drifting behind it (the picture is 1216 wide and repeats). On it the name, set
+   as the songs' words are, and two quiet controls. */
+
+.header {
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+    min-height: 62px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.5rem;
+    padding: 0 max(var(--edge), calc((100% - 78rem) / 2 + var(--edge)));
+    background: var(--page);
+}
+
+.header-notes {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 62px;
+    z-index: -1;
+    background-image: url(/header.png);
+    background-repeat: repeat-x;
+    background-position-y: -5px;
+    opacity: 0.15;
+    animation: header-notes 360s linear infinite;
+}
+
+/* the picture is drawn for a light page: on a dark one its lightness is turned over, its colours kept, and only what
+   is lighter than the page shows */
+:root[data-theme='dark'] .header-notes {
+    filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: screen;
+    opacity: 0.3;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .header-notes {
+        filter: invert(1) hue-rotate(180deg);
+        mix-blend-mode: screen;
+        opacity: 0.3;
+    }
+}
+
+@keyframes header-notes {
+    from { background-position-x: 0; }
+    to { background-position-x: -1216px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .header-notes { animation: none; }
+}
+
+/* ---------- the name ---------- */
+
+.header-name {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-right: auto;
+    font-family: var(--said);
+    font-size: 1.75rem;
+    font-style: italic;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    text-decoration: none;
+}
+.header-name small {
+    align-self: flex-end;
+    margin: 0 0 0.12em 0.25rem;
+    font-family: var(--plain);
+    font-size: 0.82rem;
+    font-style: normal;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--quiet);
+    white-space: nowrap;
+}
+/* a narrow screen: "by HarmonyDB" goes under the name */
+@media (max-width: 34rem) {
+    .header-name {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 0.15rem 0.3rem;
+        font-size: 1.5rem;
+    }
+    .header-name small {
+        grid-column: 2;
+        margin: 0;
+    }
+}
+.header-sign {
+    height: 1.05em;
+    fill: none;
+    stroke: var(--mark);
+    stroke-linecap: square;
+}
+
+/* ---------- the controls ---------- */
+
+.header-control {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 2.25rem;
+    padding: 0 0.8rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--page) 82%, transparent);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+}
+.header-control:hover {
+    border-color: var(--quiet);
+}
+.header-theme {
+    width: 2.25rem;
+    padding: 0;
+    justify-content: center;
+}
+.header-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.header-languages {
+    position: relative;
+}
+.header-languages nav {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    min-width: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 0.3rem;
+    border: 1px solid var(--rule);
+    border-radius: 0.9rem;
+    background: var(--page);
+    box-shadow: 0 0.6rem 1.8rem rgb(16 25 54 / 14%);
+}
+.header-languages nav[hidden] {
+    display: none;
+}
+.header-languages a {
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.6rem;
+    font-size: 0.95rem;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.header-languages a:hover {
+    background: var(--hover);
+}
+.header-languages a[aria-current] {
+    font-weight: 650;
+    color: var(--chord);
+}
+
+/* ---------- the menu: what is made, what is being made, asking for one ---------- */
+
+.header-menu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem clamp(0.9rem, 2.5vw, 2rem);
+    margin-right: clamp(0.5rem, 2vw, 1.5rem);
+}
+.header-menu a {
+    display: grid;
+    line-height: 1.2;
+    color: var(--ink);
+    text-decoration: none;
+}
+.header-menu b {
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.header-menu i {
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--chord);
+}
+.header-menu small {
+    font-size: 0.76rem;
+    color: var(--quiet);
+    white-space: nowrap;
+}
+.header-menu a:hover b {
+    color: var(--chord);
+}
+.header-ask {
+    grid-template-columns: auto auto;
+    column-gap: 0.5rem;
+}
+.header-ask .hands {
+    grid-row: span 2;
+    align-self: center;
+    width: 2rem;
+    height: 2rem;
+}
+/* a narrow screen: the menu goes under the name and the controls */
+@media (max-width: 76rem) {
+    .header-menu {
+        order: 1;
+        width: 100%;
+        margin: 0;
+        padding-bottom: 0.5rem;
+    }
+}

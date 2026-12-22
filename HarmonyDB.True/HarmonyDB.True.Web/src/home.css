@@ -1,0 +1,383 @@
+/* The home page: how a song is worked out. First what is made and what is being made; then three blocks one under
+   another with arrows between: what is taken, who works it out (the one dark block), what comes out. The small drawings
+   are inline SVG, coloured by the page's tokens (true.css). */
+
+.map {
+    --tint: color-mix(in srgb, var(--chord) 15%, var(--page));
+    --tint-mark: color-mix(in srgb, var(--mark) 17%, var(--page));
+}
+.map, .map * { box-sizing: border-box; }
+/* the lists start bare; any class of the page may then space them */
+:where(.map ol, .map ul) { margin: 0; padding: 0; list-style: none; }
+:where(.map dl, .map dd) { margin: 0; }
+
+main.map {
+    gap: 0;
+    width: 100%;
+    max-width: 76rem;
+    margin: 0 auto;
+    padding-top: clamp(2rem, 6vw, 4.5rem);
+    padding-bottom: clamp(4rem, 10vw, 7rem);
+}
+main.map h1 {
+    max-width: 13em;
+    margin-bottom: clamp(2.2rem, 6vw, 4.5rem);
+    font-size: clamp(2.5rem, 8vw, 5.2rem);
+    line-height: 1.02;
+}
+
+/* ---------- before the three blocks: what is made and what is being made, five of each ---------- */
+
+.now {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: clamp(2rem, 5vw, 4rem);
+    margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
+    padding: 0 clamp(0rem, 4.5vw, 3.5rem);
+}
+.now section { display: flex; flex-direction: column; min-width: 0; }
+.now h2 { font-size: clamp(1.5rem, 4vw, 2rem); }
+.now h2 i { font-style: normal; font-variant-numeric: tabular-nums; color: var(--chord); }
+.now .when { margin-top: 0.2rem; font-size: 0.9rem; color: var(--quiet); }
+.now ul { margin: 0.9rem 0 1.1rem; }
+.now li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.8rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid var(--rule);
+}
+.now li:last-child { border-bottom: 1px solid var(--rule); }
+.now li b { font-family: var(--said); font-size: 1.2rem; font-weight: 500; }
+.now li span { font-size: 0.9rem; color: var(--quiet); }
+.now a { align-self: flex-start; font-weight: 600; color: var(--chord); text-decoration: none; }
+.now a:hover { text-decoration: underline; }
+/* a heading and a song's name are links, drawn as what they are */
+.now li b a, .now h2 a { color: inherit; font: inherit; }
+.now li b a:hover, .now h2 a:hover { color: var(--chord); text-decoration: none; }
+.now .ask {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.6rem 1.1rem;
+    border-radius: 0.8rem;
+    background: var(--ink);
+    color: var(--page);
+}
+.now .ask .hands { flex: none; width: 2.7rem; height: 2.7rem; }
+.now .ask span { display: grid; gap: 0.1rem; }
+.now .ask small { font-size: 0.8rem; font-weight: 400; color: color-mix(in srgb, var(--page) 72%, var(--ink)); }
+.now .ask:hover { background: var(--chord); text-decoration: none; }
+
+/* ---------- a block, and the arrow between two ---------- */
+
+.box {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.4rem, 3vw, 2.2rem);
+    padding: clamp(1.4rem, 4.5vw, 3.5rem);
+    border-radius: 1.4rem;
+    background: var(--wash);
+}
+.box h2 { max-width: none; font-size: clamp(1.7rem, 4.6vw, 2.7rem); }
+.box h2 .no {
+    margin-right: 0.45em;
+    font-style: italic;
+    color: var(--mark);
+}
+.head {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+.say {
+    max-width: 40rem;
+    font-size: clamp(1.05rem, 2.2vw, 1.2rem);
+    line-height: 1.5;
+    color: var(--quiet);
+    text-wrap: pretty;
+}
+
+/* the one bold block: Claude, in the night palette on a light page; in the dark theme a lighter night */
+.box.claude {
+    --page: #101936;
+    --ink: #eef1fc;
+    --quiet: #a3aed6;
+    --chord: #9dbcff;
+    --mark: #ff8fa0;
+    --rule: #2a3563;
+    --wash: #18224a;
+    --tint: color-mix(in srgb, var(--chord) 15%, var(--page));
+    --tint-mark: color-mix(in srgb, var(--mark) 17%, var(--page));
+    background: var(--page);
+    color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .box.claude { --page: #1b2657; --rule: #34407a; --wash: #232f66; }
+}
+:root[data-theme="dark"] .box.claude { --page: #1b2657; --rule: #34407a; --wash: #232f66; }
+
+.down {
+    position: relative;
+    width: 2.5px;
+    height: clamp(2.4rem, 6vw, 4rem);
+    margin: 0.5rem auto 1rem;
+    background: var(--ink);
+}
+.down::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -1px;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-right: 2.5px solid var(--ink);
+    border-bottom: 2.5px solid var(--ink);
+    transform: translateX(-50%) rotate(45deg);
+}
+
+/* ---------- the small drawings ---------- */
+
+.pic { display: block; width: 100%; height: auto; }
+.pic text { font-family: var(--plain); font-size: 8.5px; font-weight: 650; fill: var(--chord); }
+.pic .t-q { fill: var(--quiet); }
+.pic .t-k { fill: var(--ink); }
+.pic .t-m { fill: var(--mark); }
+.pic .t-p { fill: var(--page); }
+.pic .t-s { font-family: var(--said); font-size: 10px; font-style: italic; font-weight: 500; fill: var(--ink); }
+.pic .t-7 { font-size: 7.2px; }
+.l-r { fill: none; stroke: var(--rule); stroke-width: 1; }
+.l-r3 { fill: none; stroke: var(--rule); stroke-width: 4; stroke-linecap: round; }
+.l-r4 { fill: none; stroke: var(--rule); stroke-width: 4; stroke-linecap: round; }
+.l-q { fill: none; stroke: var(--quiet); stroke-width: 1.5; }
+.l-q1 { fill: none; stroke: var(--quiet); stroke-width: 0.6; }
+.l-k { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.l-k1 { fill: none; stroke: var(--ink); stroke-width: 1; }
+.l-k2 { fill: none; stroke: var(--ink); stroke-width: 2; }
+.l-k4 { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.l-c { fill: none; stroke: var(--chord); stroke-width: 3; stroke-linecap: round; }
+.l-c1 { fill: none; stroke: var(--chord); stroke-width: 1.5; }
+.l-c4 { fill: none; stroke: var(--chord); stroke-width: 4; stroke-linecap: round; }
+.dots { stroke-dasharray: 0.1 6; }
+.f-k { fill: var(--ink); }
+.f-q { fill: var(--quiet); }
+.f-c { fill: var(--chord); }
+.bx { fill: var(--tint); }
+.bx-m { fill: var(--tint-mark); }
+.bx-w { fill: var(--wash); stroke: var(--rule); }
+.bx-o { fill: none; stroke: var(--ink); stroke-width: 1; }
+
+/* ---------- 1: what is taken — the recording's six kinds of work, and two from the internet ---------- */
+
+.src {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+.src b {
+    flex: none;
+    padding: 0.28rem 0.85rem;
+    border: 2px solid var(--ink);
+    border-radius: 0.5rem;
+    background: var(--ink);
+    color: var(--page);
+    font-weight: 650;
+}
+.src.net { margin-top: 1.6rem; }
+.src.net b {
+    border-style: dashed;
+    background: none;
+    color: var(--ink);
+}
+.src span { font-size: 0.95rem; color: var(--quiet); }
+.wave { flex: 1; min-width: 0; height: 1.6rem; }
+.wave path {
+    fill: none;
+    stroke: var(--quiet);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.lane {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    column-gap: 1.1rem;
+    align-items: center;
+    padding: 0.85rem 0;
+}
+.lane b { display: block; font-size: 1.08rem; font-weight: 650; line-height: 1.25; }
+.lane b em {
+    display: block;
+    margin: 0.15rem 0 0.1rem;
+    font-size: 0.9rem;
+    font-style: normal;
+    font-weight: 500;
+    color: var(--mark);
+    white-space: nowrap;
+}
+.lane .what { display: block; font-size: 0.9rem; line-height: 1.3; color: var(--quiet); }
+
+/* ---------- 2 and 3: what is said of Claude and of the result, in columns ---------- */
+
+.groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 2.4rem clamp(2rem, 5vw, 4rem);
+    max-width: 72rem;
+}
+.group h3 {
+    margin-bottom: 0.7rem;
+    font-family: var(--said);
+    font-size: 1.55rem;
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--chord);
+}
+.group li {
+    padding: 0.85rem 0;
+    border-top: 1px solid var(--rule);
+    font-size: 1.04rem;
+}
+.group li b { font-weight: 650; }
+.group li small {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--quiet);
+}
+
+/* who goes wrong and how */
+.errs {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.5rem 0.9rem;
+    margin-top: 0.8rem;
+    font-size: 0.9rem;
+    line-height: 1.35;
+}
+.errs dt { color: var(--quiet); }
+
+/* two bars, beat by beat: as the sheet music has them, and as the recording */
+.beats {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3px 4px;
+    align-items: center;
+    max-width: 21rem;
+    margin-top: 0.7rem;
+}
+.beats span { padding-right: 0.4rem; font-size: 0.9rem; color: var(--quiet); white-space: nowrap; }
+.beats b {
+    padding: 0.14rem 0.3rem;
+    border-radius: 0.3rem;
+    background: var(--tint);
+    font-size: 0.84rem;
+    font-weight: 650;
+    color: var(--chord);
+    white-space: nowrap;
+}
+.beats b.x { background: var(--tint-mark); color: var(--mark); }
+.beats .bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    padding-left: 3px;
+    border-left: 2px solid var(--ink);
+}
+.beats .bar .n2 { grid-column: span 2; }
+.beats .bar .n4 { grid-column: span 4; }
+.beats .bar i {
+    padding-left: 0.3rem;
+    font-size: 0.66rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--quiet);
+}
+
+/* kinds of chords, as examples */
+.kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.5rem;
+}
+.kinds span {
+    padding: 0.15rem 0.55rem;
+    border-radius: 0.4rem;
+    background: var(--tint);
+    font-size: 0.9rem;
+    font-weight: 650;
+    color: var(--chord);
+    white-space: nowrap;
+}
+
+/* the results: the thing to look at */
+.seven {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.4rem, 3vw, 2.4rem) clamp(1rem, 2.5vw, 2rem);
+}
+.seven li { display: grid; gap: 0.1rem; align-content: start; }
+.seven .pic {
+    margin-bottom: 0.7rem;
+    padding: clamp(0.5rem, 1.5vw, 1rem);
+    border-radius: 0.9rem;
+    background: var(--page);
+}
+.seven b { font-size: 1.2rem; font-weight: 650; line-height: 1.25; }
+.seven span { font-size: 0.9rem; line-height: 1.3; color: var(--quiet); }
+
+/* the player, drawn */
+.player { max-width: 26rem; margin-top: 1rem; }
+.player text { font-family: var(--plain); font-size: 11.5px; font-weight: 500; fill: var(--ink); }
+.player .off { fill: var(--quiet); }
+.player .p-v { font-weight: 650; fill: var(--chord); }
+.player .sw { fill: var(--chord); }
+.player .sw-off { fill: var(--rule); }
+.player .kn { fill: var(--page); }
+
+/* ---------- a wide screen: the sources in two columns; the player in a row of its own, large ---------- */
+
+@media (min-width: 48rem) {
+    .src.net { margin-top: 2.2rem; }
+    .lanes {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 3rem;
+        margin-top: 0.6rem;
+    }
+    .lane { column-gap: 1.3rem; align-items: start; }
+    .lane .pic { margin-top: 0.35rem; }
+    .box.out .group:last-child { grid-column: 1 / -1; }
+    .box.out .player { max-width: 36rem; }
+}
+
+/* ---------- a phone: the sources are tiles, two in a row, white on the block's ground ---------- */
+
+@media (max-width: 44rem) {
+    .box, .box > *, .box figure { min-width: 0; }
+    .lanes {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0.7rem;
+        margin-top: 0.9rem;
+    }
+    .lane {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.45rem;
+        padding: 0.9rem 0.8rem;
+        border-radius: 0.9rem;
+        background: var(--page);
+    }
+    .lane .pic { max-width: 10rem; }
+    .lane b { font-size: 1rem; }
+    .lane b em { margin-bottom: 0; }
+    .seven { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .seven b { font-size: 1.02rem; }
+    .groups { grid-template-columns: 1fr; }
+}

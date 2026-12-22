@@ -1,0 +1,18 @@
+@using HarmonyDB.Shelf.Model.Admin
+@model AdminTrueRequestFields
+<div class="true-fields">
+    <input class="form-control form-control-sm" name="song" value="@Model.Song" placeholder="Song" aria-label="Song" maxlength="1000" required />
+    <input class="form-control form-control-sm" name="name" value="@Model.Name" placeholder="Name (public)" aria-label="Name (public)" maxlength="1000" />
+    <input class="form-control form-control-sm" name="link" value="@Model.Link" placeholder="Recording" aria-label="Recording" maxlength="1000" />
+    <input class="form-control form-control-sm" name="comment" value="@Model.Comment" placeholder="My comment (private)" aria-label="My comment (private)" maxlength="1000" />
+</div>
+<div class="true-row">
+    <select class="form-select form-select-sm" name="state" aria-label="State">
+        @foreach (var state in Enum.GetValues<AdminTrueRequestState>())
+        {
+            <option value="@state" selected="@(state == Model.State)">@state</option>
+        }
+    </select>
+    <label><input type="checkbox" name="shown" value="true" checked="@Model.Shown" /> shown</label>
+    <label><input type="checkbox" name="onHome" value="true" checked="@Model.OnHome" /> on the home page</label>
+</div>

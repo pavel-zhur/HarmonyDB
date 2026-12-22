@@ -282,6 +282,14 @@ namespace HarmonyDB.Shelf.Database.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("kinds");
 
+                    b.Property<string>("Language")
+                        .HasColumnType("text")
+                        .HasColumnName("language");
+
+                    b.Property<string>("MadeBy")
+                        .HasColumnType("text")
+                        .HasColumnName("made_by");
+
                     b.Property<Guid?>("MadeFromRecordingId")
                         .HasColumnType("uuid")
                         .HasColumnName("made_from_recording_id");
@@ -1827,6 +1835,154 @@ namespace HarmonyDB.Shelf.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HarmonyDB.Shelf.Database.Model.TrueRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("text")
+                        .HasColumnName("comment");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("text")
+                        .HasColumnName("ip_address");
+
+                    b.Property<byte[]>("KeyHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("key_hash");
+
+                    b.Property<string>("Link")
+                        .HasColumnType("text")
+                        .HasColumnName("link");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset?>("NoticeAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("notice_at");
+
+                    b.Property<string>("NoticeDisplayName")
+                        .HasColumnType("text")
+                        .HasColumnName("notice_display_name");
+
+                    b.Property<string>("NoticeEmail")
+                        .HasColumnType("text")
+                        .HasColumnName("notice_email");
+
+                    b.Property<string>("NoticeProvider")
+                        .HasColumnType("text")
+                        .HasColumnName("notice_provider");
+
+                    b.Property<string>("NoticeSubject")
+                        .HasColumnType("text")
+                        .HasColumnName("notice_subject");
+
+                    b.Property<string>("NoticeUsername")
+                        .HasColumnType("text")
+                        .HasColumnName("notice_username");
+
+                    b.Property<bool>("OnHome")
+                        .HasColumnType("boolean")
+                        .HasColumnName("on_home");
+
+                    b.Property<bool>("Shown")
+                        .HasColumnType("boolean")
+                        .HasColumnName("shown");
+
+                    b.Property<string>("Song")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("song");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.HasKey("Id")
+                        .HasName("pk_true_requests");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_true_requests_created_at");
+
+                    b.ToTable("true_requests", (string)null);
+                });
+
+            modelBuilder.Entity("HarmonyDB.Shelf.Database.Model.TrueSignIn", b =>
+                {
+                    b.Property<string>("State")
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.Property<string>("CodeVerifier")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code_verifier");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Nonce")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nonce");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("ReturnPath")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("return_path");
+
+                    b.HasKey("State")
+                        .HasName("pk_true_sign_ins");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_true_sign_ins_expires_at");
+
+                    b.HasIndex("RequestId")
+                        .HasDatabaseName("ix_true_sign_ins_request_id");
+
+                    b.ToTable("true_sign_ins", (string)null);
+                });
+
+            modelBuilder.Entity("HarmonyDB.Shelf.Database.Model.TrueSong", b =>
+                {
+                    b.Property<Guid>("SongId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("song_id");
+
+                    b.Property<bool>("OnHome")
+                        .HasColumnType("boolean")
+                        .HasColumnName("on_home");
+
+                    b.Property<long>("Visits")
+                        .HasColumnType("bigint")
+                        .HasColumnName("visits");
+
+                    b.HasKey("SongId")
+                        .HasName("pk_true_songs");
+
+                    b.ToTable("true_songs", (string)null);
+                });
+
             modelBuilder.Entity("HarmonyDB.Shelf.Database.Model.UnreadLink", b =>
                 {
                     b.Property<long>("Id")
@@ -2419,6 +2575,30 @@ namespace HarmonyDB.Shelf.Database.Migrations
                     b.Navigation("Chords");
 
                     b.Navigation("Playlist");
+                });
+
+            modelBuilder.Entity("HarmonyDB.Shelf.Database.Model.TrueSignIn", b =>
+                {
+                    b.HasOne("HarmonyDB.Shelf.Database.Model.TrueRequest", "Request")
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_true_sign_ins_true_requests_request_id");
+
+                    b.Navigation("Request");
+                });
+
+            modelBuilder.Entity("HarmonyDB.Shelf.Database.Model.TrueSong", b =>
+                {
+                    b.HasOne("HarmonyDB.Shelf.Database.Model.PlaylistSong", "Song")
+                        .WithOne()
+                        .HasForeignKey("HarmonyDB.Shelf.Database.Model.TrueSong", "SongId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_true_songs_playlist_songs_song_id");
+
+                    b.Navigation("Song");
                 });
 
             modelBuilder.Entity("HarmonyDB.Shelf.Database.Model.UnreadLink", b =>

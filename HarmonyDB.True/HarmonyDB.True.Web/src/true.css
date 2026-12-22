@@ -1,0 +1,202 @@
+/* The look. The colours are the header picture's own: its ink, its blue, its red, on the white it is drawn for (and
+   on a night blue in the dark theme). Two faces: Piazzolla for what is said and sung, Onest for chords and controls.
+   Everything stands on the left edge of one column; a song's notes stand beside its lines.
+
+   The two themes: the device's until the reader chooses (data-theme on the root: src/theme.ts). */
+
+:root {
+    color-scheme: light dark;
+    --page: light-dark(#ffffff, #0c1226);
+    --ink: light-dark(#101936, #e9edfb);
+    --quiet: light-dark(#59638a, #99a4cf);
+    --chord: light-dark(#1a45c2, #8fb4ff);
+    --mark: light-dark(#cf3350, #ff8194);
+    --rule: light-dark(#dde3f3, #252f55);
+    --wash: light-dark(#f3f6fd, #111a3a);
+    --hover: light-dark(rgb(16 25 54 / 8%), rgb(233 237 251 / 12%));
+
+    --said: 'Piazzolla Variable', Georgia, serif;
+    --plain: 'Onest Variable', system-ui, sans-serif;
+
+    --edge: clamp(1rem, 5vw, 4.5rem);
+
+    font-family: var(--plain);
+}
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+:root[data-theme='dark'] {
+    color-scheme: dark;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    line-height: 1.5;
+}
+
+/* at least the window's height: the strip about cookies stands at its bottom on a short page too */
+#root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+}
+
+h1, h2, h3, p, ol, figure {
+    margin: 0;
+}
+
+:focus-visible {
+    outline: 2px solid var(--chord);
+    outline-offset: 3px;
+}
+
+/* ---------- a list of songs (the home page, an artist's page) ---------- */
+
+.song-list {
+    columns: 2 26rem;
+    column-gap: clamp(2rem, 5vw, 4.5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.song-list li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 0.9rem;
+    align-items: center;
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--rule);
+    break-inside: avoid;
+}
+.song-list .portrait {
+    grid-row: 1 / span 2;
+}
+.song-list a {
+    color: inherit;
+    text-decoration: none;
+}
+.song-list a:hover {
+    color: var(--chord);
+}
+.song-list-title {
+    font-family: var(--said);
+    font-size: 1.45rem;
+    line-height: 1.2;
+}
+.song-list-artist {
+    grid-column: 2;
+    color: var(--quiet);
+}
+.song-list time {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--quiet);
+    white-space: nowrap;
+}
+
+/* ---------- an artist's picture (a stand-in: initials on a colour) ---------- */
+
+.portrait {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+}
+.portrait-big {
+    width: 6rem;
+    height: 6rem;
+}
+.portrait text {
+    font-family: var(--plain);
+    font-size: 15px;
+    font-weight: 650;
+    fill: #ffffff;
+}
+
+/* ---------- every page: one column from the left edge, the parts apart ---------- */
+
+main {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(3.5rem, 9vw, 7rem);
+    padding: clamp(2rem, 6vw, 5rem) var(--edge) 0;
+}
+
+h1 {
+    max-width: 15em;
+    font-family: var(--said);
+    font-size: clamp(2.4rem, 7vw, 5rem);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+}
+
+h2 {
+    font-family: var(--said);
+    font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+    font-weight: 500;
+    line-height: 1.15;
+    text-wrap: balance;
+}
+/* ---------- a service's mark, beside its name ---------- */
+
+.mark {
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+}
+
+/* ---------- the foot of every page ---------- */
+
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 2rem;
+    margin-top: clamp(2rem, 6vw, 4rem);
+    padding: 1.5rem var(--edge) 2.5rem;
+    border-top: 1px solid var(--rule);
+}
+.footer a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+}
+.footer a:hover {
+    color: var(--chord);
+}
+
+/* after the foot in the page's order: at its end it stands below the foot and hides nothing */
+.cookies {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    margin-top: auto;
+    padding: 0.6rem var(--edge);
+    border-top: 1px solid var(--rule);
+    background: var(--wash);
+}
+.cookies button {
+    height: 2.25rem;
+    padding: 0 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: light-dark(#1f7a45, #7fd6a0);
+    font: inherit;
+    font-weight: 600;
+    color: var(--page);
+    cursor: pointer;
+}
+.cookies button:hover {
+    background: light-dark(#17623a, #a0e6ba);
+}

@@ -1,0 +1,38 @@
+@using HarmonyDB.Shelf.Model.Admin
+@using OneShelf.Admin.Web.ShelfAdmin
+@model List<AdminTrueSong>
+@{
+    ViewBag.Title = "True: songs";
+    Layout = "_Layout";
+}
+<partial name="_Head" />
+
+<h2>True: songs</h2>
+<p class="shelf-muted">The songs of the showcase, the most opened first. The ticked ones are for the home page: it shows the reader's language first.</p>
+
+<form asp-action="Songs" method="post">
+    <button class="btn btn-sm btn-primary mb-2">Save</button>
+    <table class="shelf-table">
+        <tr class="shelf-muted">
+            <th>Home</th>
+            <th>Song</th>
+            <th>Artists</th>
+            <th>Language</th>
+            <th>Opened</th>
+            <th>Made by</th>
+            <th>Added (UTC)</th>
+        </tr>
+        @foreach (var song in Model)
+        {
+            <tr>
+                <td><input type="checkbox" name="home" value="@song.Id" checked="@song.OnHome" aria-label="@song.Title" /></td>
+                <td>@song.Title</td>
+                <td>@string.Join(", ", song.Artists)</td>
+                <td>@(song.Language ?? "—")</td>
+                <td>@song.Visits</td>
+                <td>@(song.MadeBy ?? "—")</td>
+                <td class="shelf-muted">@ShelfPermissionNames.Time(song.AddedAt)</td>
+            </tr>
+        }
+    </table>
+</form>

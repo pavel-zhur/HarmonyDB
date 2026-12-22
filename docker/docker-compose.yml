@@ -283,6 +283,8 @@ services:
       App__ShowcasePlaylistId: ${SHELF_SHOWCASE_PLAYLIST_ID}
       # the public page's address: the previews of its addresses and its sitemap are written for it
       PublicPage__Origin: ${SHELF_SITE_ORIGIN:?}
+      # the site True (true-web): a person who signs in from a request is sent back to its address
+      True__Origin: ${TRUE_SITE_ORIGIN}
       # the key the media addresses are signed with
       Media__SigningKey: ${SHELF_MEDIA_SIGNING_KEY:?}
       # the web servers in front (the network "shelf-web"): their X-Forwarded-For gives the client's address
@@ -362,6 +364,50 @@ services:
       - shelf-api
     networks:
       - shelf-web
+
+  # True (HarmonyDB.True.Web): its own app and nginx; the guest's reading of the API
+  # goes on to shelf-api, the pages to true-pages.
+  true-web:
+    build:
+      context: ../HarmonyDB.True/HarmonyDB.True.Web
+      dockerfile: docker/Dockerfile
+      target: web
+      # the shelf's web: its chord sheet's drawing, and its web servers' proxies in front
+      additional_contexts:
+        shelf-web: ../HarmonyDB.Shelf/HarmonyDB.Shelf.Web
+    environment:
+      # the proxies in front whose X-Forwarded-For gives the visitor's address (CIDR, separated by spaces; none: visitors
+      # come straight to it)
+      SHELF_EDGE_PROXIES: ${SHELF_EDGE_PROXIES}
+    ports:
+      - "${TRUE_WEB_PORT}:80"
+    depends_on:
+      - shelf-api
+      - true-pages
+    networks:
+      - shelf-web
+
+  # True's pages, made on the server from what shelf-api gives a guest; reached only through true-web. The site's
+  # address is TRUE_SITE_ORIGIN.
+  true-pages:
+    build:
+      context: ../HarmonyDB.True/HarmonyDB.True.Web
+      dockerfile: docker/Dockerfile
+      target: pages
+      additional_contexts:
+        shelf-web: ../HarmonyDB.Shelf/HarmonyDB.Shelf.Web
+    environment:
+      TRUE_SITE_ORIGIN: ${TRUE_SITE_ORIGIN}
+      TRUE_API: http://shelf-api.shelf-web
+      TRUE_GOOGLE_TAG_ID: ${TRUE_GOOGLE_TAG_ID}
+      TRUE_YANDEX_METRIKA_ID: ${TRUE_YANDEX_METRIKA_ID}
+    depends_on:
+      - shelf-api
+    networks:
+      shelf-web:
+        aliases:
+          # the name true-web asks for it by (nginx.conf)
+          - true-pages.shelf-web
 
   # The music service (HarmonyDB.Audio), for the new shelf: internal only, no port published. Its service accounts' files
   # are mounted read-only from a folder outside the repository.

@@ -45,6 +45,10 @@ public class ShelfDbContext(DbContextOptions<ShelfDbContext> options) : DbContex
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
     public DbSet<UnreadLink> UnreadLinks => Set<UnreadLink>();
 
+    public DbSet<TrueRequest> TrueRequests => Set<TrueRequest>();
+    public DbSet<TrueSignIn> TrueSignIns => Set<TrueSignIn>();
+    public DbSet<TrueSong> TrueSongs => Set<TrueSong>();
+
     public DbSet<OAuthClient> OAuthClients => Set<OAuthClient>();
     public DbSet<OAuthGrant> OAuthGrants => Set<OAuthGrant>();
     public DbSet<OAuthAuthorizationCode> OAuthAuthorizationCodes => Set<OAuthAuthorizationCode>();

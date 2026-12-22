@@ -5740,6 +5740,239 @@
           }
         }
       }
+    },
+    "/api/true/songs": {
+      "get": {
+        "tags": [
+          "True"
+        ],
+        "operationId": "ListTrueSongs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrueSongRow"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/true/songs/{id}/visits": {
+      "post": {
+        "tags": [
+          "True"
+        ],
+        "operationId": "CountTrueSongVisit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/true/requests": {
+      "get": {
+        "tags": [
+          "True"
+        ],
+        "operationId": "ListTrueRequests",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrueRequestRow"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "True"
+        ],
+        "operationId": "SendTrueRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendTrueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentTrueRequest"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/true/requests/{id}/notice": {
+      "post": {
+        "tags": [
+          "True"
+        ],
+        "operationId": "SetTrueRequestEmail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrueNoticeByEmail"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/true/requests/{id}/sign-in": {
+      "post": {
+        "tags": [
+          "True"
+        ],
+        "operationId": "StartTrueSignIn",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTrueSignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrueSignInStart"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6333,6 +6566,10 @@
           "timeSignature": {
             "type": "string",
             "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -6441,6 +6678,10 @@
           },
           "marks": {
             "$ref": "#/components/schemas/ChordsMarks"
+          },
+          "madeBy": {
+            "type": "string",
+            "nullable": true
           },
           "isPublic": {
             "type": "boolean"
@@ -6847,6 +7088,14 @@
             "items": {
               "$ref": "#/components/schemas/ChordsKind"
             }
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "madeBy": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -10075,6 +10324,50 @@
         },
         "additionalProperties": false
       },
+      "SendTrueRequest": {
+        "required": [
+          "song"
+        ],
+        "type": "object",
+        "properties": {
+          "song": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SentTrueRequest": {
+        "required": [
+          "id",
+          "key",
+          "signInProviders"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string"
+          },
+          "signInProviders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "SessionItem": {
         "required": [
           "createdAt",
@@ -10784,6 +11077,8 @@
           "artists",
           "chordsCount",
           "chordsIds",
+          "languages",
+          "madeBy",
           "myMarks",
           "otherMarks",
           "otherPeople",
@@ -10843,6 +11138,18 @@
             "format": "int32"
           },
           "chordsIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "madeBy": {
             "type": "array",
             "items": {
               "type": "string"
@@ -11718,6 +12025,26 @@
         },
         "additionalProperties": false
       },
+      "StartTrueSignIn": {
+        "required": [
+          "key",
+          "provider",
+          "returnPath"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "returnPath": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "StemMedia": {
         "required": [
           "stem",
@@ -11839,6 +12166,112 @@
           },
           "kind": {
             "$ref": "#/components/schemas/MediaKind"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TrueNoticeByEmail": {
+        "required": [
+          "email",
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TrueRequestRow": {
+        "required": [
+          "createdAt",
+          "id",
+          "onHome",
+          "song",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "song": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/TrueRequestStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "onHome": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TrueRequestStatus": {
+        "enum": [
+          "queued",
+          "working"
+        ],
+        "type": "string"
+      },
+      "TrueSignInStart": {
+        "required": [
+          "redirectUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "redirectUrl": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TrueSongRow": {
+        "required": [
+          "addedAt",
+          "artists",
+          "id",
+          "onHome",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "onHome": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

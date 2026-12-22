@@ -51,6 +51,12 @@ public record Header
     public Contents.MusicServiceTrack? MadeFrom { get; init; }
 
     /// <summary>
+    /// Who made the item, as an opaque string, when the source names someone: a fact about the item, stated by its
+    /// source.
+    /// </summary>
+    public string? MadeBy { get; init; }
+
+    /// <summary>
     /// Whether the item may be shown on public pages.
     /// </summary>
     public required bool IsPublic { get; init; }

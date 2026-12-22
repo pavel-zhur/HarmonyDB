@@ -2,7 +2,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using HarmonyDB.Shelf.Api.Foundation.SignIn;
-using HarmonyDB.Shelf.Database.Model;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 
@@ -25,20 +24,20 @@ public sealed class YandexSignInProvider(HttpClient http, IOptionsMonitor<SignIn
 
     public bool SendsAway => true;
 
-    public Task<string> GetAuthorizationUrlAsync(SignInFlow flow, CancellationToken cancellationToken)
+    public Task<string> GetAuthorizationUrlAsync(SignInAttempt attempt, CancellationToken cancellationToken)
         => Task.FromResult(QueryHelpers.AddQueryString(AuthorizationEndpoint, new Dictionary<string, string?>
         {
             ["response_type"] = "code",
             ["client_id"] = options.CurrentValue.Yandex.ClientId,
-            ["redirect_uri"] = RedirectUri,
+            ["redirect_uri"] = attempt.RedirectUri,
             ["scope"] = "login:info login:email login:avatar",
-            ["state"] = flow.State,
-            ["code_challenge"] = AuthTokens.PkceChallenge(flow.CodeVerifier!),
+            ["state"] = attempt.State,
+            ["code_challenge"] = AuthTokens.PkceChallenge(attempt.CodeVerifier!),
             ["code_challenge_method"] = "S256",
             ["force_confirm"] = "yes",
         }));
 
-    public async Task<SignInIdentity> CompleteAsync(SignInFlow flow, IReadOnlyDictionary<string, string> answer, CancellationToken cancellationToken)
+    public async Task<SignInIdentity> CompleteAsync(SignInAttempt attempt, IReadOnlyDictionary<string, string> answer, CancellationToken cancellationToken)
     {
         if (answer.TryGetValue("error", out var error))
             throw SignInProviderException.Refused($"Yandex: {error}.");
@@ -53,10 +52,10 @@ public sealed class YandexSignInProvider(HttpClient http, IOptionsMonitor<SignIn
             {
                 ["grant_type"] = "authorization_code",
                 ["code"] = code,
-                ["redirect_uri"] = RedirectUri,
+                ["redirect_uri"] = attempt.RedirectUri,
                 ["client_id"] = settings.ClientId!,
                 ["client_secret"] = settings.ClientSecret!,
-                ["code_verifier"] = flow.CodeVerifier!,
+                ["code_verifier"] = attempt.CodeVerifier!,
             }), cancellationToken);
             if (!tokenResponse.IsSuccessStatusCode)
                 throw SignInProviderException.Invalid($"Yandex's token endpoint answered {(int)tokenResponse.StatusCode}.");
@@ -90,8 +89,6 @@ public sealed class YandexSignInProvider(HttpClient http, IOptionsMonitor<SignIn
             throw SignInProviderException.Unavailable($"Yandex: {SignInProviderException.Causes(exception)}");
         }
     }
-
-    private string RedirectUri => $"{options.CurrentValue.PublicOrigin}/api/auth/callback/{Name}";
 
     private sealed record TokenResponse([property: JsonPropertyName("access_token")] string? AccessToken);
 

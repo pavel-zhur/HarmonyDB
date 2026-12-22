@@ -1,0 +1,342 @@
+/* A song's page and an artist's page. */
+
+.page-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+}
+.page-back {
+    font-size: 0.95rem;
+    color: var(--quiet);
+    text-decoration: none;
+}
+.page-back:hover {
+    color: var(--chord);
+}
+.page-artists {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-size: 1.2rem;
+}
+.page-artists a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--ink);
+    text-decoration: none;
+}
+.page-artists a:hover {
+    color: var(--chord);
+}
+.page-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    color: var(--quiet);
+}
+.page-said {
+    font-family: var(--said);
+    font-size: 1.3rem;
+}
+.page-artist {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+}
+
+/* ---------- the chord sheet, drawn by the shelf's code (src/shelf.ts): its places and wrapping are the shelf's
+   styles; the colours and faces are told here, by the names those styles ask for ---------- */
+
+.page-sheet {
+    margin: 0 calc(-1 * var(--edge));
+    padding: clamp(2rem, 5vw, 3.5rem) var(--edge) clamp(3rem, 8vw, 6rem);
+    background: var(--wash);
+
+    --chords-scale: 1.3;
+    --mono: var(--said);
+    --sans: var(--said);
+    --surface: var(--wash);
+    --chord-bg: transparent;
+    --chord-ink: var(--chord);
+    --here: var(--mark);
+    --accent: var(--chord);
+    --on-accent: var(--page);
+}
+.page-sheet .sheet {
+    max-width: 46rem;
+    user-select: text;
+    -webkit-user-select: text;
+}
+.page-sheet .sheet .chord {
+    font-family: var(--plain);
+    font-weight: 650;
+    cursor: auto;
+}
+
+/* ---------- the list of songs worked out (its own page) ---------- */
+
+.songs {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.songs-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1.5rem;
+}
+.songs-count,
+.songs-failed {
+    color: var(--quiet);
+}
+/* the orders to pick from: the one shown is underlined in the notes' red */
+.songs-orders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.6rem;
+}
+.songs-orders a {
+    padding: 0.35rem 0;
+    border-bottom: 2px solid transparent;
+    font-weight: 600;
+    color: var(--quiet);
+    text-decoration: none;
+}
+.songs-orders a:hover {
+    color: var(--chord);
+}
+.songs-orders a[aria-current] {
+    border-color: var(--mark);
+    color: var(--ink);
+}
+.songs-part h2 {
+    margin: 1rem 0 0.6rem;
+    font-size: 1.5rem;
+}
+.songs-part h2::first-letter {
+    text-transform: uppercase;
+}
+.songs-part h2 i {
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--chord);
+}
+
+/* ---------- the requests: asking for a song, and what was asked ---------- */
+
+.requests {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 2.5rem clamp(2rem, 6vw, 5rem);
+    align-items: start;
+    margin: 0 calc(-1 * var(--edge));
+    padding: clamp(2.5rem, 6vw, 4.5rem) var(--edge);
+    background: var(--wash);
+}
+.requests-ask {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 32rem;
+}
+.requests-text {
+    font-size: 1.1rem;
+    color: var(--quiet);
+}
+.requests form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 0.75rem;
+}
+.requests label {
+    margin-top: 0.6rem;
+    font-size: 0.92rem;
+    color: var(--quiet);
+}
+.requests input,
+.requests textarea {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--rule);
+    border-radius: 0.6rem;
+    background: var(--page);
+    font: inherit;
+    color: var(--ink);
+    resize: vertical;
+}
+.requests input:hover,
+.requests textarea:hover {
+    border-color: var(--quiet);
+}
+.requests-send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-top: 1rem;
+}
+.requests button {
+    height: 2.75rem;
+    padding: 0 1.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    color: var(--page);
+    cursor: pointer;
+}
+.requests button:hover {
+    background: var(--chord);
+}
+.requests-send button {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding-left: 1.1rem;
+}
+.requests-send .hands {
+    width: 1.9rem;
+    height: 1.9rem;
+}
+.requests-taken {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 0.75rem;
+    font-family: var(--said);
+    font-size: 1.9rem;
+}
+.requests-taken svg {
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    fill: color-mix(in srgb, var(--chord) 14%, var(--page));
+    stroke: var(--chord);
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+.requests-taken svg path {
+    fill: none;
+}
+.requests-notify {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+}
+.requests-notify h3 {
+    font-size: 1.1rem;
+    font-weight: 650;
+}
+.requests-notify > p {
+    color: var(--quiet);
+}
+.requests-enter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.4rem;
+}
+.requests-mail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+.requests-mail input {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.requests-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+.requests-list h3 {
+    font-size: 0.95rem;
+    font-weight: 650;
+    color: var(--quiet);
+}
+.requests-list ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.requests-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.15rem 1rem;
+    align-items: baseline;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--rule);
+}
+.requests-song {
+    font-family: var(--said);
+    font-size: 1.3rem;
+    line-height: 1.2;
+}
+.requests-state {
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--quiet);
+}
+.requests-state::before {
+    content: '';
+    display: inline-block;
+    width: 0.55em;
+    height: 0.55em;
+    margin-right: 0.45em;
+    border-radius: 50%;
+    background: currentColor;
+}
+.requests-working {
+    color: var(--mark);
+}
+.requests-who {
+    grid-column: 1 / -1;
+}
+.requests-who {
+    font-size: 0.9rem;
+    color: var(--quiet);
+}
+.requests-list h3 i {
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--chord);
+}
+.requests .requests-more {
+    margin-top: 1.2rem;
+    background: none;
+    border: 1px solid var(--rule);
+    color: var(--ink);
+}
+.requests .requests-more:hover {
+    border-color: var(--quiet);
+    background: none;
+}
+.requests-enter button {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0 1.2rem 0 0.9rem;
+    border: 1px solid var(--rule);
+    background: var(--page);
+    color: var(--ink);
+}
+.requests-enter button:hover {
+    border-color: var(--quiet);
+    background: var(--page);
+}
+.requests-failed {
+    color: var(--mark);
+}
+.requests button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}

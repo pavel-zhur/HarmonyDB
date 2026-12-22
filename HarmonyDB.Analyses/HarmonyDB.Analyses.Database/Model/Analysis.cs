@@ -39,6 +39,16 @@ public class Analysis
     /// </summary>
     public string? MadeFromId { get; set; }
 
+    /// <summary>
+    /// Who made it, as an opaque string, when it was told.
+    /// </summary>
+    public string? MadeBy { get; set; }
+
+    /// <summary>
+    /// The language the song is sung in, a BCP 47 language tag ("en", "ru"), when it was told.
+    /// </summary>
+    public string? Language { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

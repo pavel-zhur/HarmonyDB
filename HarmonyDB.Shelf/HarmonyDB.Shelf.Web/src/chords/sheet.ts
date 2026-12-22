@@ -1,10 +1,12 @@
 // The chord sheet as the API sends it (camel case, enums as words) made into the sheet's classes (lib/representations),
 // which render it exactly as the .NET side does.
 
-import type { Schemas } from '../api/client';
+import type { components } from '../api/schema';
 import { NoteAlteration } from '../lib/common/HarmonyDB.Common/NoteAlteration';
 import { NodeChild, NodeChord, NodeHtml, NodeLine, NodeMark, NodeNote, NodeText, Note, SheetBar, SheetKey, SheetPlace, SheetTempo, SheetTimes, SheetTimeSignature } from '../lib/representations';
 
+// the types alone, not the API's client: this file is also taken by True (HarmonyDB.True.Web), which has its own
+type Schemas = components['schemas'];
 type ApiNodeHtml = Schemas['NodeHtml'];
 type ApiNodeChild = Schemas['NodeChild'];
 

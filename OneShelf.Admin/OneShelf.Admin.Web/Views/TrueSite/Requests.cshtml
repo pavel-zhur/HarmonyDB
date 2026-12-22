@@ -1,0 +1,39 @@
+@using HarmonyDB.Shelf.Model.Admin
+@using OneShelf.Admin.Web.ShelfAdmin
+@model List<AdminTrueRequest>
+@{
+    ViewBag.Title = "True: requests";
+    Layout = "_Layout";
+}
+<partial name="_Head" />
+
+<h2>True: requests</h2>
+<p class="shelf-muted">
+    @Model.Count in all, @Model.Count(x => x.Fields.Shown && x.Fields.State != AdminTrueRequestState.Done) shown on the site.
+    The newest first; on yellow, sent by people and not shown. A request that is done is not shown.
+</p>
+
+<form asp-action="Create" method="post" class="true-request">
+    <partial name="_Fields" model="@(new AdminTrueRequestFields { Song = "", State = AdminTrueRequestState.Queued, Shown = true, OnHome = false })" />
+    <button class="btn btn-sm btn-primary mt-2">Add</button>
+</form>
+
+@foreach (var request in Model)
+{
+    var waiting = request is { IpAddress: not null, Fields: { Shown: false, State: not AdminTrueRequestState.Done } };
+    <div class="true-request @(waiting ? "waiting" : "")">
+        <form asp-action="Save" asp-route-id="@request.Id" method="post">
+            <partial name="_Fields" model="request.Fields" />
+            <button class="btn btn-sm btn-primary mt-2">Save</button>
+            <button class="btn btn-sm btn-outline-danger mt-2" asp-action="Remove" asp-route-id="@request.Id" formnovalidate
+                    onclick="return confirm('Remove this request?')">Remove</button>
+        </form>
+        <div class="shelf-muted">
+            @ShelfPermissionNames.Time(request.CreatedAt) UTC, @(request.IpAddress ?? "added here")
+            @if (request.Notice is { } notice)
+            {
+                <text>· tell by <b>@notice.Provider</b>: @string.Join(", ", new[] { notice.DisplayName, notice.Username == null ? null : "@" + notice.Username, notice.Email, notice.Subject == null ? null : "id " + notice.Subject }.Where(x => x != null))</text>
+            }
+        </div>
+    </div>
+}

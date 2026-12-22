@@ -27,6 +27,9 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
     [GeneratedRegex("^[a-z0-9][a-z0-9._-]{0,99}$")]
     private static partial Regex FileName();
 
+    [GeneratedRegex("^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$")]
+    private static partial Regex LanguageTag();
+
     /// <summary>
     /// The id of a client's analysis: made of the client's name and its key, so the same analysis put again is found.
     /// </summary>
@@ -43,6 +46,8 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
         if (string.IsNullOrWhiteSpace(request.Key) || request.Key.Length > 200 || string.IsNullOrWhiteSpace(request.Title)
             || request.Artists == null || request.Artists.Any(string.IsNullOrWhiteSpace) || request.Content == null
             || request.OrderedBy is { Length: 0 or > 200 }
+            || request.MadeBy is { Length: 0 or > 200 }
+            || request.Language is { } language && (language.Length > 35 || !LanguageTag().IsMatch(language))
             || request.MadeFrom is { } madeFrom && (string.IsNullOrWhiteSpace(madeFrom.Service) || madeFrom.Service != madeFrom.Service.ToLowerInvariant() || string.IsNullOrWhiteSpace(madeFrom.Id)))
             throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.BadRequest);
 
@@ -116,6 +121,8 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
             analysis.OrderedBy = request.OrderedBy;
             analysis.MadeFromService = request.MadeFrom?.Service;
             analysis.MadeFromId = request.MadeFrom?.Id;
+            analysis.MadeBy = request.MadeBy;
+            analysis.Language = request.Language;
             analysis.UpdatedAt = now;
 
             var kinds = new Dictionary<ContentKind, object?>
