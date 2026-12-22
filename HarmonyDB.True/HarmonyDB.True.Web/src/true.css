@@ -36,6 +36,13 @@ body {
     line-height: 1.5;
 }
 
+/* at least the window's height: the strip about cookies stands at its bottom on a short page too */
+#root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+}
+
 h1, h2, h3, p, ol, figure {
     margin: 0;
 }
@@ -163,4 +170,37 @@ h2 {
 }
 .footer a:hover {
     color: var(--chord);
+}
+
+/* after the foot in the page's order: at its end it stands below the foot and hides nothing */
+.cookies {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    margin-top: auto;
+    padding: 0.6rem var(--edge);
+    border-top: 1px solid var(--rule);
+    background: var(--wash);
+}
+.cookies div {
+    display: flex;
+    gap: 0.75rem;
+}
+.cookies button {
+    height: 2.25rem;
+    padding: 0 1.1rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--page);
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+}
+.cookies button:hover {
+    border-color: var(--quiet);
 }

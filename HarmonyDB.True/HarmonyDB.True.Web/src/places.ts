@@ -9,6 +9,8 @@ export const songsAddress = `/${language}/songs`;
 
 export const requestsAddress = `/${language}/requests`;
 
+export const privacyAddress = `/${language}/privacy`;
+
 /** A song's page stands under its first artist's. */
 export function songAddress(song: { artists: string[]; slug: string }): string {
     return `${artistAddress(song.artists[0] ?? '')}/${encodeURIComponent(song.slug)}`;

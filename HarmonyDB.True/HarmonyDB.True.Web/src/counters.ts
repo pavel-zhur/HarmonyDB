@@ -1,6 +1,9 @@
 // The visit counters: Google Analytics and Yandex Metrika, each on when the server names its number in the page's head
 // (TRUE_GOOGLE_TAG_ID, TRUE_YANDEX_METRIKA_ID: server/server.ts). Both are told of every page opened, also of those the
-// app opens itself; neither records what a visitor does or types on a page.
+// app opens itself; neither records what a visitor does or types on a page. They start only when the visitor has agreed
+// (CookieStrip.tsx); the answer is kept in this browser.
+
+import { useSyncExternalStore } from 'react';
 
 type Told = { (...told: unknown[]): void; a?: unknown[]; l?: number };
 
@@ -48,11 +51,19 @@ function yandex(id: string): () => void {
     return () => window.ym!(Number(id), 'hit', window.location.href, { title: document.title });
 }
 
+type Answer = 'yes' | 'no';
+
+const changed = new Set<() => void>();
 let tell: (() => void)[] = [];
 let last: string | undefined;
 
-/** Starts the counters the page's head names. */
+function answered(): Answer | null {
+    return localStorage.getItem('cookies') as Answer | null;
+}
+
+/** Starts the counters the page's head names, if the visitor has agreed. */
 export function startCounters(): void {
+    if (answered() !== 'yes') return;
     const googleId = numberOf('google-tag');
     const yandexId = numberOf('yandex-metrika');
     tell = [...(googleId ? [google(googleId)] : []), ...(yandexId ? [yandex(yandexId)] : [])];
@@ -64,4 +75,22 @@ export function countPage(): void {
     if (pathname === last) return;
     last = pathname;
     for (const one of tell) one();
+}
+
+function follow(change: () => void): () => void {
+    changed.add(change);
+    return () => { changed.delete(change); };
+}
+
+function give(answer: Answer): void {
+    localStorage.setItem('cookies', answer);
+    startCounters();
+    // the page the answer was given on
+    for (const one of tell) one();
+    for (const change of changed) change();
+}
+
+/** The visitor's answer about cookies, null until there is one, and the way to give it. The server does not know it. */
+export function useAnswer(): [Answer | null | undefined, (answer: Answer) => void] {
+    return [useSyncExternalStore<Answer | null | undefined>(follow, answered, () => undefined), give];
 }

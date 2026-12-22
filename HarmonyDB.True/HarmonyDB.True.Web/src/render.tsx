@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { StaticRouterProvider, createStaticHandler, createStaticRouter } from 'react-router';
 import { Answers, drawFrom } from './answers.ts';
 import { drawn, type Head } from './head.ts';
-import { artistAddress, home, requestsAddress, songAddress, songsAddress } from './places.ts';
+import { artistAddress, home, privacyAddress, requestsAddress, songAddress, songsAddress } from './places.ts';
 import { routes } from './routes.tsx';
 import { allSongs } from './songs.ts';
 import { loadWords } from './words.ts';
@@ -52,7 +52,7 @@ export async function pages(): Promise<{ address: string; since?: string }[]> {
     const songs = await allSongs();
     const artists = new Set(songs.flatMap(song => song.artists).map(artistAddress));
     return [
-        ...[home, songsAddress, requestsAddress, ...artists].map(address => ({ address })),
+        ...[home, songsAddress, requestsAddress, privacyAddress, ...artists].map(address => ({ address })),
         ...songs.map(song => ({ address: songAddress(song), since: song.added })),
     ];
 }

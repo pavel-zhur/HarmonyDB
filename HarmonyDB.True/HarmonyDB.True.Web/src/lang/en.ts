@@ -19,6 +19,11 @@ const en = {
     menuAskHow: 'free, no catch',
     telegramChannel: 'Telegram channel',
     telegramChat: 'Telegram chat',
+    privacy: 'Privacy',
+    privacyText: 'We take care of your privacy. If you have questions, write to us: completely.real@gmail.com.',
+    cookies: 'The site needs cookies to work.',
+    cookiesNo: 'No',
+    cookiesYes: 'OK',
     more: 'See more',
 
     // the songs

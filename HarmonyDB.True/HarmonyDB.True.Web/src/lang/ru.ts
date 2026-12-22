@@ -17,6 +17,11 @@ const ru: Words = {
     menuAskHow: 'бесплатно, без подвоха',
     telegramChannel: 'Канал в Telegram',
     telegramChat: 'Чат в Telegram',
+    privacy: 'Приватность',
+    privacyText: 'Мы бережно относимся к вашей приватности. Если есть вопросы, напишите нам: completely.real@gmail.com.',
+    cookies: 'Чтобы сайт работал, нужны куки.',
+    cookiesNo: 'Нет',
+    cookiesYes: 'Хорошо',
     more: 'Смотреть ещё',
 
     songs: 'Разобранные песни',
