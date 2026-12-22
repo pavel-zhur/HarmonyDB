@@ -69,7 +69,7 @@ function Notify({ sent, outcome }: { sent: Sent; outcome: string | null }) {
 function Ask() {
     const { t } = useTranslation();
     // back from a sign-in at a provider: its outcome is in the address, the request it was for is kept in the tab
-    const [parameters] = useSearchParams();
+    const [parameters, setParameters] = useSearchParams();
     const outcome = parameters.get('notice');
     const [sent, setSent] = useState<Sent | null>(null);
     const [state, setState] = useState<'asking' | 'busy' | 'tooMany' | 'failed'>('asking');
@@ -88,6 +88,13 @@ function Ask() {
         });
     }
 
+    function again() {
+        setSent(null);
+        setState('asking');
+        // the outcome was the request's before
+        setParameters({}, { replace: true, preventScrollReset: true });
+    }
+
     if (sent) {
         return (
             <>
@@ -100,6 +107,7 @@ function Ask() {
                 </p>
                 <p className="requests-text">{t('askSentHow')}</p>
                 <Notify sent={sent} outcome={outcome} />
+                <button type="button" className="requests-more" onClick={again}>{t('askAgain')}</button>
             </>
         );
     }

@@ -311,6 +311,7 @@
     color: var(--chord);
 }
 .requests .requests-more {
+    align-self: flex-start;
     margin-top: 1.2rem;
     background: none;
     border: 1px solid var(--rule);

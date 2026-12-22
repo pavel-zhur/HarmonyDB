@@ -59,6 +59,7 @@ const en = {
     askSend: 'Send the request',
     askSent: 'Your request is taken.',
     askSentHow: 'It will appear in the list once it has been looked at.',
+    askAgain: 'Send another',
     askTooMany: 'There are too many requests right now. Try again in an hour.',
     askFailed: 'It could not be sent. Try again.',
     notify: 'Learn when the analysis is ready',
