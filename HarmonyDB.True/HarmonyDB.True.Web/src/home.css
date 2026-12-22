@@ -57,13 +57,16 @@ main.map h1 {
 .now li b a, .now h2 a { color: inherit; font: inherit; }
 .now li b a:hover, .now h2 a:hover { color: var(--chord); text-decoration: none; }
 .now .ask {
-    display: grid;
-    gap: 0.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
     padding: 0.6rem 1.1rem;
     border-radius: 0.8rem;
     background: var(--ink);
     color: var(--page);
 }
+.now .ask .hands { flex: none; width: 2.3rem; height: 2.3rem; }
+.now .ask span { display: grid; gap: 0.1rem; }
 .now .ask small { font-size: 0.8rem; font-weight: 400; color: color-mix(in srgb, var(--page) 72%, var(--ink)); }
 .now .ask:hover { background: var(--chord); text-decoration: none; }
 

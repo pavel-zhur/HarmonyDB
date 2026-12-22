@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { requestsAddress, songAddress, songsAddress } from './places.ts';
 import { useRequests } from './requests.ts';
+import { AskingHands } from './Marks.tsx';
 import { mineFirst, useSongs } from './songs.ts';
 import { language } from './words.ts';
 import './home.css';
@@ -44,8 +45,11 @@ function Now() {
                     ))}
                 </ul>
                 <Link className="ask" to={requestsAddress}>
-                    {t('menuAsk')}
-                    <small>{t('menuAskHow')}</small>
+                    <AskingHands />
+                    <span>
+                        {t('menuAsk')}
+                        <small>{t('menuAskHow')}</small>
+                    </span>
                 </Link>
             </section>
         </div>
