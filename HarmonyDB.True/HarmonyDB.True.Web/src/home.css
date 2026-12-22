@@ -54,8 +54,8 @@ main.map h1 {
 .now a { align-self: flex-start; font-weight: 600; color: var(--chord); text-decoration: none; }
 .now a:hover { text-decoration: underline; }
 /* a heading and a song's name are links, drawn as what they are */
-.now li b a, .now h2 a { color: inherit; font: inherit; }
-.now li b a:hover, .now h2 a:hover { color: var(--chord); text-decoration: none; }
+.now li a, .now h2 a { color: inherit; font: inherit; }
+.now li a:hover, .now h2 a:hover { color: var(--chord); text-decoration: none; }
 .now .ask {
     display: flex;
     align-items: center;

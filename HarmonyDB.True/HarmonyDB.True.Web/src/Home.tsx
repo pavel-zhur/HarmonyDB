@@ -8,6 +8,7 @@ import { useHead } from './head.ts';
 import { requestsAddress, songAddress, songsAddress } from './places.ts';
 import { useRequests } from './requests.ts';
 import { AskingHands } from './Marks.tsx';
+import { ArtistNames } from './SongList.tsx';
 import { mineFirst, useSongs } from './songs.ts';
 import { language } from './words.ts';
 import './home.css';
@@ -29,9 +30,9 @@ function Now() {
                 <p className="when">{t('menuDoneSince')}</p>
                 <ul>
                     {chosen.map(song => (
-                        <li key={song.id}>
-                            <b><Link to={songAddress(song)}>{song.title}</Link></b>
-                            <span>{song.artists.join(', ')}</span>
+                        <li key={song.id} className="row">
+                            <b><Link className="row-link" to={songAddress(song)}>{song.title}</Link></b>
+                            <span><ArtistNames artists={song.artists} /></span>
                         </li>
                     ))}
                 </ul>
@@ -42,7 +43,9 @@ function Now() {
                 <p className="when">{t('menuDoingHow')}</p>
                 <ul>
                     {asked.map(request => (
-                        <li key={request.id}><b>{request.song}</b></li>
+                        <li key={request.id} className="row">
+                            <b><Link className="row-link" to={requestsAddress}>{request.song}</Link></b>
+                        </li>
                     ))}
                 </ul>
                 <Link className="ask" to={requestsAddress}>
