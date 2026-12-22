@@ -29,7 +29,7 @@ function Now() {
                 <ul>
                     {chosen.map(song => (
                         <li key={song.id}>
-                            <b><Link to={songAddress(song.id)}>{song.title}</Link></b>
+                            <b><Link to={songAddress(song)}>{song.title}</Link></b>
                             <span>{song.artists.join(', ')}</span>
                         </li>
                     ))}

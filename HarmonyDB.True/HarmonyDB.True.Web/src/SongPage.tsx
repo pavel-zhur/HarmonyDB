@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { Portrait } from './Portrait.tsx';
 import { artistAddress, songsAddress } from './places.ts';
 import { RepresentationSettings, sheetFromApi } from './shelf.ts';
-import { countVisit, day, useChords, useSongs } from './songs.ts';
+import { slug } from './slugs.ts';
+import { countVisit, day, useChords, useSongs, type Song } from './songs.ts';
 import { language } from './words.ts';
 import './pages.css';
 
@@ -15,25 +16,12 @@ const settings = new RepresentationSettings({ isVariableWidth: true }, { showDeg
 
 export function SongPage() {
     const { t } = useTranslation();
-    const { songId = '' } = useParams();
+    const { artist, song: name } = useParams();
     const songs = useSongs();
-    const chords = useChords(songId);
-    const song = Array.isArray(songs) ? songs.find(one => one.id === songId) : undefined;
-    const html = useMemo(
-        () => (chords && chords !== 'failed' && chords.sheet ? sheetFromApi(chords.sheet).asHtml(settings) : null),
-        [chords],
-    );
 
-    useEffect(() => {
-        if (song) document.title = `${song.title}, ${song.artists.join(', ')} | ${t('title')}`;
-    }, [song, t]);
-
-    useEffect(() => {
-        if (song) countVisit(song.id);
-    }, [song]);
-
-    if (songs === 'failed' || chords === 'failed') return <main><p className="page-said">{t('songsFailed')}</p></main>;
-    if (!songs || chords === undefined) return <main />;
+    if (songs === 'failed') return <main><p className="page-said">{t('songsFailed')}</p></main>;
+    if (!songs) return <main />;
+    const song = songs.find(one => one.slug === name && slug(one.artists[0] ?? '') === artist);
     if (!song) {
         return (
             <main>
@@ -42,6 +30,27 @@ export function SongPage() {
             </main>
         );
     }
+    return <Found song={song} />;
+}
+
+function Found({ song }: { song: Song }) {
+    const { t } = useTranslation();
+    const chords = useChords(song.id);
+    const html = useMemo(
+        () => (chords && chords !== 'failed' && chords.sheet ? sheetFromApi(chords.sheet).asHtml(settings) : null),
+        [chords],
+    );
+
+    useEffect(() => {
+        document.title = `${song.title}, ${song.artists.join(', ')} | ${t('title')}`;
+    }, [song, t]);
+
+    useEffect(() => {
+        countVisit(song.id);
+    }, [song]);
+
+    if (chords === 'failed') return <main><p className="page-said">{t('songsFailed')}</p></main>;
+    if (chords === undefined) return <main />;
 
     const facts = chords && [
         chords.key && t('factKey', { key: chords.key }),

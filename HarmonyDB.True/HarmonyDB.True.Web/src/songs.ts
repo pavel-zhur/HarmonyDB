@@ -2,11 +2,14 @@
 
 import { read, send, useRead } from './api.ts';
 import type { Got, Schemas } from './shelf.ts';
+import { slug } from './slugs.ts';
 
 export interface Song {
     id: string;
     title: string;
     artists: string[];
+    /** Its name in its address, one among its first artist's songs. */
+    slug: string;
     /** The language it is sung in ("en"); null when it is not known. */
     language: string | null;
     /** When it came to the list. */
@@ -30,12 +33,29 @@ function showcaseId(): Promise<string | null> {
     return showcase;
 }
 
+/** Each song's name in its address, by its id; of an artist's songs named alike the later ones get a number. */
+function slugsOf(songs: Got<'/api/true/songs'>): Map<string, string> {
+    const taken = new Set<string>();
+    const slugs = new Map<string, string>();
+    for (const song of [...songs].sort((one, other) => Date.parse(one.addedAt) - Date.parse(other.addedAt))) {
+        const artist = slug(song.artists[0] ?? '');
+        const name = slug(song.title);
+        let free = name;
+        for (let number = 2; taken.has(`${artist}/${free}`); number++) free = `${name}-${number}`;
+        taken.add(`${artist}/${free}`);
+        slugs.set(song.id, free);
+    }
+    return slugs;
+}
+
 async function all(): Promise<Song[]> {
     const songs = await read<Got<'/api/true/songs'>>('/api/true/songs');
+    const slugs = slugsOf(songs);
     return songs.map(song => ({
         id: song.id,
         title: song.title,
         artists: song.artists,
+        slug: slugs.get(song.id)!,
         // the language alone, without its country or script: songs are put together by it
         language: song.language?.split('-')[0] ?? null,
         added: new Date(song.addedAt),

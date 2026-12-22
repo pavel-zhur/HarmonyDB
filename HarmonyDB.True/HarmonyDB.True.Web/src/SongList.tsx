@@ -12,7 +12,7 @@ export function SongList({ songs }: { songs: Song[] }) {
             {songs.map(song => (
                 <li key={song.id}>
                     <Portrait name={song.artists[0] ?? song.title} />
-                    <Link className="song-list-title" to={songAddress(song.id)}>{song.title}</Link>
+                    <Link className="song-list-title" to={songAddress(song)}>{song.title}</Link>
                     <span className="song-list-artist">
                         {song.artists.map((artist, index) => (
                             <span key={artist}>
