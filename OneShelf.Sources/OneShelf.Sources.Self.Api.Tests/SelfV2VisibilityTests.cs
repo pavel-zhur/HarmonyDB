@@ -28,8 +28,8 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
     private static readonly Guid Club = Guid.Parse("10000000-0000-0000-0000-000000000002");
     private static readonly Guid Private = Guid.Parse("10000000-0000-0000-0000-000000000003");
 
-    /// <summary>Private, authored by a name of the author (the others, in the old shelf by the author's Telegram user).</summary>
-    private static readonly Guid AuthoredPrivate = Guid.Parse("10000000-0000-0000-0000-000000000004");
+    /// <summary>Private, authored by another name of the author (of an account merged into theirs).</summary>
+    private static readonly Guid MergedPrivate = Guid.Parse("10000000-0000-0000-0000-000000000004");
     private static readonly Guid Missing = Guid.Parse("10000000-0000-0000-0000-000000000009");
 
     private static readonly Caller Guest = new() { Subjects = [], Keys = [] };
@@ -49,7 +49,6 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["SourcesSelf:SelfApiOptions:SourceName"] = "Own",
-            ["SourcesSelf:SelfApiOptions:ShortSourceName"] = "O",
             ["SourcesSelf:SelfApiOptions:Hosts:0"] = Host,
             ["SourcesSelf:CollectivesApiClientOptions:Endpoint"] = $"{fakes}/api/",
             ["SourcesSelf:CollectivesApiClientOptions:MasterCode"] = "code",
@@ -80,7 +79,7 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
 
     public static TheoryData<string, bool, bool, bool> Callers => new()
     {
-        // caller, opens public, club, private (either written in the old shelf or authored by a name)
+        // caller, opens public, club, private (authored by either of the author's names)
         { "guest", true, true, false },
         { "author", true, true, true },
         { "other", true, true, false },
@@ -93,10 +92,10 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
         var caller = CallerOf(who);
         var expected = new[] { opensPublic, opensClub, opensPrivate, opensPrivate }.Select(x => x ? ItemState.Open : ItemState.NotOpen).ToList();
 
-        var headers = await _source.GetHeaders(caller, [Id(Public), Id(Club), Id(Private), Id(AuthoredPrivate)]);
+        var headers = await _source.GetHeaders(caller, [Id(Public), Id(Club), Id(Private), Id(MergedPrivate)]);
         Assert.Equal(expected, headers.Headers.Select(x => x.State));
 
-        foreach (var (collective, state) in new[] { Public, Club, Private, AuthoredPrivate }.Zip(expected))
+        foreach (var (collective, state) in new[] { Public, Club, Private, MergedPrivate }.Zip(expected))
         {
             var content = await _source.GetContent(caller, Id(collective), [ContentKind.Sheet], null);
             Assert.Equal(state, content.State);
@@ -104,8 +103,8 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
         }
 
         // many at once: the same answers, in the order asked; one that does not exist is not open
-        var contents = await _source.GetContents(caller, [Id(Public), Id(Club), Id(Private), Id(AuthoredPrivate), Id(Missing), "mj-not-an-id"], [ContentKind.Sheet], CancellationToken.None);
-        Assert.Equal([Id(Public), Id(Club), Id(Private), Id(AuthoredPrivate), Id(Missing), "mj-not-an-id"], contents.Items.Select(x => x.Id));
+        var contents = await _source.GetContents(caller, [Id(Public), Id(Club), Id(Private), Id(MergedPrivate), Id(Missing), "mj-not-an-id"], [ContentKind.Sheet], CancellationToken.None);
+        Assert.Equal([Id(Public), Id(Club), Id(Private), Id(MergedPrivate), Id(Missing), "mj-not-an-id"], contents.Items.Select(x => x.Id));
         Assert.Equal([.. expected, ItemState.NotOpen, ItemState.NotOpen], contents.Items.Select(x => x.State));
         Assert.All(contents.Items, x => Assert.Equal(x.State == ItemState.Open, x.Content?.Sheet != null));
     }
@@ -113,9 +112,9 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
     [Fact]
     public async Task APrivateItemOpensToWhoeverHoldsItsCurrentLink()
     {
-        foreach (var address in new[] { StoreAddress(Private, 2), OwnAddress(Private, 2), OwnAddress(AuthoredPrivate, 2) })
+        foreach (var address in new[] { StoreAddress(Private, 2), OwnAddress(Private, 2), OwnAddress(MergedPrivate, 2) })
         {
-            var id = address.ToString().Contains(Private.ToString()) ? Id(Private) : Id(AuthoredPrivate);
+            var id = address.ToString().Contains(Private.ToString()) ? Id(Private) : Id(MergedPrivate);
             Assert.Equal(ItemState.Open, (await _source.GetContent(Guest, id, [ContentKind.Sheet], address)).State);
             Assert.Equal(id, (await _source.Resolve(Guest, [address])).Items.Single().Id);
         }
@@ -123,7 +122,7 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
         // an older version's link, a wrong code, the link of another item: nothing more than the id opens
         var older = OwnAddress(Private, 1);
         var wrongCode = new Uri(OwnAddress(Private, 2).ToString().Replace("123456", "654321"));
-        foreach (var address in new[] { older, wrongCode, OwnAddress(AuthoredPrivate, 2) })
+        foreach (var address in new[] { older, wrongCode, OwnAddress(MergedPrivate, 2) })
             Assert.Equal(ItemState.NotOpen, (await _source.GetContent(CallerOf("other"), Id(Private), [ContentKind.Sheet], address)).State);
 
         // an older link resolves for the author only; an older link of a club item for everyone
@@ -182,8 +181,8 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
     private static Caller CallerOf(string who) => who switch
     {
         "guest" => Guest,
-        "author" => new() { Subjects = ["account:a", "telegram:111"], Keys = [] },
-        "other" => new() { Subjects = ["account:b", "telegram:222"], Keys = [] },
+        "author" => new() { Subjects = ["account:a", "account:a-merged"], Keys = [] },
+        "other" => new() { Subjects = ["account:b"], Keys = [] },
         _ => throw new ArgumentOutOfRangeException(nameof(who)),
     };
     private static string Id(Guid collective) => $"mj-{collective:D}";
@@ -192,7 +191,7 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
 
     private static Uri OwnAddress(Guid collective, int version) => new($"https://site.example/chords/mj-{collective:D}?code=123456&version={version}");
 
-    private static OwnCollective Version(Guid id, string title, CollectiveVisibility visibility, string author = "telegram:111") => new()
+    private static OwnCollective Version(Guid id, string title, CollectiveVisibility visibility, string author = "account:a") => new()
     {
         CollectiveId = id,
         Collective = new()
@@ -207,7 +206,6 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
         UpdatedOn = DateTime.UnixEpoch,
         SearchTag = 123456,
         Author = author,
-        Editable = !author.StartsWith("telegram:", StringComparison.Ordinal),
         Uri = StoreAddress(id, 2),
     };
 
@@ -221,7 +219,7 @@ public sealed class SelfV2VisibilityTests : IAsyncLifetime
             Version(Public, "Alpha public", CollectiveVisibility.Public),
             Version(Club, "Alpha club", CollectiveVisibility.Club),
             Version(Private, "Alpha private", CollectiveVisibility.Private),
-            Version(AuthoredPrivate, "Alpha private by name", CollectiveVisibility.Private, "account:a"),
+            Version(MergedPrivate, "Alpha private by name", CollectiveVisibility.Private, "account:a-merged"),
         };
         var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 

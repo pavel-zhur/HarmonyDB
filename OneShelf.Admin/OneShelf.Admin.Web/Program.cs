@@ -1,7 +1,6 @@
 using System.Globalization;
-using OneShelf.Admin.Web.Models;
+using HarmonyDB.Source.Api.Client.V2;
 using OneShelf.Billing.Api.Client;
-using OneShelf.Common.Database.Songs;
 using OneShelf.Illustrations.Api.Client;
 using OneShelf.Admin.Web.ShelfAdmin;
 
@@ -16,11 +15,11 @@ builder.Configuration.AddJsonFile("appsettings.Secrets.json", true);
 builder.Services.AddControllersWithViews().AddRazorRuntimeCompilation();
 
 builder.Services
-    .AddSongsDatabase()
     .AddIllustrationsApiClient(builder.Configuration)
     .AddBillingApiClient(builder.Configuration)
     .AddShelfAdminClient(builder.Configuration)
-    .Configure<AdminOptions>(o => builder.Configuration.GetSection(nameof(AdminOptions)).Bind(o))
+    // the index, as an internal client: the headers of the illustrated chords
+    .AddSourceV2Client(builder.Configuration.GetSection("Index"))
     .AddHttpClient();
 
 var app = builder.Build();

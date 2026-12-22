@@ -20,9 +20,6 @@ public class SourceApiClient : ApiClientBase<SourceApiClient>
     {
     }
 
-    public async Task<string> V1GetSongsDirect(string request)
-        => await PostDirect(SourceApiUrls.V1GetSongs, request);
-
     public async Task<GetSongResponse> V1GetSong(Identity identity, string externalId, ApiTraceBag? apiTraceBag = null)
         => await Post<GetSongRequest, GetSongResponse>(SourceApiUrls.V1GetSong, new()
         {
@@ -45,21 +42,4 @@ public class SourceApiClient : ApiClientBase<SourceApiClient>
 
     public async Task V1Ping()
         => await Ping(SourceApiUrls.V1Ping);
-
-    public async Task<SearchResponse> V1Search(SearchRequest request)
-        => await Post<SearchRequest, SearchResponse>(SourceApiUrls.V1Search, request);
-
-    public async Task<SearchHeader> V1GetSearchHeader(Identity identity, string externalId)
-        => (await Post<GetSearchHeaderRequest, GetSearchHeaderResponse>(SourceApiUrls.V1GetSearchHeader, new()
-        {
-            Identity = identity,
-            ExternalId = externalId,
-        })).SearchHeader;
-
-    public async Task<Dictionary<string, UriAttributes>> V1GetSourcesAndExternalIds(Identity identity, IEnumerable<Uri> uris)
-        => (await Post<GetSourcesAndExternalIdsRequest, GetSourcesAndExternalIdsResponse>(SourceApiUrls.V1GetSourcesAndExternalIds, new()
-        {
-            Identity = identity,
-            Uris = uris.ToList(),
-        })).Attributes;
 }

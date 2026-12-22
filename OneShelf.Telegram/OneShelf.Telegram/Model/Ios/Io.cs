@@ -57,8 +57,6 @@ public abstract class Io
     public virtual void AdditionalOutput(Markdown markdown) => throw new InvalidOperationException("Not supported.");
 
 
-    public int FreeChoiceInt(string request) => StrictChoice(request, int.Parse, error: $"Пожалуйста, просто число. {request}");
-
     public void WriteLine(string? line = null) => Write($"{line}{Environment.NewLine}");
 
     public void WriteLine(Markdown markdown)
@@ -85,14 +83,6 @@ public abstract class Io
             map.Select(x => x.caption).ToList(),
             error: error ?? "Выберите один из предложенных вариантов, пожалуйста.");
     }
-
-    public T? StrictChoiceNullable<T>(string request, string? error = null)
-        where T : struct, Enum 
-        => StrictChoice(request, x => x == "<null>" ? (T?)null : Enum.Parse<T>(x), Enum.GetNames<T>().Append("<null>").ToList(), error ?? "Выберите один из предложенных вариантов, пожалуйста.");
-
-    public (string? strict, string? free) SemiStrictChoice(string request, IReadOnlyCollection<string> buttons)
-        => FreeChoice(request, buttons)
-            .SelectSingle(x => buttons.Contains(x) ? ((string?)x, (string?)null) : (null, x));
 
     public T StrictChoice<T>(string request, Func<string, T> selector, IReadOnlyCollection<string>? buttons = null, string? error = null)
     {

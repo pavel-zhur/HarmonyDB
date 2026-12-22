@@ -1,6 +1,6 @@
-// The circle of fifths: the old frontend's (shared/CircleOfFifths.tsx) — the song's chords lit on it (a chord's root
-// as major or minor; a bass alone, paler), a tap plays the chord and offers it as the tonic, against which the sheet
-// can be shown in degrees ("T = Am") — drawn as the mock-up draws it.
+// The circle of fifths: the song's chords lit on it (a chord's root as major or minor; a bass alone, paler), a tap plays
+// the chord and offers it as the tonic, against which the sheet can be shown in degrees ("T = Am") — drawn as the
+// mock-up draws it.
 
 import { useMemo } from 'react';
 import { ChordType } from '../lib/analysis/Models/ChordType';

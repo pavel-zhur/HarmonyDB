@@ -166,7 +166,7 @@ public sealed class OwnChordsService(
     }
 
     /// <summary>
-    /// A new version, of own chords written here (<see cref="OwnChordsItem.Editable"/>).
+    /// A new version.
     /// </summary>
     public async Task<OwnChordsDetails> UpdateAsync(ClaimsPrincipal user, Guid id, UpdateOwnChordsRequest request, CancellationToken cancellationToken)
     {
@@ -180,15 +180,12 @@ public sealed class OwnChordsService(
     }
 
     /// <summary>
-    /// Deletes own chords written here; they leave the person's playlist of own chords. Elsewhere they stay as chords no
-    /// longer open.
+    /// Deletes own chords; they leave the person's playlist of own chords. Elsewhere they stay as chords no longer open.
     /// </summary>
     public async Task DeleteAsync(ClaimsPrincipal user, Guid id, CancellationToken cancellationToken)
     {
         var author = await AuthorAsync(user, cancellationToken);
         var stored = await store.GetAsync(author, id, cancellationToken) ?? throw ShelfException.NotFound(OwnChordsErrorCodes.NoSuchOwnChords);
-        if (!stored.Editable)
-            throw ShelfException.Conflict(OwnChordsErrorCodes.NotEditable);
         var chordsId = (await ChordsIdsAsync(callers.For(user), [stored.Uri], cancellationToken)).Single()
                        ?? throw new ShelfException(StatusCodes.Status503ServiceUnavailable, ErrorCodes.Unavailable);
         if (!await store.DeleteAsync(author, id, cancellationToken))
@@ -291,8 +288,6 @@ public sealed class OwnChordsService(
         Version = stored.VersionNumber,
         CreatedAt = stored.CreatedOn,
         UpdatedAt = stored.UpdatedOn,
-
-        Editable = stored.Editable,
     };
 
     private static PlaylistModels.AddSongRequest NewSong(string chordsId, OwnChordsText text) => new()

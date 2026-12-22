@@ -1,7 +1,6 @@
 ﻿using HarmonyDB.Index.Api.Model;
 using HarmonyDB.Index.Api.Model.VExternal1.Main;
 using HarmonyDB.Index.Api.Model.VExternal1.Tonalities;
-using HarmonyDB.Index.Api.Model.VInternal;
 using HarmonyDB.Source.Api.Model;
 using Microsoft.Extensions.Options;
 using OneShelf.Common.Api.Client;
@@ -14,18 +13,6 @@ public class IndexApiClient : ApiClientBase<IndexApiClient>
         : base(options, httpClientFactory)
     {
     }
-
-    public async Task<string?> GetLyrics(string url)
-        => (await PostWithCode<GetLyricsRequest, GetLyricsResponse>(IndexApiUrls.VInternalGetLyrics, new()
-        {
-            Url = url,
-        })).Lyrics;
-
-    public async Task<TryImportResponse> TryImport(string url)
-        => await PostWithCode<TryImportRequest, TryImportResponse>(IndexApiUrls.VInternalTryImport, new()
-        {
-            Url = url,
-        });
 
     public async Task PingAll()
     {

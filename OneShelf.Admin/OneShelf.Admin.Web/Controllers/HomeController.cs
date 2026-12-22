@@ -1,11 +1,10 @@
 ﻿using System.Diagnostics;
+using HarmonyDB.Source.Api.Client.V2;
+using HarmonyDB.Source.Api.Model.V2;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using OneShelf.Admin.Web.Models;
 using OneShelf.Billing.Api.Client;
 using OneShelf.Common;
-using OneShelf.Common.Database.Songs;
 using OneShelf.Illustrations.Api.Client;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Png;
@@ -18,16 +17,14 @@ namespace OneShelf.Admin.Web.Controllers
         private readonly ILogger<HomeController> _logger;
         private readonly IllustrationsApiClient _illustrationsApiClient;
         private readonly BillingApiClient _billingApiClient;
-        private readonly SongsDatabase _songsDatabase;
-        private readonly AdminOptions _adminOptions;
-        
-        public HomeController(ILogger<HomeController> logger, IllustrationsApiClient illustrationsApiClient, BillingApiClient billingApiClient, SongsDatabase songsDatabase, IOptions<AdminOptions> adminOptions)
+        private readonly SourceV2Client _index;
+
+        public HomeController(ILogger<HomeController> logger, IllustrationsApiClient illustrationsApiClient, BillingApiClient billingApiClient, SourceV2Client index)
         {
             _logger = logger;
             _illustrationsApiClient = illustrationsApiClient;
             _billingApiClient = billingApiClient;
-            _songsDatabase = songsDatabase;
-            _adminOptions = adminOptions.Value;
+            _index = index;
         }
 
         public IActionResult Index()
@@ -57,7 +54,7 @@ namespace OneShelf.Admin.Web.Controllers
         }
         
         [HttpGet]
-        public async Task<IActionResult> Illustrations(int h = 96, IllustrationsModel.Mode mode = IllustrationsModel.Mode.None, int? justVersion = null)
+        public async Task<IActionResult> Illustrations(int h = 96, IllustrationsModel.Mode mode = IllustrationsModel.Mode.None, int? justVersion = null, CancellationToken cancellationToken = default)
         {
             var all = await _illustrationsApiClient.All();
 
@@ -66,17 +63,11 @@ namespace OneShelf.Admin.Web.Controllers
                 .ToDictionary(x => x.Key, x => x.Value);
             hidden -= all.Responses.Count;
             
-            var urlsToTitles = (await _songsDatabase.Versions
-                    .Where(x => x.Song.TenantId == _adminOptions.TenantId)
-                    .Include(x => x.Song)
-                    .ThenInclude(x => x.Artists)
-                    .ToListAsync())
-                .GroupBy(x => x.Uri)
-                .ToDictionary(x => x.Key.ToString(), x =>
-                {
-                    var song = x.First().Song;
-                    return $"{song.Index}. {string.Join(", ", song.Artists.Select(x => x.Name))} - {song.Title}";
-                });
+            // the illustrations are kept by the chords' ids: their titles are the headers the index gives anyone for them
+            var headers = await _index.GetHeaders(new() { Subjects = [], Keys = [] }, all.Responses.Keys.ToList(), cancellationToken);
+            var urlsToTitles = headers.Headers
+                .Where(x => x.Header?.Title != null)
+                .ToDictionary(x => x.Id, x => $"{string.Join(", ", x.Header!.Artists)} - {x.Header.Title}");
 
             return View(new IllustrationsModel(all, urlsToTitles, hidden, mode, all.Responses.Sum(x => x.Value.ImageIds.Sum(x => x.Value.Sum(x => x.Sum(x => x.Count)))), justVersion));
         }

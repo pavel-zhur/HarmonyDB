@@ -1,6 +1,5 @@
-// The sound of a chord — the one of the app: the old frontend's plucked string (services/Player.ts with
-// public/services-js/Player.js: Karplus–Strong, a string of noise averaged on itself, damped, through a bandpass on
-// its note; the notes strummed 25 ms apart). Here the string is computed into a buffer, so that it can also be
+// The sound of a chord — the one of the app: a plucked string (Karplus–Strong, a string of noise averaged on itself,
+// damped, through a bandpass on its note; the notes strummed 25 ms apart). Here the string is computed into a buffer, so that it can also be
 // scheduled at a time of an audio context (the player plays the chords of an analysis with it):
 //
 //   pluckChord(context, destination, when, pitches, seconds)   // MIDI pitches, from context time `when`

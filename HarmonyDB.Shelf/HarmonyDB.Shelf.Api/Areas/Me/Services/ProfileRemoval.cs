@@ -18,10 +18,9 @@ namespace HarmonyDB.Shelf.Api.Areas.Me.Services;
 /// the person added to others' playlists stays there.
 /// </para>
 /// <para>
-/// Deleting first removes for good, in the own chords' store, the person's private own chords written in this shelf (by
-/// the account or one merged into it), every version with its text: their private writing goes with them. Their public
-/// and club own chords stay — others' playlists hold them —, and so does what they wrote in the old shelf, whose
-/// account lives on.
+/// Deleting first removes for good, in the own chords' store, the person's private own chords (by the account or one
+/// merged into it), every version with its text: their private writing goes with them. Their public and club own chords
+/// stay — others' playlists hold them.
 /// </para>
 /// <para>
 /// Before anything here is touched, and outside the transaction, two services are asked, each a step that is harmless
@@ -149,8 +148,7 @@ public sealed class ProfileRemoval(ShelfDbContext db, OwnChordsClient ownChords,
     }
 
     /// <summary>
-    /// The private own chords written in this shelf by the account's names (its own, and those of the accounts merged
-    /// into it); not by a Telegram sign-in: those are the old shelf's.
+    /// The private own chords by the account's names (its own, and those of the accounts merged into it).
     /// </summary>
     private async Task DeletePrivateOwnChordsAsync(Guid accountId, CancellationToken cancellationToken)
         => await ownChords.RemovePrivateAsync(new(await AccountSubjects.LoadAsync(db, accountId, cancellationToken)), cancellationToken);

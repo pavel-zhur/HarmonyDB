@@ -18,7 +18,6 @@
 	  <ProjectReference Include="..\..\OneShelf.OneDragon\OneShelf.OneDragon.Database.PostgreSqlMigrations\OneShelf.OneDragon.Database.PostgreSqlMigrations.csproj" />
 	  <ProjectReference Include="..\..\OneShelf.Collectives\OneShelf.Collectives.Database.PostgreSqlMigrations\OneShelf.Collectives.Database.PostgreSqlMigrations.csproj" />
 	  <ProjectReference Include="..\..\OneShelf.Illustrations\OneShelf.Illustrations.Database.PostgreSqlMigrations\OneShelf.Illustrations.Database.PostgreSqlMigrations.csproj" />
-	  <ProjectReference Include="..\..\OneShelf.Frontend\OneShelf.Frontend.Database.PostgreSqlMigrations\OneShelf.Frontend.Database.PostgreSqlMigrations.csproj" />
 	</ItemGroup>
 
 </Project>

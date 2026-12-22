@@ -9,7 +9,6 @@ using OneShelf.Illustrations.Api.Client;
 using OneShelf.Illustrations.Database;
 using OneShelf.OneDog.Database;
 using OneShelf.OneDragon.Database;
-using OneShelf.Telegram.Processor;
 
 namespace test;
 
@@ -27,7 +26,6 @@ internal class Program
             .AddSongsDatabase()
             .AddBillingApiClient(builder.Configuration)
             .AddIllustrationsApiClient(builder.Configuration)
-            .AddProcessor(builder.Configuration)
             .AddIndexAnalysis()
             .AddDogDatabase()
             .AddDragonDatabase();

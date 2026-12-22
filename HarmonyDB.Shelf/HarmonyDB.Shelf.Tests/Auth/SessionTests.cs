@@ -260,7 +260,7 @@ public sealed class SessionTests(ShelfDatabaseFixture database) : IClassFixture<
     }
 
     [DatabaseFact]
-    public async Task APersonIsKnownToTheSourcesByTheirAccountTheAccountsMergedIntoItAndTheirTelegramSignIns()
+    public async Task APersonIsKnownToTheSourcesByTheirAccountAndTheAccountsMergedIntoIt()
     {
         var now = DateTimeOffset.UtcNow;
         var (me, merged, earlier) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
@@ -275,7 +275,7 @@ public sealed class SessionTests(ShelfDatabaseFixture database) : IClassFixture<
         }
 
         await using (var db = database.CreateContext())
-            Assert.Equal([$"account:{me:D}", $"account:{earlier:D}", $"account:{merged:D}", "telegram:4242"], await AccountSubjects.LoadAsync(db, me, CancellationToken.None));
+            Assert.Equal([$"account:{me:D}", $"account:{earlier:D}", $"account:{merged:D}"], await AccountSubjects.LoadAsync(db, me, CancellationToken.None));
     }
     internal static Playlist Playlist(Guid ownerId, string title, params Guid[] members)
     {

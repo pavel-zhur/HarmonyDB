@@ -44,7 +44,7 @@ namespace OneShelf.Billing.Api.Functions
                     };
 
                     _songsDatabase.Users.Add(existingUser);
-                    await _songsDatabase.SaveChangesAsyncX();
+                    await _songsDatabase.SaveChangesAsync();
                 }
             }
 
@@ -62,7 +62,7 @@ namespace OneShelf.Billing.Api.Functions
                 ChatId = usage.ChatId,
             });
 
-            await _songsDatabase.SaveChangesAsyncX();
+            await _songsDatabase.SaveChangesAsync();
 
             return new OkResult();
         }

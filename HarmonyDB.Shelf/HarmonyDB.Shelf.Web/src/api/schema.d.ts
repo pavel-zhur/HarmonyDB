@@ -2738,7 +2738,6 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
-            editable: boolean;
         };
         OwnChordsList: {
             items: components["schemas"]["OwnChordsItem"][];

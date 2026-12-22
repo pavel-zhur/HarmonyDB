@@ -5,7 +5,8 @@
 // the server's "not there", and loads the new build (app/pwa.ts).
 //
 // Navigations get the app's page, except the server's own addresses — a sign-in comes back through /api/auth/callback/…,
-// an MCP client's through /oauth/…, as navigations that must reach the server.
+// an MCP client's through /oauth/…, as navigations that must reach the server; an illustration's picture, opened by its
+// address under /illustrations/api/…, is the API's (served on the same host).
 
 self.importScripts('./service-worker-assets.js');
 self.addEventListener('install', event => event.waitUntil(onInstall()));
@@ -18,7 +19,7 @@ self.addEventListener('fetch', event => {
 
 const cacheNamePrefix = 'offline-cache-';
 const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
-const serverPaths = [/^\/api\//, /^\/mcp(\/|$)/, /^\/oauth\//, /^\/\.well-known\//];
+const serverPaths = [/^\/api\//, /^\/mcp(\/|$)/, /^\/oauth\//, /^\/\.well-known\//, /^\/illustrations\/api\//];
 const manifestUrlList = self.assetsManifest.assets.map(asset => new URL(asset.url, self.origin).href);
 // files too big to fetch for everyone at install (the fingerings' model): kept the first time they are asked for, and
 // carried over to the next build while they are the same file

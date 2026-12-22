@@ -34,23 +34,20 @@ public sealed class OwnChordsClient(HttpClient http, IOptions<OwnChordsClientOpt
         => (await PostAsync<StoredOwnChords, StoredOwnChords>("OwnInsert", new { author, collective }, x => x, cancellationToken))!;
 
     /// <returns>Null when they are not the author's, not there, or deleted.</returns>
-    /// <exception cref="ShelfException">409 when they are not changed here (<see cref="StoredOwnChords.Editable"/>).</exception>
     public Task<StoredOwnChords?> UpdateAsync(OwnChordsAuthor author, Guid collectiveId, StoredText collective, CancellationToken cancellationToken)
         => PostAsync<StoredOwnChords, StoredOwnChords>("OwnUpdate", new { author, collectiveId, collective }, x => x, cancellationToken);
 
     /// <returns>False when they are not the author's, not there, or deleted already.</returns>
-    /// <exception cref="ShelfException">409 when they are not deleted here (<see cref="StoredOwnChords.Editable"/>).</exception>
     public async Task<bool> DeleteAsync(OwnChordsAuthor author, Guid collectiveId, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(new Uri(_options.Endpoint!, "OwnDelete"), _options.Key!, JsonContent.Create(new { author, collectiveId }, options: Json), cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound) return false;
-        if (response.StatusCode == HttpStatusCode.Conflict) throw NotEditable();
         if (!response.IsSuccessStatusCode) throw Unavailable();
         return true;
     }
 
     /// <summary>
-    /// Removes for good the person's private own chords written here (those deleted while private too), every version.
+    /// Removes for good the person's private own chords (those deleted while private too), every version.
     /// Done again, it removes what is left.
     /// </summary>
     public async Task RemovePrivateAsync(OwnChordsAuthor author, CancellationToken cancellationToken)
@@ -72,7 +69,6 @@ public sealed class OwnChordsClient(HttpClient http, IOptions<OwnChordsClientOpt
         using var response = await SendAsync(new Uri(_options.Endpoint!, operation), _options.Key!, JsonContent.Create(request, options: Json), cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         if (response.StatusCode == HttpStatusCode.BadRequest) throw ShelfException.BadRequest(OwnChordsClientErrors.Refused);
-        if (response.StatusCode == HttpStatusCode.Conflict) throw NotEditable();
 
         return result(await ReadAsync<TAnswer>(response, Json, cancellationToken));
     }
@@ -108,8 +104,6 @@ public sealed class OwnChordsClient(HttpClient http, IOptions<OwnChordsClientOpt
     }
 
     private static ShelfException Unavailable() => new(StatusCodes.Status503ServiceUnavailable, ErrorCodes.Unavailable);
-
-    private static ShelfException NotEditable() => ShelfException.Conflict(HarmonyDB.Shelf.Model.OwnChords.OwnChordsErrorCodes.NotEditable);
 
     private sealed record OwnListResponse(IReadOnlyList<StoredOwnChords> Items);
 
@@ -156,7 +150,6 @@ public sealed record StoredText(
 
 public sealed record StoredVersion(int VersionNumber, DateTimeOffset CreatedOn, StoredText Collective);
 
-/// <param name="Editable">Whether they are changed and deleted here: those written in the old shelf are not.</param>
 public sealed record StoredOwnChords(
     Guid CollectiveId,
     StoredText Collective,
@@ -165,7 +158,6 @@ public sealed record StoredOwnChords(
     DateTimeOffset UpdatedOn,
     Uri Uri,
     string Author,
-    bool Editable,
     IReadOnlyList<StoredVersion>? History);
 
 /// <summary>

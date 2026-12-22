@@ -46,11 +46,8 @@ export function EditorScreen() {
 }
 
 function OwnLoader({ id }: { id: string }) {
-    const { t } = useTranslation();
     const item = useOwnChordsItem(id);
     const data = item.data?.item;
-    // not editable here (the store's word): changed where they were written
-    if (data && !data.editable) return <p className="muted">{t('song.menu.notEditable')}</p>;
     return <Loaded failed={item.error} ready={!!data} from={null} existing={data ? { id, chordsId: data.chordsId ?? null, text: data.text, version: data.version, updatedAt: data.updatedAt } : null} />;
 }
 

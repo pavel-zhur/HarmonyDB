@@ -1,8 +1,8 @@
-// The fingerings of a chord: the old frontend's model (resources/fingerings.json), split at build time into a small
-// index and a piece per chord type and root (build/fingerings.ts), and its lookup (services/FingeringsProvider.ts,
-// shared/FingeringIndicator.tsx): the chord's type found by its text on C, or by a synonym, then the piece of that
-// type on the chord's root. The index is fetched the first time a fingering is asked for, each piece when its chord
-// is; the worker keeps them for offline.
+// The fingerings of a chord: the model of HarmonyDB.Common.Fingerings (Resources/fingerings.json), split at build time
+// into a small index and a piece per chord type and root (build/fingerings.ts), and its lookup (as that library's
+// FingeringsProvider): the chord's type found by its text on C, or by a synonym, then the piece of that type on the
+// chord's root. The index is fetched the first time a fingering is asked for, each piece when its chord is; the worker
+// keeps them for offline.
 
 import indexUrl from 'virtual:shelf-fingerings';
 

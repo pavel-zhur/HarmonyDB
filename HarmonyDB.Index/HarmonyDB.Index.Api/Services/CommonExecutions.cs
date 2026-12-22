@@ -28,29 +28,6 @@ public class CommonExecutions
         return header;
     }
 
-    public async Task<GetSourcesAndExternalIdsResponse> GetSourcesAndExternalIds(IReadOnlyList<Uri> uris)
-    {
-        // each answer with the index of the source it came from: the sources not available to the tenant are skipped,
-        // so the position of an answer is not the index of its source
-        var results = await Task.WhenAll(_downstreamApiClient.GetDownstreamSourceIndices(_ => true)
-            .Select(async i => (i, x: await _downstreamApiClient.V1GetSourcesAndExternalIds(i, uris))));
-
-        var all = results
-            .SelectMany(s => s.x
-                .Where(x => _downstreamApiClient.GetDownstreamSourceIndexBySourceKey(x.Value.Source) == s.i)
-                .Select(x =>
-                {
-                    x.Value.Source = _downstreamApiClient.GetSourceTitle(x.Value.Source);
-                    return x;
-                }))
-            .ToDictionary(x => x.Key, x => x.Value);
-
-        return new()
-        {
-            Attributes = all,
-        };
-    }
-
     public async Task<GetSongResponse> GetSong(string externalId)
     {
         var sourceIndex = _downstreamApiClient.GetDownstreamSourceIndexByExternalId(externalId);

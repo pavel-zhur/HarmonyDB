@@ -22,7 +22,6 @@
   <ItemGroup>
     <ProjectReference Include="..\OneShelf.Collectives.Api\OneShelf.Collectives.Api.csproj" />
     <ProjectReference Include="..\OneShelf.Collectives.Database.PostgreSqlMigrations\OneShelf.Collectives.Database.PostgreSqlMigrations.csproj" />
-    <ProjectReference Include="..\..\OneShelf.Common\OneShelf.Common.Database.Songs.PostgreSqlMigrations\OneShelf.Common.Database.Songs.PostgreSqlMigrations.csproj" />
   </ItemGroup>
 
   <ItemGroup>

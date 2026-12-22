@@ -12,6 +12,11 @@ public class CollectivesDatabase(DbContextOptions<CollectivesDatabase> options) 
 {
     public const string PostgreSqlMigrationsAssembly = "OneShelf.Collectives.Database.PostgreSqlMigrations";
 
+    /// <summary>
+    /// The own chords written in the old shelf, by a Telegram user: read only by the one-off move into
+    /// <see cref="AuthoredCollectives"/> (OneShelf.Collectives.Move.Tool), which leaves only the deleted ones here, and
+    /// filled only by the transfer from Cosmos DB (<see cref="UpsertCollective"/>).
+    /// </summary>
     public required DbSet<Collective> Collectives { get; set; }
 
     /// <summary>
@@ -38,20 +43,6 @@ public class CollectivesDatabase(DbContextOptions<CollectivesDatabase> options) 
         Validator.ValidateObject(collective, new(collective));
         await this.UpsertAsync(collective);
     }
-
-    public async Task<List<Collective>> GetCollectives(long? createdByUserId = null, CollectiveVisibility? visibility = null)
-    {
-        var collectives = Collectives.AsNoTracking();
-        if (createdByUserId != null) collectives = collectives.Where(x => x.CreatedByUserId == createdByUserId);
-        if (visibility != null) collectives = collectives.Where(x => x.LatestVisibility == visibility);
-        return await collectives.ToListAsync();
-    }
-
-    public async Task<List<Collective>> GetCollectives(IReadOnlyCollection<Guid> ids)
-        => await Collectives.AsNoTracking().Where(x => ids.Contains(x.Id)).ToListAsync();
-
-    public async Task<Collective?> GetCollective(Guid id)
-        => await Collectives.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
 
     public async Task UpsertCollective(Collective collective)
     {

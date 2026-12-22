@@ -200,8 +200,6 @@ PublishScripts/
 **/[Pp]ackages/*
 # except build/, which is used as an MSBuild target.
 !**/[Pp]ackages/build/
-# and the site's sources that stand in for the NuGet packages the Blazor site used
-!OneShelf.Frontend/OneShelf.Frontend.WebTs/src/packages/*
 # Uncomment if necessary however generally it will be regenerated when needed
 #!**/[Pp]ackages/repositories.config
 # NuGet v3's project.json files produces more ignorable files
@@ -368,7 +366,6 @@ FodyWeavers.xsd
 /HarmonyDB.Playground/HarmonyDB.Playground.Web/appsettings.Development-remote.json
 /OneShelf.Telegram/OneShelf.Telegram.Polling/appsettings.one-dog.json
 /OneShelf.Telegram/OneShelf.Telegram.Polling/appsettings.one-dragon.json
-/OneShelf.Telegram/OneShelf.Telegram.Polling/appsettings.telegram.json
 /OneShelf.Telegram/OneShelf.Telegram.Polling/appsettings.videos.json
 /OneShelf.Videos/OneShelf.Videos.Telegram.Functions/local.settings.json
 .env

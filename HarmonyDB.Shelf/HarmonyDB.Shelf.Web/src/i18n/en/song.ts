@@ -160,7 +160,6 @@ export const song = {
             edit: 'Edit my chords',
             rename: 'Rename the song here',
             renameSub: 'Its title and artist in this playlist',
-            notEditable: 'These chords are changed where they were written, not here.',
             link: 'Link with another song',
             linkSub: 'The same song under another name becomes a variant of this one',
             unlink: 'Separate into its own song',

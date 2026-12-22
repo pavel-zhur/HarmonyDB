@@ -3,9 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace OneShelf.Collectives.Database.Models;
 
 /// <summary>
-/// Own chords whose author is an opaque name of a person (as the calling service names them), not a Telegram user: those
-/// written after the store came to name its authors so. The same as <see cref="Collective"/> otherwise; its id is unique
-/// among both.
+/// Own chords, whose author is an opaque name of a person (as the calling service names them). Those written in the old
+/// shelf (<see cref="Collective"/>) were moved here with their ids.
 /// </summary>
 public class AuthoredCollective : IValidatableObject
 {

@@ -8,9 +8,9 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 
 // The fingerings' model (the chords' fingering pictures): one file, kept outside the app's folder, split at build time
 // into small pieces (build/fingerings.ts). SHELF_FINGERINGS names it (the image gets it from the build context
-// "fingerings": docker/Dockerfile); not set, the old frontend's copy in this repository.
+// "fingerings": docker/Dockerfile); not set, the fingerings library's copy in this repository.
 const fingerings = process.env.SHELF_FINGERINGS
-    ?? fileURLToPath(new URL('../../OneShelf.Frontend/OneShelf.Frontend.WebTs/src/resources/fingerings.json', import.meta.url));
+    ?? fileURLToPath(new URL('../../HarmonyDB.Common/HarmonyDB.Common.Fingerings/Resources/fingerings.json', import.meta.url));
 
 export default defineConfig({
     root,

@@ -33,28 +33,10 @@ public class IoFactory
         _io = new IoDialogue(userId, alias, parameters, _telegramOptions, _ioLogger);
     }
 
-    public void InitMonologue(long userId, string? parameters)
-    {
-        CheckNotInitialized();
-        _io = new IoMonologue(userId, parameters, _telegramOptions, _ioLogger);
-    }
-
     public void InitLogger(long userId, string? parameters)
     {
         CheckNotInitialized();
         _io = new IoLogger(userId, parameters, _telegramOptions, _ioLogger);
-    }
-
-    public void InitDispose(long userId, string? parameters)
-    {
-        CheckNotInitialized();
-        _io = new IoLogger(userId, parameters, _telegramOptions, _ioLogger);
-    }
-
-    public void InitSilence(long userId, string? parameters)
-    {
-        CheckNotInitialized();
-        _io = new IoSilence(userId, parameters, _telegramOptions, _ioLogger);
     }
 
     public Io Io => _io ?? throw new("Not initialized.");

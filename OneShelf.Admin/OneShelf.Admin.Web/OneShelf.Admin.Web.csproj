@@ -30,9 +30,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\OneShelf.Billing\OneShelf.Billing.Api.Client\OneShelf.Billing.Api.Client.csproj" />
     <ProjectReference Include="..\..\OneShelf.Common\OneShelf.Common.Api.Client\OneShelf.Common.Api.Client.csproj" />
-    <ProjectReference Include="..\..\OneShelf.Common\OneShelf.Common.Database.Songs\OneShelf.Common.Database.Songs.csproj" />
     <ProjectReference Include="..\..\OneShelf.Illustrations\OneShelf.Illustrations.Api.Client\OneShelf.Illustrations.Api.Client.csproj" />
     <ProjectReference Include="..\..\HarmonyDB.Shelf\HarmonyDB.Shelf.Model\HarmonyDB.Shelf.Model.csproj" />
+    <ProjectReference Include="..\..\HarmonyDB.Source\HarmonyDB.Source.Api.Client\HarmonyDB.Source.Api.Client.csproj" />
   </ItemGroup>
 
 </Project>

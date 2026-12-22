@@ -32,8 +32,6 @@ function add<K, V>(dictionary: Map<K, V>, key: K, value: V): void {
 }
 
 /**
- * The C# overloads have distinct names here: Search(IReadOnlyList<ChordsProgression>, HarmonyMovementsSequence) is
- * `search`, Search(IEnumerable<ISearchableChordsProgression>, HarmonyMovementsSequence, int?) is `searchSearchable`.
  * Coverages are floats (single precision).
  */
 export class ProgressionsSearch {
@@ -64,7 +62,7 @@ export class ProgressionsSearch {
     }
 
     search(progressions: readonly ChordsProgression[], searchPhrase: HarmonyMovementsSequence): SearchResult {
-        const { foundProgressionsWithCoverage, harmonyGroupsWithIsFirst } = this.searchInternal(progressions, searchPhrase, true);
+        const { foundProgressionsWithCoverage, harmonyGroupsWithIsFirst } = this.searchInternal(progressions, searchPhrase);
 
         const resultProgressions = new Map<ChordsProgression, number>();
         for (const [key, value] of foundProgressionsWithCoverage) add(resultProgressions, key as ChordsProgression, value);
@@ -75,15 +73,9 @@ export class ProgressionsSearch {
         return { foundProgressionsWithCoverage: resultProgressions, harmonyGroupsWithIsFirst: resultHarmonyGroups };
     }
 
-    searchSearchable(progressions: Iterable<ISearchableChordsProgression>, searchPhrase: HarmonyMovementsSequence, top: number | null = 2147483647): Map<ISearchableChordsProgression, number> {
-        return this.searchInternal(progressions, searchPhrase, false, top).foundProgressionsWithCoverage;
-    }
-
     private searchInternal(
         progressions: Iterable<ISearchableChordsProgression>,
         searchPhrase: HarmonyMovementsSequence,
-        harmonyGroupsToo: boolean,
-        top: number | null = 2147483647,
     ): { foundProgressionsWithCoverage: Map<ISearchableChordsProgression, number>; harmonyGroupsWithIsFirst: Dictionary<HarmonyGroupKey, boolean> } {
         const result = { foundProgressionsWithCoverage: new Map<ISearchableChordsProgression, number>(), harmonyGroupsWithIsFirst: new Dictionary<HarmonyGroupKey, boolean>() };
 
@@ -102,23 +94,15 @@ export class ProgressionsSearch {
                     totalFoundFirsts ??= new Set<number>();
 
                     addRange(totalFound, found);
-
-                    if (harmonyGroupsToo) {
-                        addRange(totalFoundFirsts, foundFirsts);
-                    }
+                    addRange(totalFoundFirsts, foundFirsts);
                 }
             }
 
             if (totalFound !== null) {
                 add(result.foundProgressionsWithCoverage, progression, toFloat(totalFound.size / toFloat(progression.harmonySequenceLength)));
 
-                if (harmonyGroupsToo) {
-                    const firsts = totalFoundFirsts!;
-                    addRange(result.harmonyGroupsWithIsFirst, [...totalFound].map(i => ({ key: { progression, index: i }, value: firsts.has(i) })), false);
-                }
-
-                if (result.foundProgressionsWithCoverage.size === top)
-                    break;
+                const firsts = totalFoundFirsts!;
+                addRange(result.harmonyGroupsWithIsFirst, [...totalFound].map(i => ({ key: { progression, index: i }, value: firsts.has(i) })), false);
             }
         }
 
