@@ -44,7 +44,7 @@ const en = {
     ask: 'Is there a song you can’t find decent chords for?',
     askText: 'Send it in. The harder, the better. An analysis takes a week or two. Free for now.',
     askSong: 'The song and who plays it',
-    askLink: 'A link to the recording (YouTube, Yandex Music, anything)',
+    askLink: 'A link to the recording (YouTube, Yandex Music, anything), especially if the version is rare or not the obvious one',
     askName: 'What to call you (if you like)',
     askSend: 'Send the request',
     askSent: 'Your request is taken.',
