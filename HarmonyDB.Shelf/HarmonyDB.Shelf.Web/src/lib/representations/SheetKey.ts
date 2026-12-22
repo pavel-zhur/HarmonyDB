@@ -1,4 +1,4 @@
-import { ArgumentOutOfRangeException } from '../common/dotnet/exceptions';
+import { ArgumentNullException, ArgumentOutOfRangeException } from '../common/dotnet/exceptions';
 import { jsonBoolean, jsonClass, jsonProperty, jsonString, type JsonContract } from '../common/dotnet/json/JsonSerializer';
 import { NoteAlteration } from '../common/HarmonyDB.Common/NoteAlteration';
 import { Note } from './Note';
@@ -15,6 +15,8 @@ export class SheetKey {
     readonly isMinor: boolean;
 
     constructor(tonic: string, isMinor: boolean) {
+        // .NET's Regex.IsMatch: no text at all (JSON's null) is no argument
+        if (tonic === null) throw new ArgumentNullException('input');
         if (!/^[A-G](#+|b+)?$/.test(tonic))
             throw new ArgumentOutOfRangeException('tonic');
 
