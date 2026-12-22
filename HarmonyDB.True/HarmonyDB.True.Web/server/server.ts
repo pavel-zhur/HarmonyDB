@@ -114,7 +114,7 @@ const server = createServer((request, response) => {
     }
     const from = String(request.headers['x-forwarded-for'] ?? request.socket.remoteAddress);
     reader.run(from, () => answer(request, response)).catch((error: unknown) => {
-        console.error(request.url, error);
+        console.error('%s', request.url, error);
         response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }).end('500');
     });
 });
