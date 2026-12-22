@@ -1,15 +1,18 @@
-// The songs worked out: the shelf's showcase, read as a guest — the playlist its configuration names, every song of
-// it, and a song's chords.
+// The songs worked out (the shelf's showcase), in the site's order: the most opened first; and a song's chords.
 
-import { useEffect, useState } from 'react';
+import { read, send, useRead } from './api.ts';
 import type { Got, Schemas } from './shelf.ts';
 
 export interface Song {
     id: string;
     title: string;
     artists: string[];
+    /** The language it is sung in ("en"); null when it is not known. */
+    language: string | null;
     /** When it came to the list. */
     added: Date;
+    /** Whether it is chosen for the home page. */
+    onHome: boolean;
 }
 
 export interface Chords {
@@ -17,12 +20,6 @@ export interface Chords {
     meter: string | null;
     beatsPerMinute: number | null;
     sheet: Schemas['NodeHtml'] | null;
-}
-
-async function read<T>(address: string): Promise<T> {
-    const answer = await fetch(address, { headers: { Accept: 'application/json' } });
-    if (!answer.ok) throw new Error(`${address}: ${answer.status}`);
-    return await answer.json() as T;
 }
 
 let showcase: Promise<string | null> | undefined;
@@ -34,20 +31,16 @@ function showcaseId(): Promise<string | null> {
 }
 
 async function all(): Promise<Song[]> {
-    const playlist = await showcaseId();
-    if (!playlist) return [];
-
-    const songs: Song[] = [];
-    let seen = 0;
-    for (;;) {
-        const page = await read<Got<'/api/playlists/{id}/songs'>>(`/api/playlists/${playlist}/songs?sort=order&offset=${seen}`);
-        seen += page.rows.length;
-        // a row that is a song (a playlist may also hold chords on their own: not shown here)
-        for (const row of page.rows) {
-            if (row.songId) songs.push({ id: row.songId, title: row.title, artists: row.artists, added: new Date(row.addedAt) });
-        }
-        if (page.rows.length === 0 || seen >= page.total) return songs;
-    }
+    const songs = await read<Got<'/api/true/songs'>>('/api/true/songs');
+    return songs.map(song => ({
+        id: song.id,
+        title: song.title,
+        artists: song.artists,
+        // the language alone, without its country or script: songs are put together by it
+        language: song.language?.split('-')[0] ?? null,
+        added: new Date(song.addedAt),
+        onHome: song.onHome,
+    }));
 }
 
 async function chordsOf(songId: string): Promise<Chords | null> {
@@ -66,24 +59,18 @@ async function chordsOf(songId: string): Promise<Chords | null> {
     };
 }
 
-/** What is being read: `undefined` while it is, `'failed'` when it could not be. */
-function useRead<T>(start: () => Promise<T>, of: string): T | 'failed' | undefined {
-    const [read, setRead] = useState<{ of: string; value: T | 'failed' }>();
+const visited = new Set<string>();
 
-    useEffect(() => {
-        let gone = false;
-        start().then(
-            value => { if (!gone) setRead({ of, value }); },
-            (error: unknown) => {
-                console.error(error);
-                if (!gone) setRead({ of, value: 'failed' });
-            },
-        );
-        return () => { gone = true; };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [of]);
+/** Counts the opening of a song's page, once while the site stays open. */
+export function countVisit(songId: string): void {
+    if (visited.has(songId)) return;
+    visited.add(songId);
+    send(`/api/true/songs/${encodeURIComponent(songId)}/visits`).catch(console.error);
+}
 
-    return read?.of === of ? read.value : undefined;
+/** The songs in the reader's language first; otherwise the order stays. */
+export function mineFirst(songs: Song[], language: string): Song[] {
+    return [...songs.filter(song => song.language === language), ...songs.filter(song => song.language !== language)];
 }
 
 /** The songs, read once for the whole page. */

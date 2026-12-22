@@ -71,7 +71,7 @@ public sealed class SignInFlowService(
             ExpiresAt = now + lifetime,
         };
 
-        var redirectUrl = provider.SendsAway ? await AskAsync(provider, () => provider.GetAuthorizationUrlAsync(flow, cancellationToken)) : null;
+        var redirectUrl = provider.SendsAway ? await AskAsync(provider, () => provider.GetAuthorizationUrlAsync(AttemptOf(flow), cancellationToken)) : null;
 
         // Flows past their time are not kept.
         await db.SignInFlows.Where(x => x.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
@@ -92,8 +92,11 @@ public sealed class SignInFlowService(
         if (provider.SendsAway)
             throw ShelfException.BadRequest(AuthErrorCodes.FlowInvalid);
 
-        return await FinishAsync(context, flow, await AskAsync(provider, () => provider.CompleteAsync(flow, answer, cancellationToken)), cancellationToken);
+        return await FinishAsync(context, flow, await AskAsync(provider, () => provider.CompleteAsync(AttemptOf(flow), answer, cancellationToken)), cancellationToken);
     }
+
+    private SignInAttempt AttemptOf(SignInFlow flow)
+        => new(flow.State, flow.CodeVerifier, flow.Nonce, $"{options.CurrentValue.PublicOrigin}/api/auth/callback/{flow.Provider}");
 
     /// <summary>
     /// A step of a sign-in at its provider; when the provider fails it, the failure is logged with its cause (the
@@ -129,7 +132,7 @@ public sealed class SignInFlowService(
                 throw ShelfException.BadRequest(AuthErrorCodes.FlowInvalid);
 
             var answer = query.ToDictionary(x => x.Key, x => x.Value.ToString());
-            var result = await FinishAsync(context, flow, await AskAsync(provider, () => provider.CompleteAsync(flow, answer, cancellationToken)), cancellationToken);
+            var result = await FinishAsync(context, flow, await AskAsync(provider, () => provider.CompleteAsync(AttemptOf(flow), answer, cancellationToken)), cancellationToken);
             return WithQuery(returnPath, ToCode(result.Outcome), result.Outcome == SignInOutcome.MergeNeeded ? state : null);
         }
         catch (ShelfException exception)

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Portrait } from './Portrait.tsx';
 import { artistAddress, songsAddress } from './places.ts';
 import { RepresentationSettings, sheetFromApi } from './shelf.ts';
-import { day, useChords, useSongs } from './songs.ts';
+import { countVisit, day, useChords, useSongs } from './songs.ts';
 import { language } from './words.ts';
 import './pages.css';
 
@@ -27,6 +27,10 @@ export function SongPage() {
     useEffect(() => {
         if (song) document.title = `${song.title}, ${song.artists.join(', ')} | ${t('title')}`;
     }, [song, t]);
+
+    useEffect(() => {
+        if (song) countVisit(song.id);
+    }, [song]);
 
     if (songs === 'failed' || chords === 'failed') return <main><p className="page-said">{t('songsFailed')}</p></main>;
     if (!songs || chords === undefined) return <main />;

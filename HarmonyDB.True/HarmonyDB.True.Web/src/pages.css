@@ -93,6 +93,39 @@
 .songs-failed {
     color: var(--quiet);
 }
+/* the orders to pick from: the one shown is underlined in the notes' red */
+.songs-orders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.6rem;
+}
+.songs-orders a {
+    padding: 0.35rem 0;
+    border-bottom: 2px solid transparent;
+    font-weight: 600;
+    color: var(--quiet);
+    text-decoration: none;
+}
+.songs-orders a:hover {
+    color: var(--chord);
+}
+.songs-orders a[aria-current] {
+    border-color: var(--mark);
+    color: var(--ink);
+}
+.songs-part h2 {
+    margin: 1rem 0 0.6rem;
+    font-size: 1.5rem;
+}
+.songs-part h2::first-letter {
+    text-transform: uppercase;
+}
+.songs-part h2 i {
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--chord);
+}
+
 /* ---------- the requests: asking for a song, and what was asked ---------- */
 
 .requests {
@@ -289,4 +322,11 @@
 .requests-enter button:hover {
     border-color: var(--quiet);
     background: var(--page);
+}
+.requests-failed {
+    color: var(--mark);
+}
+.requests button:disabled {
+    opacity: 0.6;
+    cursor: default;
 }

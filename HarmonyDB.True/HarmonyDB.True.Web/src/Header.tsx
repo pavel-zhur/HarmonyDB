@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { languages } from './languages.ts';
 import { addressIn, language, remember } from './words.ts';
 import { home, requestsAddress, songsAddress } from './places.ts';
-import { standIns } from './Requests.tsx';
+import { useRequests } from './requests.ts';
 import { useSongs } from './songs.ts';
 import { useTheme } from './theme.ts';
 import './header.css';
@@ -107,6 +107,7 @@ function Languages() {
 function Menu() {
     const { t } = useTranslation();
     const songs = useSongs();
+    const requests = useRequests();
 
     return (
         <nav className="header-menu" aria-label={t('menu')}>
@@ -115,7 +116,7 @@ function Menu() {
                 <small>{t('menuDoneSince')}</small>
             </Link>
             <Link to={requestsAddress}>
-                <b>{t('menuDoing')} <i>{standIns.length}</i></b>
+                <b>{t('menuDoing')}{Array.isArray(requests) && requests.length > 0 && <> <i>{requests.length}</i></>}</b>
                 <small>{t('menuDoingHow')}</small>
             </Link>
             <Link to={requestsAddress}>

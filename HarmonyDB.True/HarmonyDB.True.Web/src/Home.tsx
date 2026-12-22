@@ -5,16 +5,19 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { requestsAddress, songAddress, songsAddress } from './places.ts';
-import { standIns } from './Requests.tsx';
-import { useSongs } from './songs.ts';
+import { useRequests } from './requests.ts';
+import { mineFirst, useSongs } from './songs.ts';
+import { language } from './words.ts';
 import './home.css';
 
-/** What is made and what is being made: the latest five of each, and the ways on. */
+/** What is made and what is being made: five of those chosen for this page of each, and the ways on. */
 function Now() {
     const { t } = useTranslation();
     const songs = useSongs();
     const made = Array.isArray(songs) ? songs : [];
-    const latest = [...made].sort((one, other) => other.added.getTime() - one.added.getTime()).slice(0, 5);
+    const chosen = mineFirst(made.filter(song => song.onHome), language).slice(0, 5);
+    const requests = useRequests();
+    const doing = Array.isArray(requests) ? requests : [];
 
     return (
         <div className="now">
@@ -22,7 +25,7 @@ function Now() {
                 <h2><Link to={songsAddress}>{t('menuDone')}{made.length > 0 && <> <i>{made.length}</i></>}</Link></h2>
                 <p className="when">{t('menuDoneSince')}</p>
                 <ul>
-                    {latest.map(song => (
+                    {chosen.map(song => (
                         <li key={song.id}>
                             <b><Link to={songAddress(song.id)}>{song.title}</Link></b>
                             <span>{song.artists.join(', ')}</span>
@@ -32,11 +35,11 @@ function Now() {
                 <Link to={songsAddress}>{t('more')}</Link>
             </section>
             <section>
-                <h2><Link to={requestsAddress}>{t('menuDoing')} <i>{standIns.length}</i></Link></h2>
+                <h2><Link to={requestsAddress}>{t('menuDoing')} {doing.length > 0 && <i>{doing.length}</i>}</Link></h2>
                 <p className="when">{t('menuDoingHow')}</p>
                 <ul>
-                    {standIns.slice(0, 5).map(request => (
-                        <li key={request.song}><b>{request.song}</b></li>
+                    {doing.filter(request => request.onHome).slice(0, 5).map(request => (
+                        <li key={request.id}><b>{request.song}</b></li>
                     ))}
                 </ul>
                 <Link className="ask" to={requestsAddress}>

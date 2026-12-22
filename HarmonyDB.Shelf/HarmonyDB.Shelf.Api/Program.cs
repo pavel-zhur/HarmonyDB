@@ -31,6 +31,7 @@ builder.AddArea<HarmonyDB.Shelf.Api.Areas.Book.BookArea>();
 builder.AddArea<HarmonyDB.Shelf.Api.Areas.Import.ImportArea>();
 builder.AddArea<HarmonyDB.Shelf.Api.Areas.OAuth.OAuthArea>();
 builder.AddArea<HarmonyDB.Shelf.Api.Areas.Mcp.McpArea>();
+builder.AddArea<HarmonyDB.Shelf.Api.Areas.True.TrueArea>();
 
 var app = builder.Build();
 app.UseShelfFoundation();

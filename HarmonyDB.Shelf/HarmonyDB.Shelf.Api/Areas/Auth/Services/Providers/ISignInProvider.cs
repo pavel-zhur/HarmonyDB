@@ -1,5 +1,4 @@
 using HarmonyDB.Shelf.Api.Foundation.Errors;
-using HarmonyDB.Shelf.Database.Model;
 using HarmonyDB.Shelf.Model.Auth;
 
 namespace HarmonyDB.Shelf.Api.Areas.Auth.Services.Providers;
@@ -8,7 +7,7 @@ namespace HarmonyDB.Shelf.Api.Areas.Auth.Services.Providers;
 /// A way of signing in. A provider is one class registered in <see cref="AuthArea"/>; nothing else knows it.
 /// <para>
 /// Either the person signs in on the provider's site (<see cref="SendsAway"/>: the browser goes to
-/// <see cref="GetAuthorizationUrlAsync"/> and comes back to <c>/api/auth/callback/{name}</c> with the provider's answer
+/// <see cref="GetAuthorizationUrlAsync"/> and comes back to the attempt's redirect address with the provider's answer
 /// in the query), or the answer is got in the app and posted to <c>/api/auth/flows/{state}/complete</c>. Either way the
 /// answer goes to <see cref="CompleteAsync"/>, which checks it and gives the identity, or throws
 /// <see cref="SignInProviderException"/>.
@@ -27,15 +26,21 @@ public interface ISignInProvider
 
     /// <summary>
     /// For a provider that <see cref="SendsAway"/>: where to send the browser for this sign-in (its state, PKCE
-    /// verifier and nonce are in the flow).
+    /// verifier and nonce are in the attempt).
     /// </summary>
-    Task<string> GetAuthorizationUrlAsync(SignInFlow flow, CancellationToken cancellationToken);
+    Task<string> GetAuthorizationUrlAsync(SignInAttempt attempt, CancellationToken cancellationToken);
 
     /// <summary>
     /// Checks the provider's answer for this sign-in and gives the identity it proves.
     /// </summary>
-    Task<SignInIdentity> CompleteAsync(SignInFlow flow, IReadOnlyDictionary<string, string> answer, CancellationToken cancellationToken);
+    Task<SignInIdentity> CompleteAsync(SignInAttempt attempt, IReadOnlyDictionary<string, string> answer, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// One sign-in, as a provider needs it: its random state, the PKCE verifier and the nonce (for a provider that sends the
+/// person away), and the address of ours the provider sends them back to.
+/// </summary>
+public sealed record SignInAttempt(string State, string? CodeVerifier, string? Nonce, string RedirectUri);
 
 /// <summary>
 /// An identity a provider proved: its stable id there and what it tells about the person.

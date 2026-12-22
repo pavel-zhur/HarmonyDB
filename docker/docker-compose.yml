@@ -283,6 +283,8 @@ services:
       App__ShowcasePlaylistId: ${SHELF_SHOWCASE_PLAYLIST_ID}
       # the public page's address: the previews of its addresses and its sitemap are written for it
       PublicPage__Origin: ${SHELF_SITE_ORIGIN:?}
+      # the site True (true-web): a person who signs in from a request is sent back to its address
+      True__Origin: ${TRUE_SITE_ORIGIN}
       # the key the media addresses are signed with
       Media__SigningKey: ${SHELF_MEDIA_SIGNING_KEY:?}
       # the web servers in front (the network "shelf-web"): their X-Forwarded-For gives the client's address

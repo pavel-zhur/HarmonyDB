@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using HarmonyDB.Shelf.Api.Foundation.SignIn;
-using HarmonyDB.Shelf.Database.Model;
 using Microsoft.Extensions.Options;
 
 namespace HarmonyDB.Shelf.Api.Areas.Auth.Services.Providers;
@@ -17,7 +16,7 @@ public sealed partial class DevSignInProvider(IOptionsMonitor<SignInOptions> opt
 
     public bool SendsAway => false;
 
-    public Task<string> GetAuthorizationUrlAsync(SignInFlow flow, CancellationToken cancellationToken)
+    public Task<string> GetAuthorizationUrlAsync(SignInAttempt attempt, CancellationToken cancellationToken)
         => throw new NotSupportedException("The dev sign-in is answered in the app.");
 
     /// <summary>
@@ -25,7 +24,7 @@ public sealed partial class DevSignInProvider(IOptionsMonitor<SignInOptions> opt
     /// sign-in; <c>accountId</c> — an existing account (an imported person's, say), signed in as it is: nothing in it
     /// changes and no sign-in is added to it.
     /// </summary>
-    public Task<SignInIdentity> CompleteAsync(SignInFlow flow, IReadOnlyDictionary<string, string> answer, CancellationToken cancellationToken)
+    public Task<SignInIdentity> CompleteAsync(SignInAttempt attempt, IReadOnlyDictionary<string, string> answer, CancellationToken cancellationToken)
     {
         var hasName = answer.TryGetValue("name", out var name);
         var hasAccount = answer.TryGetValue("accountId", out var accountText);

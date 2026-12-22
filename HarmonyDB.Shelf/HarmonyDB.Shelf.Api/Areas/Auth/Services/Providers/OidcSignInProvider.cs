@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Serialization;
 using HarmonyDB.Shelf.Api.Foundation.SignIn;
-using HarmonyDB.Shelf.Database.Model;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -79,28 +78,28 @@ public abstract class OidcSignInProvider(
     /// </summary>
     protected abstract SignInIdentity ReadIdentity(JsonWebToken token);
 
-    public async Task<string> GetAuthorizationUrlAsync(SignInFlow flow, CancellationToken cancellationToken)
+    public async Task<string> GetAuthorizationUrlAsync(SignInAttempt attempt, CancellationToken cancellationToken)
     {
         var configuration = await GetConfigurationAsync(cancellationToken);
         var parameters = new Dictionary<string, string?>
         {
             ["response_type"] = "code",
             ["client_id"] = Settings.ClientId,
-            ["redirect_uri"] = RedirectUri,
+            ["redirect_uri"] = attempt.RedirectUri,
             ["scope"] = Scope,
-            ["state"] = flow.State,
-            ["code_challenge"] = AuthTokens.PkceChallenge(flow.CodeVerifier!),
+            ["state"] = attempt.State,
+            ["code_challenge"] = AuthTokens.PkceChallenge(attempt.CodeVerifier!),
             ["code_challenge_method"] = "S256",
         };
         if (UsesNonce)
-            parameters["nonce"] = flow.Nonce;
+            parameters["nonce"] = attempt.Nonce;
         foreach (var (key, value) in ExtraAuthorizationParameters)
             parameters[key] = value;
 
         return QueryHelpers.AddQueryString(configuration.AuthorizationEndpoint, parameters);
     }
 
-    public async Task<SignInIdentity> CompleteAsync(SignInFlow flow, IReadOnlyDictionary<string, string> answer, CancellationToken cancellationToken)
+    public async Task<SignInIdentity> CompleteAsync(SignInAttempt attempt, IReadOnlyDictionary<string, string> answer, CancellationToken cancellationToken)
     {
         if (answer.TryGetValue("error", out var error))
             throw SignInProviderException.Refused($"{Name}: {error}.");
@@ -114,9 +113,9 @@ public abstract class OidcSignInProvider(
         {
             ["grant_type"] = "authorization_code",
             ["code"] = code,
-            ["redirect_uri"] = RedirectUri,
+            ["redirect_uri"] = attempt.RedirectUri,
             ["client_id"] = settings.ClientId!,
-            ["code_verifier"] = flow.CodeVerifier!,
+            ["code_verifier"] = attempt.CodeVerifier!,
         };
         using var request = new HttpRequestMessage(HttpMethod.Post, configuration.TokenEndpoint);
         if ((settings.TokenEndpointAuthMethod ?? DefaultTokenEndpointAuthMethod) == TokenEndpointAuthMethods.ClientSecretBasic)
@@ -151,7 +150,7 @@ public abstract class OidcSignInProvider(
             if (string.IsNullOrEmpty(tokens?.IdToken))
                 throw SignInProviderException.Invalid($"{Name} gave no id token.");
 
-            return await ValidateIdTokenAsync(tokens.IdToken, flow.Nonce, cancellationToken);
+            return await ValidateIdTokenAsync(tokens.IdToken, attempt.Nonce, cancellationToken);
         }
     }
 
@@ -199,8 +198,6 @@ public abstract class OidcSignInProvider(
             LifetimeValidator = (notBefore, expires, _, parameters) => IsAlive(notBefore, expires, parameters.ClockSkew),
         });
     }
-
-    private string RedirectUri => $"{options.CurrentValue.PublicOrigin}/api/auth/callback/{Name}";
 
     private bool IsAlive(DateTime? notBefore, DateTime? expires, TimeSpan skew)
     {

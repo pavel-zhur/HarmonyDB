@@ -121,6 +121,7 @@ before authorization. See
 | `Media:SigningKey`, `Media:AddressLifetime`, `Media:RateLimitPermits`, `Media:RateLimitWindow` | Media addresses: the key they are sealed with (32 random bytes, base64), how long one works (15 minutes), how many new ones one client address may ask for (60 a minute) |
 | `App:ShowcasePlaylistId` | The playlist the public page shows as its showcase (`showcasePlaylistId` of the public configuration); not set: none. Not required to exist at start |
 | `PublicPage:Origin`, `…:DefaultImagePath`, `…:Keep` | The public page's address (the previews of its addresses and its sitemap are written for it), its own picture (`/icon-512.png`), how long a preview not of a link is kept (5 minutes) |
+| `True:Origin`, `…:RequestsPermits`, `…:RequestsWindow`, `…:VisitsPermits`, `…:VisitsWindow`, `…:SignInLifetime` | The site True's address (a sign-in from a request comes back to it; not set: none is offered), how many requests are taken from all addresses together (100 an hour), how many openings of songs are counted from one address (60 a minute), how long a sign-in from a request may take (15 minutes) |
 | `Illustrations:DailyImageLimit` | How many pictures a person may have drawn in a day (42) |
 | `Jobs:Concurrency`, `Jobs:Lease`, `Jobs:MaxAttempts`, `Jobs:Poll`, `Jobs:RecentTime`, `Jobs:ListLimit`, `Jobs:FileLifetime`, `Jobs:Retention` | The background jobs (`Common/Jobs/JobsOptions.cs`); each has a default |
 
@@ -145,6 +146,16 @@ carries its sharer's access.
 The public page (`HarmonyDB.Shelf.Web`, `public.html`, service `public-web`) is one build; its nginx puts into its head,
 for each address, the preview written by `GET /api/public/preview/<the address>` (no answer: the page keeps its own
 head), and serves the sitemap from `GET /api/public/sitemap`.
+
+## The site True
+
+The area `true` (`HarmonyDB.True/HarmonyDB.True.Web`, service `true-web`, always a guest here): the showcase's songs, the
+most opened first (`true_songs`: the count, which is not given out, and which songs the home page shows), and the requests
+for songs (`true_requests`). Anyone sends a request; it is shown when the admin site says so, and the admin's comment, the
+sender's address and how they are to be told are never given out. Whoever sent it gets its key once, and with it leaves an
+e-mail address or signs in by Telegram or Google: the providers of the shelf, with True's own redirect address
+(`<True:Origin>/api/true/sign-in/callback/<provider>`, to be known to their clients), and neither an account nor a session
+comes of it. Nothing is sent to anyone from here.
 
 ## Signing in
 
