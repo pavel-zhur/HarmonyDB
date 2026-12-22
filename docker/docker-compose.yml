@@ -404,7 +404,10 @@ services:
     depends_on:
       - shelf-api
     networks:
-      - shelf-web
+      shelf-web:
+        aliases:
+          # the name true-web asks for it by (nginx.conf)
+          - true-pages.shelf-web
 
   # The music service (HarmonyDB.Audio), for the new shelf: internal only, no port published. Its service accounts' files
   # are mounted read-only from a folder outside the repository.
