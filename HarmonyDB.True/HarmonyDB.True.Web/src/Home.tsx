@@ -18,6 +18,7 @@ function Now() {
     const chosen = mineFirst(made.filter(song => song.onHome), language).slice(0, 5);
     const requests = useRequests();
     const doing = Array.isArray(requests) ? requests : [];
+    const asked = mineFirst(doing.filter(request => request.onHome), language).slice(0, 5);
 
     return (
         <div className="now">
@@ -38,7 +39,7 @@ function Now() {
                 <h2><Link to={requestsAddress}>{t('menuDoing')} {doing.length > 0 && <i>{doing.length}</i>}</Link></h2>
                 <p className="when">{t('menuDoingHow')}</p>
                 <ul>
-                    {doing.filter(request => request.onHome).slice(0, 5).map(request => (
+                    {asked.map(request => (
                         <li key={request.id}><b>{request.song}</b></li>
                     ))}
                 </ul>

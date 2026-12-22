@@ -69,8 +69,8 @@ export function countVisit(songId: string): void {
 }
 
 /** The songs in the reader's language first; otherwise the order stays. */
-export function mineFirst(songs: Song[], language: string): Song[] {
-    return [...songs.filter(song => song.language === language), ...songs.filter(song => song.language !== language)];
+export function mineFirst<T extends { language: string | null }>(list: T[], language: string): T[] {
+    return [...list.filter(one => one.language === language), ...list.filter(one => one.language !== language)];
 }
 
 /** The songs, read once for the whole page. */

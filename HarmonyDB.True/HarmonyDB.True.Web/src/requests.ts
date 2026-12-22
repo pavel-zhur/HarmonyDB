@@ -1,6 +1,7 @@
 // The requests for songs: those shown, sending one, and saying how to be told when it is made.
 
 import { read, send, useRead } from './api.ts';
+import type { Language } from './languages.ts';
 import type { Got, Schemas } from './shelf.ts';
 
 export interface Request {
@@ -9,6 +10,8 @@ export interface Request {
     name: string | null;
     state: 'queued' | 'working';
     asked: Date;
+    /** The interface's language it goes with, told by its letters: with Cyrillic ones Russian, else English. */
+    language: Language;
     /** Whether it is chosen for the home page. */
     onHome: boolean;
 }
@@ -25,6 +28,7 @@ async function all(): Promise<Request[]> {
         name: request.name ?? null,
         state: request.status,
         asked: new Date(request.createdAt),
+        language: /\p{Script=Cyrillic}/u.test(request.song) ? 'ru' : 'en',
         onHome: request.onHome,
     }));
 }
