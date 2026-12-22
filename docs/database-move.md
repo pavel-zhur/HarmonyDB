@@ -72,7 +72,8 @@ was uploaded.
 - The transfer tool also fills these stores: the collectives (removed later: see "What was removed after the move")
   and the illustrations from an export of the Cosmos DB containers (a file per container, a document per line),
   through the stores' own methods, so every picture gets its copies as a new one does; the PDF cache starts empty.
-  One command fills an empty PostgreSQL completely, and with `--wipe` can be run again.
+  One command fills an empty PostgreSQL completely, and with `--wipe` can be run again. (Since the collectives'
+  loading went, their store is made by its migrations and left empty.)
 - Nothing in the services uses Cosmos DB any more. `OneShelf.Common.Cosmos`, the shared base of the Cosmos DB
   clients, was kept for a while as a package for code outside this repository, and then removed (see "What was
   removed after the move").
@@ -333,4 +334,4 @@ out of support.
 - The old shelf's own chords, written by a Telegram user (`collectives."Collectives"`): once they were moved, with
   their ids, into those authored by a name (`AuthoredCollectives`), the migration `OldCollectivesDropped` drops the
   table. With it went its entity, the one-off move (`OneShelf.Collectives.Move.Tool`) and the transfer tool's loading of
-  the collectives from the Cosmos DB export.
+  the collectives from the Cosmos DB export: the tool still makes their store by its migrations, and leaves it empty.
