@@ -58,7 +58,7 @@ export function Home() {
             </h1>
             <Now />
             <section className="box take">
-                <div className="head tight">
+                <div className="head">
                     <h2>
                         <span className="no">
                             1
