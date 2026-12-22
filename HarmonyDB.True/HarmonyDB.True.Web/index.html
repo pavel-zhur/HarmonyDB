@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- The page of one language: the build makes one of it for each (build/pages.ts), putting in the language, the head's
+     words and the addresses of this page in every language. -->
+<html lang="__LANG__">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>__TITLE__</title>
+    <meta name="description" content="__DESCRIPTION__">
+    <!-- true:head -->
+    <!-- the theme this browser chose, before the page is drawn: no flash of the other one -->
+    <script src="/boot.js"></script>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
