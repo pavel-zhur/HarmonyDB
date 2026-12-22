@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Refused } from './api.ts';
-import { GoogleMark, TelegramMark } from './Marks.tsx';
+import { AskingHands, GoogleMark, TelegramMark } from './Marks.tsx';
 import { ask, lastSent, signIn, tellByEmail, useRequests, type Sent } from './requests.ts';
 import { ago } from './songs.ts';
 import { language } from './words.ts';
@@ -109,7 +109,7 @@ function Ask() {
             <label htmlFor="request-name">{t('askName')}</label>
             <input id="request-name" name="name" maxLength={1000} autoComplete="nickname" />
             <div className="requests-send">
-                <button type="submit" disabled={state === 'busy'}>{t('askSend')}</button>
+                <button type="submit" disabled={state === 'busy'}><AskingHands />{t('askSend')}</button>
                 {state === 'tooMany' && <p className="requests-failed" role="alert">{t('askTooMany')}</p>}
                 {state === 'failed' && <p className="requests-failed" role="alert">{t('askFailed')}</p>}
             </div>

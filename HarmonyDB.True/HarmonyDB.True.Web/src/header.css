@@ -200,8 +200,18 @@
 .header-menu a:hover b {
     color: var(--chord);
 }
+.header-ask {
+    grid-template-columns: auto auto;
+    column-gap: 0.5rem;
+}
+.header-ask .hands {
+    grid-row: span 2;
+    align-self: center;
+    width: 2rem;
+    height: 2rem;
+}
 /* a narrow screen: the menu goes under the name and the controls */
-@media (max-width: 62rem) {
+@media (max-width: 76rem) {
     .header-menu {
         order: 1;
         width: 100%;

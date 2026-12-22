@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { languages } from './languages.ts';
 import { addressIn, language, remember } from './words.ts';
 import { home, requestsAddress, songsAddress } from './places.ts';
+import { AskingHands } from './Marks.tsx';
 import { useRequests } from './requests.ts';
 import { useSongs } from './songs.ts';
 import { useTheme } from './theme.ts';
@@ -119,7 +120,8 @@ function Menu() {
                 <b>{t('menuDoing')}{Array.isArray(requests) && requests.length > 0 && <> <i>{requests.length}</i></>}</b>
                 <small>{t('menuDoingHow')}</small>
             </Link>
-            <Link to={requestsAddress}>
+            <Link className="header-ask" to={requestsAddress}>
+                <AskingHands />
                 <b>{t('menuAsk')}</b>
                 <small>{t('menuAskHow')}</small>
             </Link>
