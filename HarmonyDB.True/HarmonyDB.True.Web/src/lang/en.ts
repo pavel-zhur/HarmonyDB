@@ -21,9 +21,8 @@ const en = {
     telegramChat: 'Telegram chat',
     privacy: 'Privacy',
     privacyText: 'We take care of your privacy. If you have questions, write to us: completely.real@gmail.com.',
-    cookies: 'The site needs cookies to work.',
-    cookiesNo: 'No',
-    cookiesYes: 'OK',
+    cookies: 'This site has cookies and visit counters.',
+    cookiesSeen: 'OK',
     more: 'See more',
 
     // the songs

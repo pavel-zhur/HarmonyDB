@@ -1,20 +1,34 @@
-// The strip about cookies, at the bottom of the window until it is answered: the visit counters wait for its yes.
+// The strip that tells of the cookies and the visit counters, at the bottom of the window until it is put away; that it
+// was is kept in this browser.
 
+import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAnswer } from './counters.ts';
+
+const changed = new Set<() => void>();
+
+function follow(change: () => void): () => void {
+    changed.add(change);
+    return () => { changed.delete(change); };
+}
+
+function seen(): boolean {
+    return localStorage.getItem('cookies') === 'seen';
+}
+
+function putAway(): void {
+    localStorage.setItem('cookies', 'seen');
+    for (const change of changed) change();
+}
 
 export function CookieStrip() {
     const { t } = useTranslation();
-    const [answer, give] = useAnswer();
-    if (answer !== null) return null;
+    // the server does not know it: its page has no strip
+    if (useSyncExternalStore(follow, seen, () => true)) return null;
 
     return (
         <section className="cookies" aria-label={t('cookies')}>
             <p>{t('cookies')}</p>
-            <div>
-                <button type="button" onClick={() => { give('no'); }}>{t('cookiesNo')}</button>
-                <button type="button" className="cookies-yes" onClick={() => { give('yes'); }}>{t('cookiesYes')}</button>
-            </div>
+            <button type="button" onClick={putAway}>{t('cookiesSeen')}</button>
         </section>
     );
 }
