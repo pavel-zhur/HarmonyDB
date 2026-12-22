@@ -46,34 +46,6 @@ namespace OneShelf.Collectives.Database.PostgreSqlMigrations.Migrations
 
                     b.ToTable("AuthoredCollectives");
                 });
-
-            modelBuilder.Entity("OneShelf.Collectives.Database.Models.Collective", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasAnnotation("Relational:JsonPropertyName", "id");
-
-                    b.Property<long>("CreatedByUserId")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("DerivedFromUri")
-                        .HasColumnType("text");
-
-                    b.Property<int>("LatestVisibility")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Versions")
-                        .IsRequired()
-                        .HasColumnType("jsonb");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CreatedByUserId");
-
-                    b.HasIndex("LatestVisibility");
-
-                    b.ToTable("Collectives");
-                });
 #pragma warning restore 612, 618
         }
     }

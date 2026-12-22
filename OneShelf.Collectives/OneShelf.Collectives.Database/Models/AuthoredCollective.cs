@@ -4,7 +4,7 @@ namespace OneShelf.Collectives.Database.Models;
 
 /// <summary>
 /// Own chords, whose author is an opaque name of a person (as the calling service names them). Those written in the old
-/// shelf (<see cref="Collective"/>) were moved here with their ids.
+/// shelf were moved here with their ids.
 /// </summary>
 public class AuthoredCollective : IValidatableObject
 {
