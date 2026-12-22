@@ -11,8 +11,8 @@ namespace HarmonyDB.Shelf.Api.Common.Items;
 /// music service's track. Got or made at once, safe when two requests make the same row together. Shared by the areas
 /// that reference chords or recordings.
 /// <para>
-/// A <c>chords</c> row keeps what the source gave of the item on its last reading by id — the title, artists, kinds and
-/// the track it was made from: by an id a source gives an item to everyone alike. It keeps no source's label: that is
+/// A <c>chords</c> row keeps what the source gave of the item on its last reading by id — the title, artists, kinds, the
+/// song's language, who made it and the track it was made from: by an id a source gives an item to everyone alike. It keeps no source's label: that is
 /// each person's own (their device asks it of the source).
 /// </para>
 /// </summary>
@@ -45,6 +45,8 @@ public sealed class ItemRows(ShelfDbContext db, TimeProvider time)
             }
 
             row.Kinds = header.Kinds.Select(KindName).ToList();
+            row.Language = header.Attributes.Language;
+            row.MadeBy = header.MadeBy;
             // what it was made from is told to everyone (the music pages): kept only of an item that may be shown publicly
             row.MadeFromRecordingId = header.IsPublic && header.MadeFrom is { } track && MusicServiceNames.StoredOf(track.Service) is { } service
                 ? (await GetOrCreateRecordingAsync(service, track.Id, null, cancellationToken)).Id

@@ -75,6 +75,9 @@ public sealed record ChordsAttributes
 
     /// <summary>"4/4", "6/8".</summary>
     public string? TimeSignature { get; init; }
+
+    /// <summary>The language the song is sung in, a BCP 47 language tag ("en", "ru").</summary>
+    public string? Language { get; init; }
 }
 
 /// <summary>
@@ -123,6 +126,9 @@ public sealed record ChordsHeader
 
     public required ChordsMarks Marks { get; init; }
 
+    /// <summary>Who made the item, as an opaque string, when its source names someone.</summary>
+    public string? MadeBy { get; init; }
+
     /// <summary>Whether the item may be shown on public pages.</summary>
     public required bool IsPublic { get; init; }
 }
@@ -147,6 +153,12 @@ public sealed record ChordsRef
 
     /// <summary>The kinds of content they have, as last read; empty when never read.</summary>
     public required IReadOnlyList<ChordsKind> Kinds { get; init; }
+
+    /// <summary>The language the song is sung in, a BCP 47 language tag ("en", "ru"), as last read.</summary>
+    public string? Language { get; init; }
+
+    /// <summary>Who made them, as an opaque string, as last read.</summary>
+    public string? MadeBy { get; init; }
 }
 
 public sealed record ChordsLabelsRequest

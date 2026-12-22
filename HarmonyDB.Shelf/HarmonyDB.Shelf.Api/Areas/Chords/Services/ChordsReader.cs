@@ -233,6 +233,7 @@ public sealed class ChordsReader(
             Bpm = header.Attributes.Bpm,
             Capo = header.Attributes.Capo,
             TimeSignature = header.Attributes.TimeSignature,
+            Language = header.Attributes.Language,
         },
         Marks = new()
         {
@@ -240,6 +241,7 @@ public sealed class ChordsReader(
             ChosenText = header.Marks.ChosenText,
             IsSupported = header.Marks.IsSupported,
         },
+        MadeBy = header.MadeBy,
         IsPublic = header.IsPublic,
     };
 
@@ -253,6 +255,8 @@ public sealed class ChordsReader(
         Title = row.Title,
         Artists = row.Artists,
         Kinds = row.Kinds.Select(x => Enum.Parse<ChordsKind>(x, true)).ToList(),
+        Language = row.Language,
+        MadeBy = row.MadeBy,
     };
 
     public static ChordsSource ToSource(SourceLabel label) => new()

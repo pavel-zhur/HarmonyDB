@@ -19,7 +19,7 @@ so a client keeps its name):
 
 | | |
 |---|---|
-| `PUT analyses` | `{ key, title, artists, orderedBy, madeFrom, content }` → `{ id, files }`: the content in the contract's kinds; the same key put again by the same client updates the same item. `orderedBy`, an opaque string, is kept and never given out; `madeFrom`, the music service's track the recording is (a plain service name and the track's id), when it is one, is given in the item's header |
+| `PUT analyses` | `{ key, title, artists, orderedBy, madeFrom, madeBy, language, content }` → `{ id, files }`: the content in the contract's kinds; the same key put again by the same client updates the same item. `orderedBy`, an opaque string, is kept and never given out; `madeFrom`, the music service's track the recording is (a plain service name and the track's id), when it is one, is given in the item's header; so are `madeBy`, who made it, an opaque string, and `language`, the language the song is sung in (a BCP 47 language tag, `en`, `ru`), each when it is told |
 | `GET analyses/{id}/files` | the files kept so far, with their sizes and SHA-256s |
 | `PUT analyses/{id}/files/{name}` | a file the content names, the body being the file, in the content type the content gives it; larger than the application takes by default, up to `MaxFileBytes` |
 | `DELETE analyses/{id}` | the item and its files |

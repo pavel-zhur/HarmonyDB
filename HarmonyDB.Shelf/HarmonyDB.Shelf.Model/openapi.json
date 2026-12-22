@@ -6333,6 +6333,10 @@
           "timeSignature": {
             "type": "string",
             "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -6441,6 +6445,10 @@
           },
           "marks": {
             "$ref": "#/components/schemas/ChordsMarks"
+          },
+          "madeBy": {
+            "type": "string",
+            "nullable": true
           },
           "isPublic": {
             "type": "boolean"
@@ -6847,6 +6855,14 @@
             "items": {
               "$ref": "#/components/schemas/ChordsKind"
             }
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "madeBy": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -10784,6 +10800,8 @@
           "artists",
           "chordsCount",
           "chordsIds",
+          "languages",
+          "madeBy",
           "myMarks",
           "otherMarks",
           "otherPeople",
@@ -10843,6 +10861,18 @@
             "format": "int32"
           },
           "chordsIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "madeBy": {
             "type": "array",
             "items": {
               "type": "string"

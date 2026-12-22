@@ -294,6 +294,34 @@ public sealed class PlaylistsTests(LibraryFixture fixture) : IClassFixture<Libra
     }
 
     [DatabaseFact]
+    public async Task ASongRowGivesItsChordsLanguagesAndMakersAsTheShelfKeepsThem()
+    {
+        var (ann, _) = await fixture.PersonAsync("ann");
+        var playlist = await CreateAsync(ann, PlaylistAccess.Public);
+        string c1 = Id(), c2 = Id(), c3 = Id(), c4 = Id();
+        var song = await AddAsync(ann, playlist, c1, "Song");
+        foreach (var chords in new[] { c2, c3 })
+            await Ok<Changed<SongRef>>(ann, HttpMethod.Post, $"/api/playlists/{playlist}/songs/{song}/variants", new AddVariantRequest { Chords = chords });
+        var other = await AddAsync(ann, playlist, c4, "Other");
+
+        // what the rows keep of the chords' headers
+        await using (var db = fixture.CreateContext())
+        {
+            foreach (var (chords, language, madeBy) in new[] { (c1, "ru", "maker-2"), (c2, (string?)null, (string?)null), (c3, "en", "maker-1"), (c4, "ru", "maker-1") })
+                await db.Chords.Where(x => x.SourceId == chords).ExecuteUpdateAsync(x => x.SetProperty(c => c.Language, language).SetProperty(c => c.MadeBy, madeBy));
+        }
+
+        var rows = (await Ok<SongList>(ann, HttpMethod.Get, $"/api/playlists/{playlist}/songs")).Rows.ToDictionary(x => x.SongId!.Value);
+        Assert.Equal(["ru", "en"], rows[song].Languages);
+        Assert.Equal(["maker-2", "maker-1"], rows[song].MadeBy);
+        Assert.Equal(["ru"], rows[other].Languages);
+        Assert.Equal(["maker-1"], rows[other].MadeBy);
+
+        var variants = (await PageAsync(ann, playlist, song)).Variants;
+        Assert.Equal([("ru", "maker-2"), (null, null), ("en", "maker-1")], variants.Select(x => (x.Chords.Language, x.Chords.MadeBy)));
+    }
+
+    [DatabaseFact]
     public async Task AnImportedPlaylistSyncsByItsRules()
     {
         var (ann, _) = await fixture.PersonAsync("ann");

@@ -34,6 +34,16 @@ public class ChordsItem
     public List<string> Kinds { get; set; } = [];
 
     /// <summary>
+    /// The language the song is sung in, a BCP 47 language tag ("en", "ru"), as the header states it.
+    /// </summary>
+    public string? Language { get; set; }
+
+    /// <summary>
+    /// Who made the item, as an opaque string, as the header names it.
+    /// </summary>
+    public string? MadeBy { get; set; }
+
+    /// <summary>
     /// The music service's track the item was made from, as its header states it (kept with the header); null when it
     /// was not made from one the shelf plays.
     /// </summary>

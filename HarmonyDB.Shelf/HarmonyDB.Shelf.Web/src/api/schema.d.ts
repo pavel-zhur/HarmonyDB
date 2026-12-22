@@ -1970,6 +1970,7 @@ export interface components {
             /** Format: int32 */
             capo?: number | null;
             timeSignature?: string | null;
+            language?: string | null;
         };
         ChordsContentResponse: {
             id: string;
@@ -1995,6 +1996,7 @@ export interface components {
             kinds: components["schemas"]["ChordsKind"][];
             attributes: components["schemas"]["ChordsAttributes"];
             marks: components["schemas"]["ChordsMarks"];
+            madeBy?: string | null;
             isPublic: boolean;
         };
         ChordsHeadersRequest: {
@@ -2093,6 +2095,8 @@ export interface components {
             title?: string | null;
             artists: string[];
             kinds: components["schemas"]["ChordsKind"][];
+            language?: string | null;
+            madeBy?: string | null;
         };
         ChordsSource: {
             key: string;
@@ -3152,6 +3156,8 @@ export interface components {
             /** Format: int32 */
             chordsCount: number;
             chordsIds: string[];
+            languages: string[];
+            madeBy: string[];
             cover?: string | null;
             /** Format: int32 */
             recordingsCount: number;

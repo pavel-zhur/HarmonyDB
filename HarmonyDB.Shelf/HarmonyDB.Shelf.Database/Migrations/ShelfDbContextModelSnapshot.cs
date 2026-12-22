@@ -282,6 +282,14 @@ namespace HarmonyDB.Shelf.Database.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("kinds");
 
+                    b.Property<string>("Language")
+                        .HasColumnType("text")
+                        .HasColumnName("language");
+
+                    b.Property<string>("MadeBy")
+                        .HasColumnType("text")
+                        .HasColumnName("made_by");
+
                     b.Property<Guid?>("MadeFromRecordingId")
                         .HasColumnType("uuid")
                         .HasColumnName("made_from_recording_id");

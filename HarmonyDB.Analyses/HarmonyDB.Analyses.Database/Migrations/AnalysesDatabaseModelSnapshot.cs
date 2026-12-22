@@ -44,6 +44,14 @@ namespace HarmonyDB.Analyses.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("created_by");
 
+                    b.Property<string>("Language")
+                        .HasColumnType("text")
+                        .HasColumnName("language");
+
+                    b.Property<string>("MadeBy")
+                        .HasColumnType("text")
+                        .HasColumnName("made_by");
+
                     b.Property<string>("MadeFromId")
                         .HasColumnType("text")
                         .HasColumnName("made_from_id");

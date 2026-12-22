@@ -429,6 +429,8 @@ public sealed class SongLists(ShelfDbContext db, PlaylistGate gate, Views views)
                 OtherPeople = others.Select(x => x.AccountId).Distinct().Count(),
                 ChordsCount = Chords.Count,
                 ChordsIds = Chords.Select(x => x.SourceId).ToList(),
+                Languages = Chords.Select(x => x.Language).OfType<string>().Distinct().ToList(),
+                MadeBy = Chords.Select(x => x.MadeBy).OfType<string>().Distinct().ToList(),
                 Cover = SongId is { } song ? covers.GetValueOrDefault(song) : null,
                 RecordingsCount = Recordings,
                 AddedAt = AddedAt,

@@ -30,6 +30,17 @@ public sealed record PutAnalysisRequest
     public MusicServiceTrack? MadeFrom { get; init; }
 
     /// <summary>
+    /// Who made it, as an opaque string of 1–200 characters, when there is someone to name. Given in the item's header.
+    /// </summary>
+    public string? MadeBy { get; init; }
+
+    /// <summary>
+    /// The language the song is sung in, when it is sung in one: a BCP 47 language tag whose language is in lower case
+    /// ("en", "ru", "pt-BR"), at most 35 characters. Given in the item's header.
+    /// </summary>
+    public string? Language { get; init; }
+
+    /// <summary>
     /// Its content in the source contract's kinds, each kept and given as it is put. The timeline is required; the sheet,
     /// when there is one, is to be one that can be read and drawn. A file of the analysis (<see cref="FileRef"/>: the
     /// recording, a separate instrument, a MIDI file) is named by its <see cref="FileRef.Name"/> and put next, in the

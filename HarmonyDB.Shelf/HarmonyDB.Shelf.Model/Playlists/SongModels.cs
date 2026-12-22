@@ -81,6 +81,18 @@ public record SongRow
     public required IReadOnlyList<string> ChordsIds { get; init; }
 
     /// <summary>
+    /// The languages the song is sung in as its variants' chords state them (BCP 47 language tags, "en", "ru"), as last
+    /// read: each once, in the variants' order; empty when none states one.
+    /// </summary>
+    public required IReadOnlyList<string> Languages { get; init; }
+
+    /// <summary>
+    /// Who made its variants' chords, as opaque strings, as last read: each once, in the variants' order; empty when
+    /// none names someone.
+    /// </summary>
+    public required IReadOnlyList<string> MadeBy { get; init; }
+
+    /// <summary>
     /// Its cover, an address the browser loads; none when it has none.
     /// </summary>
     public string? Cover { get; init; }

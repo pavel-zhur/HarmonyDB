@@ -217,9 +217,11 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
                     Key = attribute?.Key,
                     Bpm = attribute?.Bpm,
                     TimeSignature = attribute?.TimeSignature,
+                    Language = x.Language,
                 },
                 IsPublic = true,
                 MadeFrom = x is { MadeFromService: { } service, MadeFromId: { } track } ? new() { Service = service, Id = track } : null,
+                MadeBy = x.MadeBy,
             };
         }).ToList();
     }

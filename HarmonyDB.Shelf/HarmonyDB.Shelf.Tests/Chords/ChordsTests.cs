@@ -132,13 +132,14 @@ public sealed class ChordsTests(ShelfDatabaseFixture database) : IClassFixture<S
     public async Task TheRowKeepsWhatAReadingByIdGivesButNoLabel()
     {
         var title = (string?)"Its title";
+        var (language, madeBy) = ((string?)"en", (string?)"maker-1");
         var index = new FakeIndex
         {
             Answer = (_, _) => (HttpStatusCode.OK, new GetContentResponse
             {
                 Id = "kept",
                 State = ItemState.Open,
-                Header = FakeIndex.Header("kept", "A label for this person") with { Title = title, Artists = title == null ? [] : ["Someone"] },
+                Header = FakeIndex.Header("kept", "A label for this person") with { Title = title, Artists = title == null ? [] : ["Someone"], Attributes = new() { Language = language }, MadeBy = madeBy },
                 Content = new(),
             }),
         };
@@ -152,16 +153,20 @@ public sealed class ChordsTests(ShelfDatabaseFixture database) : IClassFixture<S
         }
 
         // a person's reading by id is kept (a source gives an item by its id to everyone alike), its label is not
-        await ReadAsync<ChordsContentResponse>(await client.SendAsync(FakeIndex.As(HttpMethod.Get, "/api/chords/kept", Guid.NewGuid(), Custom)));
+        var read = await ReadAsync<ChordsContentResponse>(await client.SendAsync(FakeIndex.As(HttpMethod.Get, "/api/chords/kept", Guid.NewGuid(), Custom)));
+        Assert.Equal(("en", "maker-1"), (read.Header!.Attributes.Language, read.Header.MadeBy));
         var row = await RowAsync();
         Assert.Equal("Its title", row.Title);
         Assert.Equal(["Someone"], row.Artists);
         Assert.Equal(["sheet"], row.Kinds);
+        Assert.Equal(("en", "maker-1"), (row.Language, row.MadeBy));
 
-        // an empty title later does not replace it
-        title = null;
+        // an empty title later does not replace it; the language and the maker are as the header states them
+        (title, language, madeBy) = (null, null, null);
         await ReadAsync<ChordsContentResponse>(await client.GetAsync("/api/chords/kept"));
-        Assert.Equal("Its title", (await RowAsync()).Title);
+        row = await RowAsync();
+        Assert.Equal("Its title", row.Title);
+        Assert.Equal((null, null), (row.Language, row.MadeBy));
     }
 
     [Fact]

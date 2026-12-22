@@ -115,7 +115,7 @@ public sealed class AnalysesTests : IAsyncLifetime
     {
         var recording = Bytes(5000, 1);
         var bass = Bytes(3000, 2);
-        var put = await PutAsync("song-1", WithFiles(stems: true), new() { Service = "youtube", Id = "track-1" });
+        var put = await PutAsync("song-1", WithFiles(stems: true), new() { Service = "youtube", Id = "track-1" }, "maker-1", "pt-BR");
         Assert.Equal(AnalysisStore.IdOf("analyses", "song-1"), put.Id);
         Assert.Equal(["bass.flac", "recording.mp3"], put.Files);
 
@@ -130,6 +130,7 @@ public sealed class AnalysesTests : IAsyncLifetime
         Assert.Equal(new Uri($"https://site.example/chords/{put.Id}"), header.Address);
         Assert.True(header.IsPublic);
         Assert.Equal(("youtube", "track-1"), (header.MadeFrom!.Service, header.MadeFrom.Id));
+        Assert.Equal(("maker-1", "pt-BR"), (header.MadeBy, header.Attributes.Language));
 
         var content = await _index.GetContent(Guest, put.Id, [ContentKind.Recording], null);
         Assert.Equal("recording.mp3", content.Content!.Recording!.Audio.File!.Name);
@@ -170,7 +171,7 @@ public sealed class AnalysesTests : IAsyncLifetime
     [DatabaseFact]
     public async Task PutAgainItKeepsItsIdAndLetsGoOfTheFilesItNoLongerNames()
     {
-        var put = await PutAsync("song-2", WithFiles(stems: true));
+        var put = await PutAsync("song-2", WithFiles(stems: true), madeBy: "maker-1", language: "en");
         await PutFileAsync(put.Id, "recording.mp3", "audio/mpeg", Bytes(100, 3));
         await PutFileAsync(put.Id, "bass.flac", "audio/flac", Bytes(100, 4));
         var kept = Directory.GetFiles(_folder, "bass.flac.*", SearchOption.AllDirectories);
@@ -180,7 +181,10 @@ public sealed class AnalysesTests : IAsyncLifetime
         Assert.Equal(put.Id, again.Id);
         Assert.Equal(["recording.mp3"], again.Files);
         Assert.False(File.Exists(kept.Single()));
-        Assert.Contains(ContentKind.Recording, (await HeaderAsync(put.Id)).Kinds);
+        var header = await HeaderAsync(put.Id);
+        Assert.Contains(ContentKind.Recording, header.Kinds);
+        // what is not told again is no longer stated
+        Assert.Equal((null, null), (header.MadeBy, header.Attributes.Language));
         Assert.Null(await _index.GetFile(Guest, put.Id, "bass.flac", null, false, null, null));
 
         // a file sent again replaces the kept one
@@ -202,6 +206,10 @@ public sealed class AnalysesTests : IAsyncLifetime
 
         await AssertError(await _write.PutAsync("analyses", Json(new { key = "song-4", title = "x", artists = Array.Empty<string>(), content = new { } })), HttpStatusCode.BadRequest, AnalysesErrorCodes.TimelineMissing);
 
+        // a language that is not a language tag with its language in lower case, an empty maker
+        foreach (var (madeBy, language) in new[] { ((string?)null, (string?)"EN"), (null, "english language"), (null, "e"), (null, ""), ("", "en") })
+            await AssertError(await _write.PutAsync("analyses", Json(new PutAnalysisRequest { Key = "song-5", Title = "x", Content = WithFiles(stems: false), MadeBy = madeBy, Language = language })), HttpStatusCode.BadRequest, AnalysesErrorCodes.BadRequest);
+
         // the source's own key does not write
         using var index = new HttpClient { BaseAddress = _write.BaseAddress };
         index.DefaultRequestHeaders.Add("X-Internal-Key", IndexKey);
@@ -222,9 +230,9 @@ public sealed class AnalysesTests : IAsyncLifetime
         },
     };
 
-    private async Task<PutAnalysisResponse> PutAsync(string key, Content content, MusicServiceTrack? madeFrom = null)
+    private async Task<PutAnalysisResponse> PutAsync(string key, Content content, MusicServiceTrack? madeFrom = null, string? madeBy = null, string? language = null)
     {
-        var response = await _write.PutAsync("analyses", Json(new PutAnalysisRequest { Key = key, Title = $"Title {key}", Artists = ["Artist"], Content = content, MadeFrom = madeFrom }));
+        var response = await _write.PutAsync("analyses", Json(new PutAnalysisRequest { Key = key, Title = $"Title {key}", Artists = ["Artist"], Content = content, MadeFrom = madeFrom, MadeBy = madeBy, Language = language }));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<PutAnalysisResponse>(SourceV2Json.Options))!;
     }
