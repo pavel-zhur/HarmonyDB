@@ -1,7 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using OneShelf.Collectives.Database;
-using OneShelf.Collectives.Database.Models;
 using OneShelf.Common.Database;
 using OneShelf.Illustrations.Database;
 using OneShelf.Illustrations.Database.Models;
@@ -15,21 +13,6 @@ namespace OneShelf.Common.Database.Transfer.Tool;
 /// </summary>
 internal static class CosmosExport
 {
-    /// <summary>
-    /// Settings: Source, the export of the collectives' container.
-    /// </summary>
-    public static async Task<bool> LoadCollectives(CollectivesDatabase target, IConfigurationSection settings)
-    {
-        var documents = 0;
-        foreach (var line in File.ReadLines(GetSetting(settings, "Source")))
-        {
-            await target.UpsertCollective(DocumentJson.Deserialize<Collective>(line));
-            documents++;
-        }
-
-        return Compare("collectives", documents, await target.Collectives.CountAsync());
-    }
-
     /// <summary>
     /// Settings: PromptsSource and IllustrationsSource, the exports of the prompts' and the illustrations' containers.
     /// Every illustration gets its copies, made from its image; the public addresses the documents had are not taken.

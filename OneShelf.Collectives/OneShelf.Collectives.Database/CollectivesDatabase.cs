@@ -13,13 +13,6 @@ public class CollectivesDatabase(DbContextOptions<CollectivesDatabase> options) 
     public const string PostgreSqlMigrationsAssembly = "OneShelf.Collectives.Database.PostgreSqlMigrations";
 
     /// <summary>
-    /// The own chords written in the old shelf, by a Telegram user: read only by the one-off move into
-    /// <see cref="AuthoredCollectives"/> (OneShelf.Collectives.Move.Tool), which leaves only the deleted ones here, and
-    /// filled only by the transfer from Cosmos DB (<see cref="UpsertCollective"/>).
-    /// </summary>
-    public required DbSet<Collective> Collectives { get; set; }
-
-    /// <summary>
     /// The own chords authored by an opaque name of a person.
     /// </summary>
     public required DbSet<AuthoredCollective> AuthoredCollectives { get; set; }
@@ -44,23 +37,9 @@ public class CollectivesDatabase(DbContextOptions<CollectivesDatabase> options) 
         await this.UpsertAsync(collective);
     }
 
-    public async Task UpsertCollective(Collective collective)
-    {
-        Validator.ValidateObject(collective, new(collective));
-        await this.UpsertAsync(collective);
-    }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-
-        modelBuilder.Entity<Collective>(x =>
-        {
-            x.Property(x => x.Id).ValueGeneratedNever();
-            x.Property(x => x.Versions).HasJsonbConversion();
-            x.HasIndex(x => x.CreatedByUserId);
-            x.HasIndex(x => x.LatestVisibility);
-        });
 
         modelBuilder.Entity<AuthoredCollective>(x =>
         {
