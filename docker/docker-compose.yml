@@ -365,14 +365,14 @@ services:
     networks:
       - shelf-web
 
-  # True (HarmonyDB.True.Web): its own app and nginx with the shelf's content policy; the guest's reading of the API
+  # True (HarmonyDB.True.Web): its own app and nginx; the guest's reading of the API
   # goes on to shelf-api, the pages to true-pages.
   true-web:
     build:
       context: ../HarmonyDB.True/HarmonyDB.True.Web
       dockerfile: docker/Dockerfile
       target: web
-      # the shelf's web: its chord sheet's drawing, and its web servers' headers and proxies in front
+      # the shelf's web: its chord sheet's drawing, and its web servers' proxies in front
       additional_contexts:
         shelf-web: ../HarmonyDB.Shelf/HarmonyDB.Shelf.Web
     environment:
@@ -399,6 +399,8 @@ services:
     environment:
       TRUE_SITE_ORIGIN: ${TRUE_SITE_ORIGIN}
       TRUE_API: http://shelf-api.shelf-web
+      TRUE_GOOGLE_TAG_ID: ${TRUE_GOOGLE_TAG_ID}
+      TRUE_YANDEX_METRIKA_ID: ${TRUE_YANDEX_METRIKA_ID}
     depends_on:
       - shelf-api
     networks:

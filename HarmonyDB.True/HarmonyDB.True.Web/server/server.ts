@@ -10,6 +10,7 @@
 // Environment:
 //   TRUE_SITE_ORIGIN   the address the site is opened at, e.g. https://… (no slash at the end)
 //   TRUE_API           shelf-api, inside; it is asked as a guest, and told the reader's address (X-Forwarded-For)
+//   TRUE_GOOGLE_TAG_ID, TRUE_YANDEX_METRIKA_ID   the visit counters' numbers (src/counters.ts); empty: no such counter
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync } from 'node:fs';
@@ -21,6 +22,16 @@ const origin = process.env.TRUE_SITE_ORIGIN ?? '';
 if (!/^https?:\/\/[A-Za-z0-9.-]+(:[0-9]+)?$/.test(origin)) throw new Error(`TRUE_SITE_ORIGIN is not set right: '${origin}'`);
 const api = process.env.TRUE_API ?? '';
 if (!/^https?:\/\/[^/]+$/.test(api)) throw new Error(`TRUE_API is not set right: '${api}'`);
+
+function counter(setting: string, form: RegExp): string {
+    const id = process.env[setting] ?? '';
+    if (id && !form.test(id)) throw new Error(`${setting} is not set right: '${id}'`);
+    return id;
+}
+const counters = Object.fromEntries(Object.entries({
+    'google-tag': counter('TRUE_GOOGLE_TAG_ID', /^G-[A-Z0-9]+$/),
+    'yandex-metrika': counter('TRUE_YANDEX_METRIKA_ID', /^[0-9]+$/),
+}).filter(([, id]) => id));
 
 const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 
@@ -88,6 +99,7 @@ async function answer(request: IncomingMessage, response: ServerResponse): Promi
         title: head.title,
         description: head.description,
         place: head.missing ? null : { origin, rest: address.pathname.slice(language.length + 1).replace(/\/+$/, '') || '/' },
+        counters,
         body,
         answers,
     });

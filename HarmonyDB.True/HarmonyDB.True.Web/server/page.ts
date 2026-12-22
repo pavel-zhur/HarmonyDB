@@ -16,6 +16,8 @@ export interface Page {
     description: string;
     /** The site's origin and the page's path after the language; null when there is no such page. */
     place: { origin: string; rest: string } | null;
+    /** The visit counters' numbers, by the names src/counters.ts reads them by. */
+    counters: Record<string, string>;
     body: string;
     answers: Record<string, unknown>;
 }
@@ -24,7 +26,7 @@ export function escaped(text: string): string {
     return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 }
 
-function headOf({ language, title, description, place }: Page): string {
+function headOf({ language, title, description, place, counters }: Page): string {
     const at = (code: string) => escaped(`${place!.origin}/${code}${place!.rest}`);
     return [
         ...(place ? [
@@ -40,6 +42,7 @@ function headOf({ language, title, description, place }: Page): string {
         ...languages.map(one => one.code === language
             ? `<meta property="og:locale" content="${one.locale}">`
             : `<meta property="og:locale:alternate" content="${one.locale}">`),
+        ...Object.entries(counters).map(([name, id]) => `<meta name="${name}" content="${escaped(id)}">`),
     ].join('\n    ');
 }
 

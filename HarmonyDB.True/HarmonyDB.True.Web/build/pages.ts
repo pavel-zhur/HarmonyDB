@@ -16,7 +16,7 @@ export function pages(): Plugin {
                 const code = (context.originalUrl ?? '/').split(/[/?#]/)[1];
                 const language = languages.find(one => one.code === code)?.code ?? source;
                 const { title, description } = words[language];
-                return documentOf(html, { language, title, description, place: null, body: '', answers: {} });
+                return documentOf(html, { language, title, description, place: null, counters: {}, body: '', answers: {} });
             },
         },
     };

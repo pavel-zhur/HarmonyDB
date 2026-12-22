@@ -8,10 +8,12 @@ import '@fontsource-variable/piazzolla';
 import '@fontsource-variable/piazzolla/wght-italic.css';
 import '@fontsource-variable/onest';
 import { Answers, drawFrom } from './answers.ts';
+import { startCounters } from './counters.ts';
 import { routes } from './routes.tsx';
 import { loadWords } from './words.ts';
 
 await loadWords();
+startCounters();
 drawFrom(new Answers(JSON.parse(document.getElementById('answers')!.textContent!) as Record<string, unknown>));
 
 const root = document.getElementById('root')!;
