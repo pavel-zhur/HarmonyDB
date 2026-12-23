@@ -26,6 +26,7 @@ public sealed class TrueSongs(ShelfDbContext db, PlaylistGate gate, IOptionsMoni
             Title = x.Title,
             Artists = x.Artists,
             Language = x.Language,
+            ChordsId = x.ChordsId,
             AddedAt = x.AddedAt,
             OnHome = x.OnHome,
         }).ToList();
@@ -46,7 +47,7 @@ public sealed class TrueSongs(ShelfDbContext db, PlaylistGate gate, IOptionsMoni
         var chords = (await db.PlaylistSongItems.AsNoTracking().SeenBy(null)
                 .Where(x => x.Song.PlaylistId == playlistId && x.Chords != null)
                 .OrderBy(x => x.Position).ThenBy(x => x.Id)
-                .Select(x => new { x.SongId, x.Chords!.Language, x.Chords.MadeBy })
+                .Select(x => new { x.SongId, x.Chords!.Language, x.Chords.MadeBy, x.Chords.SourceId })
                 .ToListAsync(cancellationToken))
             .ToLookup(x => x.SongId);
         var kept = await db.TrueSongs.AsNoTracking().Where(x => x.Song.PlaylistId == playlistId).ToDictionaryAsync(x => x.SongId, cancellationToken);
@@ -60,6 +61,7 @@ public sealed class TrueSongs(ShelfDbContext db, PlaylistGate gate, IOptionsMoni
                 // the first variant is the one the site shows
                 Language = chords[x.Id].FirstOrDefault()?.Language,
                 MadeBy = chords[x.Id].FirstOrDefault()?.MadeBy,
+                ChordsId = chords[x.Id].FirstOrDefault()?.SourceId,
                 Visits = kept.GetValueOrDefault(x.Id)?.Visits ?? 0,
                 OnHome = kept.GetValueOrDefault(x.Id)?.OnHome ?? false,
             })

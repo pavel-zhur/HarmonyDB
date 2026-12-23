@@ -15,7 +15,7 @@ export { NodeHtml, RepresentationSettings, SheetKey } from '../../../HarmonyDB.S
 export { NoteAlteration } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/lib/common/HarmonyDB.Common/NoteAlteration';
 export { MenuItem, Popover } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Popover';
 export { Qr } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Qr';
-export { PlayerShell, WaitBox } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/player/PlayerShell';
+export { PlayerShell, Ring, WaitBox } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/player/PlayerShell';
 
 export type Schemas = components['schemas'];
 

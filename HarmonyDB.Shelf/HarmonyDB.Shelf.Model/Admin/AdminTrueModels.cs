@@ -87,6 +87,8 @@ public record AdminTrueSong
 
     public string? MadeBy { get; init; }
 
+    public string? ChordsId { get; init; }
+
     public required DateTimeOffset AddedAt { get; init; }
 
     public required long Visits { get; init; }

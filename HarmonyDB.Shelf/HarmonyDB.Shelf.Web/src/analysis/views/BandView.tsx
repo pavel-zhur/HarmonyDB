@@ -1,7 +1,7 @@
 // The band chart: the song as players read it from a page — its parts down the left, beside each its bars, four to a
 // group, each with its chords and what is said to the players over it. Bars that a part plays over again at once are
-// written once, with how many times. The part and the bar that sound are lit, and which time it is said; a tap on a bar
-// plays from there, on a part's name from its start.
+// written once, with how many times. The part and the bar that sound are lit, a line going through the bar, and which
+// time it is said; a tap on a bar plays from there, on a part's name from its start.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Schemas } from '../../api/client';
@@ -65,14 +65,26 @@ export function BandView({ chart, zoom }: { chart: Chart; zoom: number }) {
         const bars = [...box.current!.querySelectorAll<HTMLElement>('.an-bbar')];
         for (const bar of bars) bar.style.removeProperty('--fit');
         const fits = bars.map(bar => {
-            const names = [...bar.children].filter(one => !one.classList.contains('an-bnote'));
+            const names = [...bar.children].filter(one => !one.matches('.an-bnote, .an-ghead'));
             return bar.clientWidth / names.reduce((sum, one) => sum + one.getBoundingClientRect().width + 6, 8);
         });
         bars.forEach((bar, i) => { if (fits[i]! < 1) bar.style.setProperty('--fit', String(Math.max(0.5, fits[i]!))); });
     }, [parts, inRow, width, zoom, view]);
 
     const [now, setNow] = useState(-1);
-    useAnalysisClock(useCallback((position: number) => setNow(played.findIndex(one => position >= one.start && position < one.end)), [played]));
+    // the line through it: it stands in the bar that sounds, once that is drawn
+    const head = useRef<HTMLElement | null>(null), gone = useRef(0);
+    const placeHead = useCallback((el: HTMLElement | null) => {
+        head.current = el;
+        if (el) el.style.left = `${gone.current * 100}%`;
+    }, []);
+    useAnalysisClock(useCallback((position: number) => {
+        const i = played.findIndex(one => position >= one.start && position < one.end), bar = played[i];
+        if (bar) gone.current = (position - bar.start) / (bar.end - bar.start);
+        setNow(i);
+        // (at a bar's first moment the line drawn is still the one before's)
+        if (head.current?.dataset.played === String(i)) placeHead(head.current);
+    }, [played, placeHead]));
     const place = played[now]?.place;
 
     return (
@@ -91,6 +103,7 @@ export function BandView({ chart, zoom }: { chart: Chart; zoom: number }) {
                                                 onClick={() => analysisPlayer.playFrom(passage.times[here?.time ?? 0]![b]!.start)}>
                                                 {bar.note && <span className="an-bnote" title={bar.note}>{bar.note}</span>}
                                                 {bar.chords.map((chord, i) => (chord.name ? <ChordLabel key={i} name={chord.name} /> : <span key={i}>{chord.kind === 'stop' ? 'X' : 'N.C.'}</span>))}
+                                                {here?.bar === b && <span className="an-ghead" key={now} data-played={now} ref={placeHead} />}
                                             </button>
                                         ))}
                                     </div>

@@ -8,6 +8,7 @@ import { useChordsView } from '../../chords/view';
 import { planLabels } from '../fit';
 import { useTranslation } from 'react-i18next';
 import { analysisPlayer, useAnalysisClock } from '../clock';
+import { beatIn } from '../head';
 import { barAt, type Piece, type Bar, type Part } from '../piece';
 import { ChordLabel, partName, useChangeWords } from '../marks';
 
@@ -88,12 +89,10 @@ export function GridView({ piece, zoom }: { piece: Piece; zoom: number }) {
         let beat: HTMLButtonElement | null = null;
         if (b >= 0) {
             const bar = piece.bars[b]!, lead = bar.lacks?.end === 'start' ? bar.lacks.beats : 0, cells = bar.beats.length + (bar.lacks?.beats ?? 0);
-            let k = 0;
-            while (k + 1 < bar.beats.length && bar.beats[k + 1]! <= position) k++;
-            beat = beatEls.current[b]?.[k] ?? null;
-            const end = k + 1 < bar.beats.length ? bar.beats[k + 1]! : bar.end, start = bar.beats[k]!;
+            const gone = beatIn(bar.beats, bar.end, position);
+            beat = beatEls.current[b]?.[Math.min(bar.beats.length - 1, Math.floor(gone))] ?? null;
             const head = heads.current[b];
-            if (head) head.style.left = `${(lead + k + Math.min(1, Math.max(0, (position - start) / Math.max(0.001, end - start)))) / cells * 100}%`;
+            if (head) head.style.left = `${(lead + gone) / cells * 100}%`;
         }
         if (beat !== was.beat) {
             was.beat?.classList.remove('now');

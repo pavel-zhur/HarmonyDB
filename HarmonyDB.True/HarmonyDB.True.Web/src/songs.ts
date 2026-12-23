@@ -15,6 +15,8 @@ export interface Song {
     language: string | null;
     /** When it came to the list (ISO 8601). */
     added: string;
+    /** Its chords; null when it has none. */
+    chordsId: string | null;
     /** Whether it is chosen for the home page. */
     onHome: boolean;
 }
@@ -57,15 +59,12 @@ export async function allSongs(): Promise<Song[]> {
         // the language alone, without its country or script: songs are put together by it
         language: song.language?.split('-')[0] ?? null,
         added: song.addedAt,
+        chordsId: song.chordsId ?? null,
         onHome: song.onHome,
     }));
 }
 
-async function chordsOf(songId: string): Promise<Chords | null> {
-    const { showcasePlaylistId: playlist } = await read<Got<'/api/app/configuration'>>('/api/app/configuration');
-    if (!playlist) return null;
-    const song = await read<Got<'/api/playlists/{id}/songs/{songId}'>>(`/api/playlists/${playlist}/songs/${encodeURIComponent(songId)}`);
-    const id = song.variants[0]?.chords?.id;
+async function chordsOf({ chordsId: id }: Song): Promise<Chords | null> {
     if (!id) return null;
     const chords = await read<Got<'/api/chords/{id}'>>(`/api/chords/${encodeURIComponent(id)}?kinds=sheet`);
     const facts = chords.header?.attributes;
@@ -100,8 +99,8 @@ export function useSongs(): Song[] | 'failed' | undefined {
 }
 
 /** The chords of one song; `null` when it has none. */
-export function useChords(songId: string): Chords | null | 'failed' | undefined {
-    return useRead(() => chordsOf(songId), `chords ${songId}`);
+export function useChords(song: Song): Chords | null | 'failed' | undefined {
+    return useRead(() => chordsOf(song), `chords ${song.id}`);
 }
 
 /** How long ago, in the page's language: "3 days ago", "2 weeks ago". */

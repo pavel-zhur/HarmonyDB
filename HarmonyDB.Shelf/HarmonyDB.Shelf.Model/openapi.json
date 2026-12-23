@@ -12310,6 +12310,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "chordsId": {
+            "type": "string",
+            "nullable": true
+          },
           "onHome": {
             "type": "boolean"
           }

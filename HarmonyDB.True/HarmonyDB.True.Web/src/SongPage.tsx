@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Portrait } from './Portrait.tsx';
 import { useHead } from './head.ts';
 import { artistAddress, songsAddress } from './places.ts';
-import { ChordsViewProvider, PlayerShell, WaitBox, sheetFromApi } from './shelf.ts';
+import { ChordsViewProvider, PlayerShell, Ring, WaitBox, sheetFromApi } from './shelf.ts';
 import { slug } from './slugs.ts';
 import { countVisit, day, useChords, useSongs, type Chords, type Song } from './songs.ts';
 import { language } from './words.ts';
@@ -52,14 +52,13 @@ export function SongPage() {
 
 function Found({ song }: { song: Song }) {
     const { t } = useTranslation();
-    const chords = useChords(song.id);
+    const chords = useChords(song);
 
     useEffect(() => {
         countVisit(song.id);
     }, [song]);
 
     if (chords === 'failed') return <main><p className="page-said">{t('songsFailed')}</p></main>;
-    if (chords === undefined) return <main />;
 
     const facts = chords && [
         chords.key && t('factKey', { key: chords.key }),
@@ -87,11 +86,13 @@ function Found({ song }: { song: Song }) {
                 </p>
                 <p className="page-facts">
                     {facts && <span>{facts}</span>}
-                    <span>{chords?.madeBy ? t('workedOutBy', { who: chords.madeBy, when }) : t('workedOut', { when })}</span>
+                    {/* (what is said here comes with the chords: till then the line keeps its height) */}
+                    <span>{chords === undefined ? '\u00a0' : chords?.madeBy ? t('workedOutBy', { who: chords.madeBy, when }) : t('workedOut', { when })}</span>
                 </p>
                 <PaperName />
             </header>
-            {chords ? <Music key={song.id} song={song} chords={chords} /> : <p className="page-said">{t('noSheet')}</p>}
+            {chords === undefined ? <p className="song-coming" role="status"><Ring part={null} turning /><span>{t('viewLoading')}</span></p>
+                : chords ? <Music key={song.id} song={song} chords={chords} /> : <p className="page-said">{t('noSheet')}</p>}
         </main>
     );
 }

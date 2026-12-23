@@ -25,6 +25,8 @@
 .ls-barbg, .ls-beatbg, .ls-hit { fill: transparent; }
 .ls-barbg.now { fill: color-mix(in srgb, var(--accent) 9%, transparent); }
 .ls-beatbg.now { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
+.ls-head { fill: var(--accent); opacity: 0; pointer-events: none; }
+.ls-head.now { opacity: .7; }
 .ls-mark.now text, .ls-mark.now .ls-solid { fill: var(--accent); }
 
 .ls-hit { cursor: pointer; pointer-events: all; }

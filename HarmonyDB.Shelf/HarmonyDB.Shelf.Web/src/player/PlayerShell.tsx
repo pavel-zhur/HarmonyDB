@@ -13,7 +13,7 @@ export function PauseIcon() {
 const percent = (part: number) => `${Math.floor(part * 100)}%`;
 
 /** `part`: how much has come, 0…1; null: not known. `turning`: it is waited for. */
-function Ring({ part, turning }: { part: number | null; turning: boolean }) {
+export function Ring({ part, turning }: { part: number | null; turning: boolean }) {
     return (
         <svg className={turning ? 'pl-ring turning' : 'pl-ring'} viewBox="0 0 40 40" aria-hidden="true">
             <circle cx="20" cy="20" r="18" pathLength="100" />

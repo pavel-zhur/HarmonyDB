@@ -1,5 +1,5 @@
 // The score (MusicXML), engraved: its parts chosen to show (all at first), the bar that sounds lit by the score's
-// own times on the recording, a tap on a bar plays from there. A score without times is drawn only, and says so.
+// own times on the recording, a line going through its notes, a tap on a bar plays from there. A score without times is drawn only, and says so.
 // Chord symbols are written as the score writes them, no chord (N.C.) among them, a chord symbol written with an offset
 // stands at its own time, and a free time has no time signature (score/engraving.ts).
 
@@ -13,12 +13,15 @@ import { useOnPaper } from '../paper';
 import { scorePartNames, usePartName } from '../partNames';
 import { movedScore } from '../moved';
 import { useChordsView } from '../../chords/view';
-import { doubleSigns, freeTime, placeHarmonies, teachEngraver } from './score/engraving';
+import { shareIn } from '../head';
+import { doubleSigns, freeTime, placeHarmonies, staffPlaces, teachEngraver } from './score/engraving';
+import { placeOf, stopsOf, type Stop } from './score/places';
 
 // On paper (paper.ts) the score is drawn in parts a page of A4 holds, px.
 const PAPER = { width: 700, height: 860 };
 
-interface Box { left: number; top: number; width: number; height: number }
+/** A bar's place, px; and where in it the music is at each of its moments (0 … 1 of its length). */
+interface Box { left: number; top: number; width: number; height: number; stops: Stop[] }
 
 /** The score with its parts named as the person reads them (partNames.ts): in the part list, and so as the engraving writes them. */
 function namedScore(xml: string, names: readonly string[]): string {
@@ -66,15 +69,22 @@ export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score
         engraver.render();
         // where each bar stands: the measures of every staff shown, together
         const unit = 10 * engraver.Zoom, list = engraver.GraphicSheet.MeasureList;
-        setBoxes(list.map(staves => {
+        const placed = list.map((staves): Box => {
             // (the measures of the parts not shown are in the list too, not laid out)
             const drawn = staves.filter(m => m?.PositionAndShape && m.ParentStaff?.ParentInstrument?.Visible && m.PositionAndShape.Size.width > 0);
-            if (!drawn.length) return { left: 0, top: 0, width: 0, height: 0 };
+            if (!drawn.length) return { left: 0, top: 0, width: 0, height: 0, stops: [] };
             // across its staves: from the top line of the first to the bottom line of the last (a staff is 4 units high)
             const first = drawn[0]!.PositionAndShape;
             const top = Math.min(...drawn.map(m => m!.PositionAndShape.AbsolutePosition.y));
             const bottom = Math.max(...drawn.map(m => m!.PositionAndShape.AbsolutePosition.y)) + 4;
-            return { left: first.AbsolutePosition.x * unit, top: (top - 2) * unit, width: first.Size.width * unit, height: (bottom - top + 4) * unit };
+            const length = drawn[0]!.parentSourceMeasure.Duration.RealValue;
+            const stops = stopsOf(drawn.map(staffPlaces), length, drawn[0]!.beginInstructionsWidth, first.Size.width).map(({ at, x }) => ({ at: at / length, x: x * unit }));
+            return { left: first.AbsolutePosition.x * unit, top: (top - 2) * unit, width: first.Size.width * unit, height: (bottom - top + 4) * unit, stops };
+        });
+        // the line goes on over the bar line to the next bar's first note, while the row does
+        setBoxes(placed.map((box, i) => {
+            const next = placed[i + 1];
+            return next?.stops.length && next.left > box.left ? { ...box, stops: [...box.stops.slice(0, -1), { at: 1, x: next.left + next.stops[0]!.x - box.left }] } : box;
         }));
     }, [hidden, zoom, paper, excerpt]);
 
@@ -141,11 +151,16 @@ export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score
             b = 0;
             while (b + 1 < bars.length && bars[b + 1]!.beats[0]! <= position + 0.001) b++;
         }
-        if (b === lit.current) return;
-        marks.current[lit.current]?.classList.remove('now');
-        marks.current[b]?.classList.add('now');
-        lit.current = b;
-    }, [times]);
+        if (b !== lit.current) {
+            marks.current[lit.current]?.classList.remove('now');
+            marks.current[b]?.classList.add('now');
+            lit.current = b;
+        }
+        const head = marks.current[b]?.firstElementChild as HTMLElement | null | undefined, stops = boxes[b]?.stops;
+        if (!head || !stops?.length) return;
+        const share = shareIn(bars[b]!.beats, bars[b + 1]?.beats[0] ?? times.end, position, bars[b]!.timeSignature);
+        head.style.transform = `translateX(${(share < 1 ? placeOf(stops, share) : stops.at(-1)!.x) - 1}px)`;
+    }, [times, boxes]);
     // (the bars drawn anew: the one that sounds is lit in them again)
     useEffect(() => {
         marks.current[lit.current]?.classList.remove('now');
@@ -176,7 +191,7 @@ export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score
                 {times && boxes.map((box, i) => (i < times.bars.length && box.width > 0 ? (
                     <div key={i} ref={el => { marks.current[i] = el; }} className="an-smeasure" role="button" tabIndex={-1} title={t('analysis.barN', { n: i + (excerpt ?? 1) })}
                         style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
-                        onClick={() => analysisPlayer.playFrom(times.bars[i]!.beats[0]!)} />
+                        onClick={() => analysisPlayer.playFrom(times.bars[i]!.beats[0]!)}><span className="an-ghead" /></div>
                 ) : null))}
             </div>
         </div>

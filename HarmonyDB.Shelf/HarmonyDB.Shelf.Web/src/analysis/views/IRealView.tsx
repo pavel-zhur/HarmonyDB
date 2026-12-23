@@ -1,6 +1,6 @@
 // The analysis as iReal Pro writes a chart (ireal.ts): sixteen cells a row, a cell to a beat, a part beginning a row
 // under its section's mark, each chord in the cell of its beat, a slash where the chord before goes on; the meter where
-// it changes, the key and the tempo where they change; the bar that sounds lit, a tap plays from a bar. A chord too
+// it changes, the key and the tempo where they change; the bar that sounds lit, a line going through its cells, a tap plays from a bar. A chord too
 // wide for its cells is drawn narrower, step by step: its bass under it, its kind on two lines, its kind smaller, and
 // only then its root smaller. When the analysis has its iReal Pro chart, it opens in the app.
 
@@ -8,9 +8,10 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { chordNameHtml, useChordsView } from '../../chords/view';
 import { analysisPlayer, useAnalysisClock } from '../clock';
+import { beatIn } from '../head';
 import { barAt, type Piece } from '../piece';
 import { useChangeWords } from '../marks';
-import { chordPieces, irealBass, kindLines, rowsOf, writtenBars, type Entry, type WrittenBar } from './ireal';
+import { cellPlace, chordPieces, irealBass, kindLines, rowsOf, writtenBars, type Entry, type WrittenBar } from './ireal';
 
 /** A section's mark: the intro "i", the others a letter each label, in the order the labels come; at its part's first bar. */
 function marksOf(piece: Piece): Map<number, string> {
@@ -105,10 +106,19 @@ export function IRealView({ piece, link, title, artists, zoom }: { piece: Piece;
     const lit = useRef(-1);
     const onTime = useCallback((position: number) => {
         const b = barAt(piece, position);
-        if (b === lit.current) return;
-        els.current[lit.current]?.classList.remove('now');
-        els.current[b]?.classList.add('now');
-        lit.current = b;
+        if (b !== lit.current) {
+            els.current[lit.current]?.classList.remove('now');
+            els.current[b]?.classList.add('now');
+            lit.current = b;
+        }
+        const el = els.current[b];
+        if (!el) return;
+        // (the cells of a crowded bar are not of one width)
+        const bar = piece.bars[b]!, lead = bar.lacks?.end === 'start' ? bar.lacks.beats : 0, whole = bar.beats.length + (bar.lacks?.beats ?? 0);
+        const row = el.querySelector<HTMLElement>('.an-ircells')!, cells = [...row.children] as HTMLElement[];
+        const at = cellPlace((lead + beatIn(bar.beats, bar.end, position)) / whole, bar.timeSignature, cells.length), k = Math.min(cells.length - 1, Math.floor(at));
+        const from = cells[k]!.offsetLeft, to = cells[k + 1]?.offsetLeft ?? row.offsetLeft + row.offsetWidth;
+        el.querySelector<HTMLElement>(':scope > .an-ghead')!.style.transform = `translateX(${from + (at - k) * (to - from)}px)`;
     }, [piece]);
     useAnalysisClock(onTime);
 
@@ -150,6 +160,7 @@ export function IRealView({ piece, link, title, artists, zoom }: { piece: Piece;
                         </span>
                     ))}
                 </span>
+                <span className="an-ghead" />
             </button>
         );
     };

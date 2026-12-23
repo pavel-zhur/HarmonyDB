@@ -360,6 +360,24 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .song-said {
     color: var(--quiet);
 }
+/* the song's name is here, its chords are on their way */
+.song-coming {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-top: 2.5rem;
+    color: var(--quiet);
+}
+.song-coming .pl-ring {
+    position: static;
+    flex: none;
+    width: 2.2rem;
+    height: 2.2rem;
+    stroke: var(--rule);
+}
+.song-coming .pl-ring .come {
+    stroke: var(--chord);
+}
 
 /* the lyrics in the page's own face, the chords fly over their words at any width */
 .song-text {

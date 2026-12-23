@@ -19,6 +19,11 @@ public record TrueSongRow
     public required DateTimeOffset AddedAt { get; init; }
 
     /// <summary>
+    /// The chords the site shows for it, those of its first variant; null when it has none.
+    /// </summary>
+    public string? ChordsId { get; init; }
+
+    /// <summary>
     /// Whether it is chosen for the home page.
     /// </summary>
     public required bool OnHome { get; init; }

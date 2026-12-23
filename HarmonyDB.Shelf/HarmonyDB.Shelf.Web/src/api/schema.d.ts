@@ -3550,6 +3550,7 @@ export interface components {
             language?: string | null;
             /** Format: date-time */
             addedAt: string;
+            chordsId?: string | null;
             onHome: boolean;
         };
         UndoOnly: {
