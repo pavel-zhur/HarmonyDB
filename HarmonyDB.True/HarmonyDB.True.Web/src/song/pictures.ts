@@ -5,6 +5,8 @@ const PAPER = { width: 700, height: 1027, margin: 45 };       // px; the page is
 const DOTS = 2.5;
 /** Lines of the text stand into each other by less than this, px: the chords of one over the room under the other. */
 const OVERLAP = 8;
+/** A page ends as much above what the next begins with, px: a frame's line stands half over its edge. */
+const EDGE = 1;
 /** What a page does not end in the middle of. */
 const WHOLE = '.page-head, .an-grow, .an-irr, .an-bpart, .an-trow, .ls-sys, .an-scorehost svg, .sheet .chords-line';
 /** What stands over another and does not end a page: a part's name, a change of the key. */
@@ -17,27 +19,36 @@ const dataUrl = (blob: Blob) => new Promise<string>((done, failed) => {
     reader.readAsDataURL(blob);
 });
 
-/** The page's styles as one text; of the faces, those it shows, in it whole: a picture asks for no files. */
+/**
+ * The page's styles as one text; of the faces, those it shows, in it whole: a picture asks for no files. The rest is
+ * the styles as they are written: said back by the browser rule by rule (cssText), a `font` with a var() in it is lost.
+ */
 async function styles(): Promise<string> {
     const shown = new Set([...document.fonts].filter(face => face.status === 'loaded').map(face => `${face.family.replace(/["']/g, '')} ${face.style} ${face.unicodeRange}`));
-    const texts = await Promise.all([...document.styleSheets].flatMap(sheet => [...sheet.cssRules].map(async rule => {
-        if (!(rule instanceof CSSFontFaceRule)) return rule.cssText;
+    const faces = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules].filter(rule => rule instanceof CSSFontFaceRule).map(async rule => {
         const said = (name: string) => rule.style.getPropertyValue(name).trim();
         if (!shown.has(`${said('font-family').replace(/["']/g, '')} ${said('font-style') || 'normal'} ${said('unicode-range') || 'U+0-10FFFF'}`)) return '';
         const [address, url] = /url\("?([^")]+)"?\)/.exec(said('src'))!;
         const file = await fetch(new URL(url!, sheet.href ?? location.href));
         if (!file.ok) throw new Error(`${url}: ${file.status}`);
         return rule.cssText.replace(address, `url(${await dataUrl(await file.blob())})`);
-    })));
-    return texts.join('\n');
+    }));
+    const written = [...document.styleSheets].map(async sheet => {
+        if (!sheet.href) return sheet.ownerNode!.textContent!;
+        const file = await fetch(sheet.href);
+        if (!file.ok) throw new Error(`${sheet.href}: ${file.status}`);
+        return file.text();
+    });
+    return [...await Promise.all(faces), ...(await Promise.all(written)).map(text => text.replace(/@font-face\s*\{[^}]*\}/g, ''))].join('\n');
 }
 
 /** Where the pages begin, px from the top; the last is where all ends. */
 function cuts(page: HTMLElement): number[] {
     const { top, height } = page.getBoundingClientRect();
-    // a block with all that is in it, which may stand over its own box: the chords over their line
+    // a block with all that is in it, which may stand over its own box: the chords over their line (a drawing is as
+    // high as what is drawn in it; the boxes of its music signs are far higher than the signs)
     const blocks = [...page.querySelectorAll(WHOLE)].map(block => {
-        const boxes = [block, ...block instanceof SVGElement && block.closest('.an-scorehost') ? [] : block.querySelectorAll('*')].map(one => one.getBoundingClientRect()).filter(box => box.height > 0);
+        const boxes = [block, ...block instanceof SVGElement ? [] : block.querySelectorAll('*')].map(one => one.getBoundingClientRect()).filter(box => box.height > 0);
         return { head: block.matches(HEADS), top: Math.min(...boxes.map(box => box.top)) - top, bottom: Math.max(...boxes.map(box => box.bottom)) - top };
     }).filter(block => block.bottom > block.top);
     const at = [0];
@@ -45,12 +56,12 @@ function cuts(page: HTMLElement): number[] {
         const from = at.at(-1)!;
         let cut = from + PAPER.height;
         for (let again = true; again;) {
-            const split = blocks.find(block => block.top > from + 1 && block.top < cut - 1 && block.bottom > cut + OVERLAP);
-            if (split) cut = split.top;
+            const split = blocks.find(block => block.top > from + 2 * EDGE && block.top < cut - EDGE && block.bottom > cut + OVERLAP);
+            if (split) cut = split.top - EDGE;
             again = !!split;
-            const above = blocks.filter(block => block.bottom <= cut + OVERLAP && block.top > from + 1).at(-1);
+            const above = blocks.filter(block => block.bottom <= cut + OVERLAP && block.top > from + 2 * EDGE).at(-1);
             if (!split && above?.head) {
-                cut = above.top;
+                cut = above.top - EDGE;
                 again = true;
             }
         }

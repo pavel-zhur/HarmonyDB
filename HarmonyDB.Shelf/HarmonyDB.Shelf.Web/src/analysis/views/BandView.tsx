@@ -62,12 +62,13 @@ export function BandView({ chart, zoom }: { chart: Chart; zoom: number }) {
     // a bar whose chords have no room is written smaller
     const view = useChordsView();
     useLayoutEffect(() => {
-        for (const bar of box.current!.querySelectorAll<HTMLElement>('.an-bbar')) {
-            bar.style.removeProperty('--fit');
+        const bars = [...box.current!.querySelectorAll<HTMLElement>('.an-bbar')];
+        for (const bar of bars) bar.style.removeProperty('--fit');
+        const fits = bars.map(bar => {
             const names = [...bar.children].filter(one => !one.classList.contains('an-bnote'));
-            const need = names.reduce((sum, one) => sum + one.getBoundingClientRect().width + 6, 8);
-            if (need > bar.clientWidth) bar.style.setProperty('--fit', String(Math.max(0.5, bar.clientWidth / need)));
-        }
+            return bar.clientWidth / names.reduce((sum, one) => sum + one.getBoundingClientRect().width + 6, 8);
+        });
+        bars.forEach((bar, i) => { if (fits[i]! < 1) bar.style.setProperty('--fit', String(Math.max(0.5, fits[i]!))); });
     }, [parts, inRow, width, zoom, view]);
 
     const [now, setNow] = useState(-1);

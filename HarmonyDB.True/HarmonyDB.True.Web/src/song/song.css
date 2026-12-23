@@ -346,6 +346,10 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 :root[data-paper] :is(.header, .footer, .cookies, .page-arrow, .page-artists .portrait, .song-above, .pl-bar, .song .pl-wait, .toast, .pop, .song .chips, .song .seg, .an-smeasure, .an-irlink) {
     display: none !important;
 }
+/* (all of it, not only what is in sight) */
+:root[data-paper] .ls-row {
+    content-visibility: visible;
+}
 :root[data-paper] #root {
     zoom: 1;
 }

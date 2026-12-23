@@ -11,7 +11,9 @@
 .ls-sheet { overflow-x: auto; }
 .ls-message { color: var(--muted); margin: 8px 0; }
 
-.ls-sys { display: block; overflow: visible; margin: 0 0 10px; user-select: none; -webkit-user-select: none; }
+/* only the rows in sight are painted: with all of a long song's, every change of the light is late */
+.ls-row { margin: 0 0 10px; content-visibility: auto; overflow-clip-margin: 24px; }
+.ls-sys { display: block; overflow: visible; user-select: none; -webkit-user-select: none; }
 .ls-sys text { fill: var(--ink); }
 .ls-sys text.ls-soft { fill: var(--muted); }
 /* a chord's degree: the chord's ink, lighter, as the chord sheet writes it */
