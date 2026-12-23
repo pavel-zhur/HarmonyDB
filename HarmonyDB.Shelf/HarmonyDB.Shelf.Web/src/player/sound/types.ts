@@ -5,7 +5,6 @@ export const MIN_TEMPO = 0.5;
 export const MAX_TEMPO = 1.5;
 /** The farthest the music is transposed, either way. */
 export const MAX_SEMITONES = 12;
-export const MIN_LOOP_SECONDS = 0.1;
 
 export type PlayerErrorCode = 'gesture-required' | 'no-output' | 'no-song' | 'bad-sources' | 'underrun' | 'busy';
 

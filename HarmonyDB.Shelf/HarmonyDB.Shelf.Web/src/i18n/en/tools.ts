@@ -252,7 +252,7 @@ export const toolScreens = {
             v1_2: {
                 i0: 'No more clubs: there are people and playlists. A playlist or single chords are shared by a link. A mark, a place in a playlist and a key are three separate things now, not one like.',
                 i1: 'Where a song has an analysis of its recording, it is seen in seven views: text with chords, time line, grid, lead sheet, iReal Pro, score, notes.',
-                i2: 'Play along with the recording: the original, the clip, live recordings and covers from Yandex Music and YouTube; the chord lit, a loop, the tempo, a trainer; where the song is analysed, the voice and the instruments apart.',
+                i2: 'Play along with the recording: the original, the clip, live recordings and covers from Yandex Music and YouTube; the chord lit, the tempo; where the song is analysed, the voice and the instruments apart.',
                 i3: 'Music around the chords: artists, albums, genres and moods, the chart, similar songs and radio.',
                 i4: 'Your own Yandex Music or YouTube Music can be linked: its playlists and likes become playlists of the shelf.',
                 i5: 'The app is written anew in TypeScript.',
