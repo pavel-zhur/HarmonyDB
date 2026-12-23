@@ -8,7 +8,8 @@ import i18n from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { Answers, drawFrom } from './answers.ts';
 import { drawn, type Head } from './head.ts';
-import { artistAddress, home, privacyAddress, requestsAddress, songAddress, songsAddress } from './places.ts';
+import { picturedOf, type Pictured, type SitePictured } from './pictured.ts';
+import { artistAddress, home, privacyAddress, requestsAddress, songAddress, songPictureAddress, songsAddress } from './places.ts';
 import { routes } from './routes.tsx';
 import { allSongs } from './songs.ts';
 import { loadWords } from './words.ts';
@@ -59,6 +60,20 @@ export async function pages(): Promise<{ address: string; since?: string }[]> {
         ...[home, songsAddress, requestsAddress, privacyAddress, ...artists].map(address => ({ address })),
         ...songs.map(song => ({ address: songAddress(song), since: song.added })),
     ];
+}
+
+/** What the picture at this address shows of its song; null when there is no such song. */
+export async function pictured(address: string): Promise<Pictured | null> {
+    const song = (await allSongs()).find(one => songPictureAddress(one) === address);
+    return song ? picturedOf(song) : null;
+}
+
+/** The home page's words and small drawings (SVG, with the classes home.css colours): what a song is worked out from, and what comes out. */
+export async function sitePictured(address: URL): Promise<SitePictured> {
+    const { body } = await draw(address);
+    const [taken = '', after = ''] = body.split('class="box claude"'), made = /<ol class="seven">.*?<\/ol>/s.exec(after)?.[0] ?? '';
+    const drawings = (html: string) => [...html.matchAll(/<svg class="(?:pic|wave)".*?<\/svg>/gs)].map(([drawing]) => drawing);
+    return { says: i18n.t('lead'), taken: drawings(taken), made: drawings(made) };
 }
 
 export { reachBy } from './api.ts';

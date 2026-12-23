@@ -4,6 +4,7 @@
 //
 //   /<code>/…       that language's page; 404 when there is nothing at the address, 503 when the API did not answer
 //   /robots.txt, /sitemap.xml   for search engines
+//   /pictures/<artist>/<song>.png, /pictures/<code>.png   the picture a link to a song, to another page is shown with
 //   anything else   sent to the same address in the reader's language: the one they chose (the cookie "lang"), else the
 //                   first of ours their browser asks for, else the source
 //
@@ -17,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { languages, source, type Language } from '../src/languages.ts';
 import { documentOf, escaped } from './page.ts';
+import { sitePicture, songPicture } from './picture.ts';
 
 const origin = process.env.TRUE_SITE_ORIGIN ?? '';
 if (!/^https?:\/\/[A-Za-z0-9.-]+(:[0-9]+)?$/.test(origin)) throw new Error(`TRUE_SITE_ORIGIN is not set right: '${origin}'`);
@@ -73,6 +75,14 @@ async function sitemap(): Promise<string> {
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>\n`;
 }
 
+/** The picture at this address; null when there is none. */
+async function pictureAt(address: string): Promise<Uint8Array | null> {
+    const site = languages.find(({ code }) => address === `/pictures/${code}.png`);
+    if (site) return sitePicture(await renders.get(site.code)!.sitePictured(new URL(`${origin}/${site.code}/`)));
+    const song = await renders.get(source)!.pictured(address);
+    return song && songPicture(song);
+}
+
 async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const asked = request.url ?? '/';
     const address = new URL(origin + asked);
@@ -87,6 +97,13 @@ async function answer(request: IncomingMessage, response: ServerResponse): Promi
         return;
     }
 
+    if (address.pathname.startsWith('/pictures/')) {
+        const picture = await pictureAt(address.pathname);
+        if (picture) response.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }).end(picture);
+        else response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('404');
+        return;
+    }
+
     const language = languages.find(one => one.code === address.pathname.split('/')[1])?.code;
     if (!language) {
         response.writeHead(302, { 'Location': `/${languageOf(request)}${asked}`, 'Cache-Control': 'no-store', 'Vary': 'Accept-Language, Cookie' }).end();
@@ -98,7 +115,12 @@ async function answer(request: IncomingMessage, response: ServerResponse): Promi
         language,
         title: head.title,
         description: head.description,
-        place: head.missing ? null : { origin, rest: address.pathname.slice(language.length + 1).replace(/\/+$/, '') || '/' },
+        place: head.missing ? null : {
+            origin,
+            rest: address.pathname.slice(language.length + 1).replace(/\/+$/, '') || '/',
+            picture: head.picture ?? `/pictures/${language}.png`,
+            about: head.about,
+        },
         counters,
         body,
         answers,

@@ -42,7 +42,7 @@ function Notify({ sent, outcome }: { sent: Sent; outcome: string | null }) {
 
     return (
         <div className="requests-notify">
-            <h3>{t('notify')}</h3>
+            <h2>{t('notify')}</h2>
             <p>{t('notifyOnce')}</p>
             {sent.signInProviders.length > 0 && (
                 <div className="requests-enter">
@@ -138,13 +138,13 @@ export function Requests() {
     return (
         <section className="requests">
             <div className="requests-ask">
-                <h2>{t('ask')}</h2>
+                <h1>{t('ask')}</h1>
                 <p className="requests-text">{t('askText')}</p>
                 <Ask />
             </div>
 
             <div className="requests-list">
-                <h3>{t('asked')} {requests.length > 0 && <i>{requests.length}</i>}</h3>
+                <h2>{t('asked')} {requests.length > 0 && <i>{requests.length}</i>}</h2>
                 {read === 'failed' && <p className="requests-failed">{t('requestsFailed')}</p>}
                 <ul>
                     {requests.slice(0, shown).map(request => (

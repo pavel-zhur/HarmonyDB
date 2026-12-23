@@ -16,6 +16,11 @@ export function songAddress(song: { artists: string[]; slug: string }): string {
     return `${artistAddress(song.artists[0] ?? '')}/${encodeURIComponent(song.slug)}`;
 }
 
+/** The picture a link to a song is shown with, one in every language (server/server.ts). */
+export function songPictureAddress(song: { artists: string[]; slug: string }): string {
+    return `/pictures/${encodeURIComponent(slug(song.artists[0] ?? ''))}/${encodeURIComponent(song.slug)}.png`;
+}
+
 export function artistAddress(name: string): string {
     return `${songsAddress}/${encodeURIComponent(slug(name))}`;
 }

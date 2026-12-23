@@ -7,7 +7,7 @@ import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Portrait } from './Portrait.tsx';
 import { useHead } from './head.ts';
-import { artistAddress, songsAddress } from './places.ts';
+import { artistAddress, songPictureAddress, songsAddress } from './places.ts';
 import { ChordsViewProvider, PlayerShell, Ring, WaitBox, sheetFromApi } from './shelf.ts';
 import { slug } from './slugs.ts';
 import { countVisit, day, useChords, useSongs, type Chords, type Song } from './songs.ts';
@@ -35,7 +35,12 @@ export function SongPage() {
 
     const song = Array.isArray(songs) ? songs.find(one => one.slug === name && slug(one.artists[0] ?? '') === artist) : undefined;
     const named = song && { song: song.title, artist: song.artists.join(', ') };
-    useHead(named ? t('songHead', named) : t('noSong'), { description: named && t('songSays', named), missing: !song });
+    useHead(named ? t('songHead', named) : t('noSong'), {
+        description: named && t('songSays', named),
+        about: song && { is: 'song', name: song.title, artists: song.artists.map(name => ({ name, address: artistAddress(name) })), language: song.language },
+        picture: song && songPictureAddress(song),
+        missing: !song,
+    });
 
     if (songs === 'failed') return <main><p className="page-said">{t('songsFailed')}</p></main>;
     if (!songs) return <main />;
