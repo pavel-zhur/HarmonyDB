@@ -1,6 +1,6 @@
 // What sounds when an analysis's notes, or its score, are played (player/voices.ts), in the order it begins.
 //
-//   voicesOfNotes(notes)   the notes heard in each part, and the drums
+//   voicesOfNotes(notes)   the notes heard in each part, and the drums, the last part
 //   voicesOfScore(score)   the score's notes, each at its place between the beats of its bar, by the score's own times on
 //                          the recording; null: the score has none, and only stands
 //
@@ -17,15 +17,15 @@ const HIT = 0.1;
 
 export function voicesOfNotes(notes: Notes): Voice[] {
     return inOrder([
-        ...notes.parts.flatMap(part => part.notes.map(note => ({
-            time: note.start, end: note.end, pitch: note.pitch, velocity: note.velocity ?? null, program: part.program ?? null, drum: false,
+        ...notes.parts.flatMap((part, i) => part.notes.map(note => ({
+            time: note.start, end: note.end, pitch: note.pitch, velocity: note.velocity ?? null, program: part.program ?? null, drum: false, part: i,
         }))),
-        ...notes.drums.map(hit => ({ time: hit.start, end: hit.start + HIT, pitch: hit.drum, velocity: hit.velocity ?? null, program: null, drum: true })),
+        ...notes.drums.map(hit => ({ time: hit.start, end: hit.start + HIT, pitch: hit.drum, velocity: hit.velocity ?? null, program: null, drum: true, part: notes.parts.length })),
     ]);
 }
 
 /** How many quarters each beat of a bar takes. */
-function beatLengths(timeSignature: string, count: number): number[] {
+export function beatLengths(timeSignature: string, count: number): number[] {
     const [top = '4', bottom = '4'] = timeSignature.split('/'), one = 4 / (Number(bottom) || 4);
     if (top.includes('+')) return top.split('+').map(group => Number(group) * one);
     return Array.from({ length: count }, () => ([6, 9, 12].includes(Number(top)) ? 3 : 1) * one);

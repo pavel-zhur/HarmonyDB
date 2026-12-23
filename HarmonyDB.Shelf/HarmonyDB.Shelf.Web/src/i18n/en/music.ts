@@ -143,11 +143,6 @@ export const music = {
         analysisRecording: 'the analysed recording',
     },
     analysis: {
-        family: {
-            piano: 'Piano', chromatic: 'Chromatic percussion', organ: 'Organ', guitar: 'Guitar', bass: 'Bass', strings: 'Strings',
-            ensemble: 'Ensemble', brass: 'Brass', reed: 'Reeds', pipe: 'Pipes', synthLead: 'Synth lead', synthPad: 'Synth pad',
-            synthEffects: 'Synth effects', ethnic: 'Ethnic instruments', percussive: 'Percussion', effects: 'Sound effects',
-        },
         views: { text: 'Text', time: 'Chords', grid: 'Grid', lead: 'Lead sheet', ireal: 'iReal Pro', band: 'Band chart', score: 'Score', notes: 'Notes' },
         hint: {
             ours: 'An analysis of this recording.',

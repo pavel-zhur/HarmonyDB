@@ -63,16 +63,20 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .small, .note { font-size: 0.85rem; }
 .lnk { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--accent); }
 .lnk svg.ic { width: 16px; height: 16px; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.chip { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-.chip:hover { background: var(--surface2); }
-.chip.on { background: var(--surface2); color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 2px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+@media (hover: hover) {
+    .chip:hover { border-color: var(--accent); }
+}
+.chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface2); }
 .seg button { min-height: 30px; padding: 3px 12px; border-radius: 8px; font-weight: 600; color: var(--muted); }
 .seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-small); }
 .step { display: inline-flex; align-items: center; border-radius: 10px; background: var(--surface2); }
 .step button { width: 38px; height: 36px; font-size: 1.2rem; font-weight: 600; }
-.step button:hover:not(:disabled) { color: var(--accent); }
+@media (hover: hover) {
+    .step button:hover:not(:disabled) { color: var(--accent); }
+}
 .step b, .step .v { min-width: 3.4rem; text-align: center; font-weight: 650; }
 .sw { position: relative; flex: none; width: 36px; height: 21px; border-radius: 999px; background: var(--line); transition: background 0.15s; }
 .sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
@@ -80,7 +84,9 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .sw.on::after { transform: translateX(15px); }
 .pop { box-sizing: border-box; position: fixed; z-index: 50; padding: 8px; overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
 .pop .it { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 10px; text-align: left; font-weight: 600; }
-.pop .it:hover { background: var(--surface2); }
+@media (hover: hover) {
+    .pop .it:hover { background: var(--surface2); }
+}
 .pop .it.on { color: var(--accent); }
 .pop .it small { display: block; font-weight: 400; color: var(--muted); }
 .pop .it .ck { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1.5px solid var(--line); border-radius: 7px; }
@@ -96,44 +102,54 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .song-top {
     margin-top: clamp(1.75rem, 5vw, 3rem);
 }
+/* the names go up with the page, the pictures stay (stuck.ts) */
 .song-above {
     position: sticky;
-    top: 0;
+    top: calc(-1 * var(--lost, 0px));
     z-index: 3;
     margin: 0 calc(-1 * var(--edge));
+    border-bottom: 1px solid var(--rule);
     background: var(--page);
 }
-.song-tabs {
+.song-above.short {
+    top: 0;
     display: flex;
-    gap: 1.4rem;
-    padding: 0 var(--edge);
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: var(--lost);
+    padding: 0 calc(var(--edge) - 0.5rem);
+}
+.song-tabs, .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.3rem;
+    padding: 0 calc(var(--edge) - 0.7rem);
+}
+.song-tabs {
     border-bottom: 1px solid var(--rule);
 }
-.song-tabs button {
-    flex: none;
-    padding: 0.6rem 0;
-    border-bottom: 3px solid transparent;
+.tools {
+    padding-block: 0.4rem;
+}
+.song-tabs button, .tools > .tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0 0.7rem;
+    font-size: 0.95rem;
     font-weight: 600;
     color: var(--quiet);
 }
-.song-tabs button:hover {
-    color: var(--chord);
+.song-tabs button {
+    min-height: 2.9rem;
+    border-bottom: 3px solid transparent;
 }
 .song-tabs button[aria-selected='true'] {
     border-color: var(--mark);
     color: var(--ink);
 }
-.tools {
-    display: flex;
-    gap: 0.3rem;
-    padding: 0.5rem calc(var(--edge) - 0.7rem);
-    overflow-x: auto;
-    scrollbar-width: none;
-}
 .tool {
-    flex: none;
     min-height: 2.2rem;
     padding: 0 0.7rem;
     border-radius: 0.6rem;
@@ -141,16 +157,51 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     font-weight: 600;
     color: var(--quiet);
 }
-.tool:hover {
-    background: var(--surface2);
-}
-.tool.on {
+:is(.tool, .tools > .tool).on {
     background: var(--accent-soft);
     color: var(--chord);
 }
-.tool.sign {
-    min-width: 2.2rem;
+.sign {
     font-size: 1.15rem;
+    font-weight: 650;
+    line-height: 1.25rem;
+}
+@media (hover: hover) {
+    .song-tabs button:hover { color: var(--chord); }
+    .tool:not(.on):hover { background: var(--surface2); }
+}
+/* a phone: the names under the pictures, four in a row */
+@media (max-width: 44rem) {
+    .song-above:not(.short) :is(.song-tabs, .tools) {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
+        gap: 0.2rem;
+        padding-inline: calc(var(--edge) - 0.5rem);
+    }
+    .song-above:not(.short) :is(.song-tabs button, .tools > .tool) {
+        flex-direction: column;
+        gap: 0.15rem;
+        min-height: 3.1rem;
+        padding: 0.3rem 0;
+        font-size: 0.78rem;
+        line-height: 1.2;
+    }
+}
+.short :is(.song-tabs, .tools) {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+}
+.short :is(.song-tabs button, .tools > .tool) {
+    flex: 0 1 auto;
+    min-width: 0;
+    width: 3rem;
+    min-height: 2.6rem;
+    padding: 0;
+}
+.short .named {
+    display: none;
 }
 .tool-tone {
     display: grid;
@@ -202,13 +253,52 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     display: flex;
     gap: 0.5rem;
 }
-.tool-share .tool-main {
+.tool-main {
     min-height: 2.2rem;
     padding: 0 1.1rem;
     border-radius: 999px;
     background: var(--chord);
     font-weight: 600;
     color: var(--page);
+}
+
+.tool-files {
+    display: grid;
+    gap: 0.55rem;
+    padding: 0.4rem 0.6rem;
+}
+.tool-files > div:not(.tool-files-do) {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 600;
+}
+.tool-files-do {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--rule);
+}
+.tool-said {
+    padding: 0.6rem;
+}
+.tool-making {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.8rem;
+    background: var(--page);
+}
+.tool-making .pl-wait {
+    position: static;
+    margin: 0;
+    box-shadow: none;
 }
 
 /* ---------- an open view ---------- */
@@ -252,7 +342,13 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 
 /* ---------- on paper: the song's name and the view that is open ---------- */
 
-/* the view drawn at the width of A4 between its margins, before the print begins (Tools.tsx) */
+/* the page drawn at the width of A4 between its margins, to be printed or saved (Download.tsx) */
+:root[data-paper] :is(.header, .footer, .cookies, .page-arrow, .page-artists .portrait, .song-above, .pl-bar, .song .pl-wait, .toast, .pop, .song .chips, .song .seg, .an-smeasure, .an-irlink) {
+    display: none !important;
+}
+:root[data-paper] #root {
+    zoom: 1;
+}
 :root[data-paper] main.song {
     box-sizing: border-box;
     width: 700px;
@@ -260,41 +356,32 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     margin: 0;
     padding: 0;
 }
+:root[data-paper] main.song h1 {
+    font-size: 1.6rem;
+}
+:root[data-paper] main.song .page-head {
+    gap: 0.2rem;
+    padding: 0;
+}
+:root[data-paper] .song-top {
+    margin: 0;
+}
 :root[data-paper] .song-view {
+    min-height: 0;
     margin: 0;
     padding: 1rem 0 0;
+    background: none;
+}
+:root[data-paper] .an-irv {
+    padding: 0;
+    border: 0;
 }
 
 @page {
     margin: 12mm;
 }
 @media print {
-    .header, .footer, .cookies, .page-back, .page-artists .portrait, .song-tabs, .tools, .pl-bar, .pl-wait, .toast, .pop, .song .chips, .song .seg, .an-smeasure, .an-irlink {
-        display: none !important;
-    }
-    main.song {
-        padding: 0;
-    }
-    main.song h1 {
-        font-size: 1.6rem;
-    }
-    main.song .page-head {
-        gap: 0.2rem;
-        padding: 0;
-    }
-    .song-top {
-        margin: 0;
-    }
-    .song-view {
-        margin: 0;
-        padding: 1rem 0 0;
-        background: none;
-    }
-    .an-irv {
-        padding: 0;
-        border: 0;
-    }
-    .an-grow, .an-irr, .an-bpart, .ls-sys, .an-scorehost svg, .sheet .chords-line {
+    .an-grow, .an-irr, .an-bpart, .an-trow, .ls-sys, .an-scorehost svg, .sheet .chords-line {
         break-inside: avoid;
     }
     * {

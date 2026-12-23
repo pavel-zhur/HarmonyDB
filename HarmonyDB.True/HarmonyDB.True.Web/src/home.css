@@ -22,7 +22,7 @@ main.map {
 main.map h1 {
     max-width: 13em;
     margin-bottom: clamp(2.2rem, 6vw, 4.5rem);
-    font-size: clamp(2.5rem, 8vw, 5.2rem);
+    font-size: min(clamp(2.5rem, 8vw, 5.2rem), 11.5vw / var(--ui-scale, 1));
     line-height: 1.02;
 }
 
@@ -52,10 +52,14 @@ main.map h1 {
 .home-now li b { font-family: var(--said); font-size: 1.2rem; font-weight: 500; }
 .home-now li span { font-size: 0.9rem; color: var(--quiet); }
 .home-now a { align-self: flex-start; font-weight: 600; color: var(--chord); text-decoration: none; }
-.home-now a:hover { text-decoration: underline; }
+@media (hover: hover) {
+    .home-now a:hover { text-decoration: underline; }
+}
 /* a heading and a song's name are links, drawn as what they are */
 .home-now li a, .home-now h2 a { color: inherit; font: inherit; }
-.home-now li a:hover, .home-now h2 a:hover { color: var(--chord); text-decoration: none; }
+@media (hover: hover) {
+    .home-now li a:hover, .home-now h2 a:hover { color: var(--chord); text-decoration: none; }
+}
 .home-now .ask {
     display: flex;
     align-items: center;
@@ -68,7 +72,9 @@ main.map h1 {
 .home-now .ask .hands { flex: none; width: 2.7rem; height: 2.7rem; }
 .home-now .ask span { display: grid; gap: 0.1rem; }
 .home-now .ask small { font-size: 0.8rem; font-weight: 400; color: color-mix(in srgb, var(--page) 72%, var(--ink)); }
-.home-now .ask:hover { background: var(--chord); text-decoration: none; }
+@media (hover: hover) {
+    .home-now .ask:hover { background: var(--chord); text-decoration: none; }
+}
 
 /* ---------- a block, and the arrow between two ---------- */
 

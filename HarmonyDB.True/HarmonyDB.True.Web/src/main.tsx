@@ -12,10 +12,12 @@ import '@fontsource-variable/onest';
 import { Answers, drawFrom } from './answers.ts';
 import { startCounters } from './counters.ts';
 import { routes } from './routes.tsx';
+import { startScale } from './scale.ts';
 import { loadWords } from './words.ts';
 
 await loadWords();
 startCounters();
+startScale();
 drawFrom(new Answers(JSON.parse(document.getElementById('answers')!.textContent!) as Record<string, unknown>));
 
 const root = document.getElementById('root')!;

@@ -10,8 +10,9 @@ import { useTranslation } from 'react-i18next';
 import type { Notes, Score } from '../data/analysis';
 import { useAnalysisPiece } from '../analysis/useAnalysisPiece';
 import { keepPlace, takePending } from '../analysis/clock';
+import { onPaper } from '../analysis/paper';
 import { voicesOfNotes, voicesOfScore } from '../analysis/voices';
-import { scorePartNames, usePartName } from '../analysis/partNames';
+import { numberRepeats, scorePartNames, usePartName } from '../analysis/partNames';
 import { sheetTime } from '../chords/time';
 import { PlayerBar } from './PlayerBar';
 import { player, useClock, usePlayer, type PlayerSource } from './controller';
@@ -19,12 +20,14 @@ import { player, useClock, usePlayer, type PlayerSource } from './controller';
 /** The notes and the score of the analysis open in the player can sound (analysis/voices.ts). */
 function useVoices(content: { notes?: Notes; score?: Score } | null): void {
     const open = usePlayer().source?.kind === 'analysis', partName = usePartName();
+    const { t } = useTranslation();
     useEffect(() => {
         if (!open || !content) return;
         const { notes, score } = content;
-        player.setVoices('notes', notes ? () => voicesOfNotes(notes) : null);
+        player.setVoices('notes', notes ? () => voicesOfNotes(notes) : null,
+            notes ? [...numberRepeats(notes.parts.map(part => partName(part.name))), ...notes.drums.length ? [t('player.stem.drums')] : []] : []);
         player.setVoices('score', score?.times ? () => voicesOfScore(score) ?? [] : null, score?.times ? scorePartNames(score.musicXml, partName) : []);
-    }, [open, content, partName]);
+    }, [open, content, partName, t]);
 }
 
 export function AnalysisPlayer({ chordsId, share, name }: { chordsId: string; share: string | null; name?: { title: string; subtitle: string } }) {
@@ -59,7 +62,7 @@ export function AnalysisPlayer({ chordsId, share, name }: { chordsId: string; sh
             started.current = false;
             sheetTime.show(null);
         }
-        if (started.current) sheetTime.show(position);
+        if (started.current) sheetTime.show(onPaper() ? null : position);
     }, [piece]);
     useClock(follow);
 

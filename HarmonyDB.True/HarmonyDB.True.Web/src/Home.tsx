@@ -8,7 +8,6 @@ import { useHead } from './head.ts';
 import { requestsAddress, songAddress, songsAddress } from './places.ts';
 import { useRequests } from './requests.ts';
 import { AskingHands } from './Marks.tsx';
-import { ArtistNames } from './SongList.tsx';
 import { mineFirst, useSongs } from './songs.ts';
 import { language } from './words.ts';
 import './home.css';
@@ -32,7 +31,7 @@ function Now() {
                     {chosen.map(song => (
                         <li key={song.id} className="row">
                             <b><Link className="row-link" to={songAddress(song)}>{song.title}</Link></b>
-                            <span><ArtistNames artists={song.artists} /></span>
+                            <span>{song.artists.join(', ')}</span>
                         </li>
                     ))}
                 </ul>
@@ -676,41 +675,6 @@ export function Home() {
                         <b>
                             {t('ireal')}
                         </b>
-                    </li>
-                    <li>
-                        <svg className="pic" viewBox="-8 -10 120 64" aria-hidden="true">
-                            <g className="f-q">
-                                <circle cx="6" cy="5" r="1.3" />
-                                <circle cx="22" cy="5" r="1.3" />
-                                <circle cx="38" cy="5" r="1.3" />
-                                <circle cx="54" cy="5" r="1.3" />
-                                <circle cx="70" cy="5" r="1.3" />
-                                <circle cx="86" cy="5" r="1.3" />
-                            </g>
-                            <g className="f-k">
-                                <rect x="4" y="27" width="10" height="3" rx="1.5" />
-                                <rect x="16" y="23" width="8" height="3" rx="1.5" />
-                                <rect x="26" y="19" width="12" height="3" rx="1.5" />
-                                <rect x="40" y="23" width="8" height="3" rx="1.5" />
-                                <rect x="50" y="15" width="14" height="3" rx="1.5" />
-                                <rect x="66" y="19" width="8" height="3" rx="1.5" />
-                                <rect x="76" y="12" width="10" height="3" rx="1.5" />
-                                <rect x="88" y="15" width="12" height="3" rx="1.5" />
-                            </g>
-                            <g className="f-c">
-                                <rect x="4" y="38" width="22" height="3" rx="1.5" />
-                                <rect x="28" y="38" width="20" height="3" rx="1.5" />
-                                <rect x="50" y="35" width="24" height="3" rx="1.5" />
-                                <rect x="76" y="38" width="24" height="3" rx="1.5" />
-                            </g>
-                            <path className="l-c1" d="M50 -6V50" />
-                        </svg>
-                        <b>
-                            {t('notes')}
-                        </b>
-                        <span>
-                            piano roll
-                        </span>
                     </li>
                     <li>
                         <svg className="pic" viewBox="0 0 120 64" aria-hidden="true">

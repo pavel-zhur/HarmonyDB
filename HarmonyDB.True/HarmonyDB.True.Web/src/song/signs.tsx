@@ -1,0 +1,23 @@
+// The pictures of a song page's views and tools, in the text's colour, by the shelf's measure (svg.ic).
+
+import type { View } from './views.ts';
+
+type Tool = 'degrees' | 'circle' | 'share' | 'download';
+
+const drawings: Record<View | Tool, string> = {
+    text: '<path d="M4 6h3M11 6h4M4 11h16M4 16h3M11 16h5M4 20h13" />',
+    time: '<path d="M3 7h9M8 12h10M13 17h8M5.5 3v18" />',
+    grid: '<rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M12 4.5v15M3.5 12h17" />',
+    lead: '<path d="M3 7h18M3 12h18M3 17h18M9 19.5l6-15" />',
+    ireal: '<path d="M4 5v14M7 5v14M20 5v14M10.5 15.5l6-7" /><circle cx="11" cy="9" r=".8" /><circle cx="16" cy="15" r=".8" />',
+    band: '<path d="M3 6h3M3 12h3M3 18h3" /><rect x="9" y="4" width="12" height="4" rx="1" /><rect x="9" y="10" width="7" height="4" rx="1" /><rect x="12" y="16" width="9" height="4" rx="1" />',
+    score: '<path d="M9 17.5V5l10-2v12.5M9 9l10-2" /><ellipse cx="6.5" cy="17.5" rx="2.5" ry="2" /><ellipse cx="16.5" cy="15.5" rx="2.5" ry="2" />',
+    degrees: '<path d="M3 5h18M3 19h18M6.5 5v14M11 5l3.5 14L18 5" />',
+    circle: '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><path d="M12 3v5M12 16v5M3 12h5M16 12h5" />',
+    share: '<circle cx="6" cy="12" r="2.5" /><circle cx="17.5" cy="5.5" r="2.5" /><circle cx="17.5" cy="18.5" r="2.5" /><path d="M8.2 10.8l7.1-4M8.2 13.2l7.1 4" />',
+    download: '<path d="M12 4v11M7 10.5l5 5 5-5M4.5 20h15" />',
+};
+
+export function Sign({ of }: { of: View | Tool }) {
+    return <svg className="ic" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawings[of] }} />;
+}

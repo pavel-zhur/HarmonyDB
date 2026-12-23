@@ -187,6 +187,15 @@ function TempoMenu({ state }: { state: PlayerState }) {
 function MixerMenu({ state }: { state: PlayerState }) {
     const { t } = useTranslation();
     const analysis = state.source?.kind === 'analysis';
+    // the parts of the notes or of the score, while they sound
+    const parts = (name: 'notes' | 'score') => state.voices[name] && state.mix[name].on && state.parts[name].length > 1 && state.parts[name].map((part, i) => (
+        <div className="pl-mxr sub" key={`${name} ${i}`}>
+            <span className="pl-mxn">{part.name}</span>
+            <Switch on={part.on} label={part.name} onChange={on => player.setPart(name, i, { on })} />
+            <Volume value={part.volume} label={part.name} onChange={volume => player.setPart(name, i, { volume })} />
+            <span />
+        </div>
+    ));
     const line = (name: RowName, label: string, sub = false) => {
         // with one instrument alone, the others are silent and look so; a tap on one of them lets them all sound again
         const silenced = sub && !!state.solo && state.solo !== name;
@@ -230,15 +239,9 @@ function MixerMenu({ state }: { state: PlayerState }) {
                         {line('metronome', t('player.metronome'))}
                         {line('chords', t('player.chordSound'))}
                         {state.voices.notes && line('notes', t('player.notesSound'))}
+                        {parts('notes')}
                         {state.voices.score && line('score', t('player.scoreSound'))}
-                        {state.voices.score && state.mix.score.on && state.parts.length > 1 && state.parts.map((part, i) => (
-                            <div className="pl-mxr sub" key={i}>
-                                <span className="pl-mxn">{part.name}</span>
-                                <Switch on={part.on} label={part.name} onChange={on => player.setPart(i, { on })} />
-                                <Volume value={part.volume} label={part.name} onChange={volume => player.setPart(i, { volume })} />
-                                <span />
-                            </div>
-                        ))}
+                        {parts('score')}
                         <div className="pl-mxr">
                             <span className="pl-mxn">{t('player.countIn')}</span>
                             <Switch on={state.countIn} label={t('player.countIn')} onChange={on => player.setCountIn(on)} />

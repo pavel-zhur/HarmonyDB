@@ -21,7 +21,7 @@
 //   player.setMaster(volume)       the loudness of all of it; 1 is a normal one, every row's too (levels.ts)
 //   player.setVoices('notes' | 'score', make, parts) / setView(row)   the notes that can sound, and which row is the open
 //                                  view's: that one sounds
-//   player.setPart(index, { on, volume })   one of the score's parts
+//   player.setPart('notes' | 'score', index, { on, volume })   one of their parts
 //   player.position()              seconds, what is heard now — read it every animation frame (useClock)
 //   usePlayer()                    the state, for React
 
@@ -49,7 +49,7 @@ export type PlayerSource =
     | { kind: 'track'; track: MusicTrack; route?: TrackRoute | null };
 
 export interface MixRow { on: boolean; volume: number }
-export interface ScorePart extends MixRow { name: string }
+export interface VoicePart extends MixRow { name: string }
 
 /** What an open view sounds as: its chords, the notes heard, the score. */
 export type ViewRow = 'chords' | 'notes' | 'score';
@@ -93,8 +93,8 @@ export interface PlayerState {
     view: ViewRow;
     /** the notes and the score can sound */
     voices: { notes: boolean; score: boolean };
-    /** the score's parts, each with its own switch and volume within the score's */
-    parts: ScorePart[];
+    /** the parts of the notes and of the score, each with its own switch and volume within theirs */
+    parts: Record<'notes' | 'score', VoicePart[]>;
     /** there are sections to go between */
     hasSections: boolean;
     /** the analysis has beats and chords: the metronome, the chords' sound and the count-in can be */
@@ -156,11 +156,11 @@ const initial: PlayerState = {
     source: null, status: 'idle', error: null, loaded: 0, waiting: false, starting: false, buffering: false, playing: false, duration: 0, loop: null, tempo: 100, transpose: 0, trainer: false,
     stems: [], byStems: false, stemsLoading: null, stemsReady: false,
     ...mixOf(null),
-    solo: null, view: 'chords', voices: { notes: false, score: false }, parts: [], hasSections: false, hasBeats: false, countIn: false, counting: false, hasVideo: false, clip: false, wave: false,
+    solo: null, view: 'chords', voices: { notes: false, score: false }, parts: { notes: [], score: [] }, hasSections: false, hasBeats: false, countIn: false, counting: false, hasVideo: false, clip: false, wave: false,
 };
 
-/** The lane of a part of the score. */
-const partLane = (index: number) => `score ${index}`;
+/** The lane of a part of the notes or of the score. */
+const partLane = (name: 'notes' | 'score', index: number) => `${name} ${index}`;
 
 const sourceKey = (source: PlayerSource) => (source.kind === 'analysis' ? `a:${source.chordsId}:${source.share ?? ''}` : `t:${source.track.service}:${source.track.id}`);
 
@@ -343,7 +343,6 @@ class PlayerController {
             metronome.setProvider((from, to, joins) => this.clicks(from, to, joins));
             const chords = sound.addLane('chords');
             chords.setProvider((from, to, joins) => this.chordSounds(from, to, joins));
-            sound.addLane('notes').setProvider((from, to, joins) => this.voiceSounds('notes', from, to, joins));
             sound.addEventListener('play', () => this.set({ playing: true, starting: false }));
             sound.addEventListener('pause', () => this.stopped());
             sound.addEventListener('ended', () => this.ended(sound));
@@ -352,7 +351,8 @@ class PlayerController {
             this.sound = sound;
             // the audio output takes its time to open: it is opened at the first sign of the person, before play is asked for
             for (const sign of ['pointerdown', 'pointermove', 'keydown']) addEventListener(sign, () => { if (this.state.source?.kind === 'analysis') sound.wake(); }, { capture: true, passive: true });
-            this.addParts();
+            this.addParts('notes');
+            this.addParts('score');
             this.applyMix();
             return sound;
         }, error => {
@@ -937,8 +937,11 @@ class PlayerController {
         // (the instruments stand to each other as in the recording: they have its level, one for all)
         level('track', mix.recording, mix.recording.on, this.recordingLevel);
         for (const stem of stemOrder) level(stem, mix[stem], mix[stem].on && (!solo || solo === stem), this.recordingLevel);
-        for (const name of ['metronome', 'chords', 'notes'] as const) level(name, mix[name], mix[name].on, ROW_LEVEL[name]);
-        parts.forEach((part, i) => level(partLane(i), { on: part.on, volume: part.volume * mix.score.volume }, mix.score.on && part.on, ROW_LEVEL.score));
+        for (const name of ['metronome', 'chords'] as const) level(name, mix[name], mix[name].on, ROW_LEVEL[name]);
+        for (const name of ['notes', 'score'] as const) {
+            const all = mix[name];
+            parts[name].forEach((part, i) => level(partLane(name, i), { on: part.on, volume: part.volume * all.volume }, all.on && part.on, ROW_LEVEL[name]));
+        }
     }
 
     setMaster(master: number): void {
@@ -949,29 +952,26 @@ class PlayerController {
 
     // ---- what the views sound as --------------------------------------------------------------------------
 
-    /** The notes, or the score, that can sound: `make` gives them, asked the first time they are to be heard. `parts`: the score's, by their names. */
+    /** The notes, or the score, that can sound: `make` gives them, asked the first time they are to be heard. `parts`: theirs, by their names. */
     setVoices(name: 'notes' | 'score', make: (() => Voice[]) | null, parts: readonly string[] = []): void {
         this.voices[name] = { make, made: null };
-        this.set({ voices: { ...this.state.voices, [name]: make !== null }, ...(name === 'score' && { parts: parts.map(part => ({ name: part, ...row() })) }) });
+        this.set({ voices: { ...this.state.voices, [name]: make !== null }, parts: { ...this.state.parts, [name]: parts.map(part => ({ name: part, ...row() })) } });
         if (!this.sound) return;
-        if (name === 'notes') this.sound.lane('notes').invalidate();
-        else {
-            this.addParts();
-            this.applyMix();
-        }
+        this.addParts(name);
+        this.applyMix();
     }
 
-    /** Every part of the score sounds in a lane of its own (those of a longer score before stay, with nothing to sound). */
-    private addParts(): void {
+    /** Every part sounds in a lane of its own (those of a longer analysis before stay, with nothing to sound). */
+    private addParts(name: 'notes' | 'score'): void {
         const sound = this.sound!;
-        for (let i = 0; sound.hasChannel(partLane(i)); i++) sound.lane(partLane(i)).invalidate();
-        this.state.parts.forEach((_, i) => {
-            if (!sound.hasChannel(partLane(i))) sound.addLane(partLane(i)).setProvider((from, to, joins) => this.voiceSounds('score', from, to, joins, i));
+        for (let i = 0; sound.hasChannel(partLane(name, i)); i++) sound.lane(partLane(name, i)).invalidate();
+        this.state.parts[name].forEach((_, i) => {
+            if (!sound.hasChannel(partLane(name, i))) sound.addLane(partLane(name, i)).setProvider((from, to, joins) => this.voiceSounds(name, from, to, joins, i));
         });
     }
 
-    setPart(index: number, patch: Partial<MixRow>): void {
-        this.set({ parts: this.state.parts.map((part, i) => (i === index ? { ...part, ...patch } : part)) });
+    setPart(name: 'notes' | 'score', index: number, patch: Partial<MixRow>): void {
+        this.set({ parts: { ...this.state.parts, [name]: this.state.parts[name].map((part, i) => (i === index ? { ...part, ...patch } : part)) } });
         this.applyMix();
     }
 
@@ -1050,7 +1050,7 @@ class PlayerController {
         }
     }
 
-    private *voiceSounds(name: 'notes' | 'score', from: number, to: number, joins: boolean, part?: number) {
+    private *voiceSounds(name: 'notes' | 'score', from: number, to: number, joins: boolean, part: number) {
         const row = this.voices[name], voices = row.made ??= row.make?.() ?? [];
         // (in the order they begin: the first that begins at `from` or later)
         let first = 0, end = voices.length;

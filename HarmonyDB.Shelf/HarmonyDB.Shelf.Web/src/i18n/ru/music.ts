@@ -129,7 +129,7 @@ export const music = {
         whole: 'Целиком',
         byInstruments: 'По инструментам',
         recording: 'Запись',
-        stem: { vocals: 'Голос', guitar: 'Гитара', bass: 'Бас', drums: 'Барабаны', piano: 'Клавишные', other: 'Остальное' },
+        stem: { vocals: 'Вокал', guitar: 'Гитара', bass: 'Бас', drums: 'Барабаны', piano: 'Клавишные', other: 'Остальное' },
         stemsLoading: 'Загружаются инструменты: {{done}} из {{total}}; пока играет вся запись',
         volumeOf: '{{name}}: громкость',
         only: 'Только это',
@@ -149,12 +149,6 @@ export const music = {
         analysisRecording: 'разобранная запись',
     },
     analysis: {
-        family: {
-            piano: 'Фортепиано', chromatic: 'Хроматические ударные', organ: 'Орган', guitar: 'Гитара', bass: 'Бас', strings: 'Струнные',
-            ensemble: 'Ансамбль', brass: 'Медные духовые', reed: 'Язычковые духовые', pipe: 'Флейты', synthLead: 'Синтезатор, соло',
-            synthPad: 'Синтезатор, пэд', synthEffects: 'Синтезатор, эффекты', ethnic: 'Народные инструменты', percussive: 'Ударные',
-            effects: 'Звуковые эффекты',
-        },
         views: { text: 'Текст', time: 'Аккорды', grid: 'Сетка', lead: 'Мелодия с аккордами', ireal: 'iReal Pro', band: 'Бэнд-чарт', score: 'Партитура', notes: 'Ноты' },
         hint: {
             ours: 'Разбор этой записи.',

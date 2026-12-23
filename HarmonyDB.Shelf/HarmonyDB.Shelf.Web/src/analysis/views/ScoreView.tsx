@@ -1,4 +1,4 @@
-// The score (MusicXML), engraved: its parts chosen to show (the first at first), the bar that sounds lit by the score's
+// The score (MusicXML), engraved: its parts chosen to show (all at first), the bar that sounds lit by the score's
 // own times on the recording, a tap on a bar plays from there. A score without times is drawn only, and says so.
 // Chord symbols are written as the score writes them, no chord (N.C.) among them, a chord symbol written with an offset
 // stands at its own time, and a free time has no time signature (score/engraving.ts).
@@ -9,12 +9,13 @@ import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
 import type { Score } from '../../data/analysis';
 import { analysisPlayer, useAnalysisClock } from '../clock';
 import { useThemeChange } from '../redraw';
+import { useOnPaper } from '../paper';
 import { scorePartNames, usePartName } from '../partNames';
 import { movedScore } from '../moved';
 import { useChordsView } from '../../chords/view';
 import { doubleSigns, freeTime, placeHarmonies, teachEngraver } from './score/engraving';
 
-// A page being printed says so on its root (data-paper): the score is then drawn in parts a page of A4 holds, px.
+// On paper (paper.ts) the score is drawn in parts a page of A4 holds, px.
 const PAPER = { width: 700, height: 860 };
 
 interface Box { left: number; top: number; width: number; height: number }
@@ -39,26 +40,26 @@ export default function ScoreView({ score, zoom, tone }: { score: Score; zoom: n
     const { alteration } = useChordsView();
     const names = useMemo(() => scorePartNames(score.musicXml, partName), [score, partName]);
     const xml = useMemo(() => namedScore(movedScore(score.musicXml, tone, alteration), names), [score, names, tone, alteration]);
-    const [shown, setShown] = useState<Set<number>>(() => new Set([0]));
+    const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
     const [boxes, setBoxes] = useState<Box[]>([]);
     const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
     // counts the scores loaded: one that takes another's place is engraved too
     const [loads, setLoads] = useState(0);
-    const times = score.times;
+    const times = score.times, paper = useOnPaper();
 
     // engraved anew when other parts are chosen, and when the width changes
     const engrave = useCallback(() => {
         const engraver = osmd.current, el = host.current;
         if (!engraver || !el) return;
-        engraver.Sheet.Instruments.forEach((instrument, i) => { instrument.Visible = shown.has(i); });
-        // in the theme's ink; smaller on a narrow screen, so that a row holds more than a bar
+        engraver.Sheet.Instruments.forEach((instrument, i) => { instrument.Visible = !hidden.has(i); });
+        // in the theme's ink; smaller on a narrow screen and on paper, so that a row holds more than a bar
         const ink = getComputedStyle(el).getPropertyValue('--ink').trim();
         engraver.setOptions({
             defaultColorMusic: ink, defaultColorNotehead: ink, defaultColorStem: ink, defaultColorRest: ink, defaultColorLabel: ink, defaultColorTitle: ink,
         });
-        if (document.documentElement.dataset.paper === undefined) engraver.setPageFormat('Endless');
-        else engraver.setCustomPageFormat(PAPER.width, PAPER.height);
-        engraver.Zoom = (el.clientWidth < 600 ? 0.62 : 0.9) * zoom;
+        if (paper) engraver.setCustomPageFormat(PAPER.width, PAPER.height);
+        else engraver.setPageFormat('Endless');
+        engraver.Zoom = (paper || el.clientWidth < 600 ? 0.62 : 0.9) * zoom;
         engraver.render();
         // where each bar stands: the measures of every staff shown, together
         const unit = 10 * engraver.Zoom, list = engraver.GraphicSheet.MeasureList;
@@ -72,7 +73,7 @@ export default function ScoreView({ score, zoom, tone }: { score: Score; zoom: n
             const bottom = Math.max(...drawn.map(m => m!.PositionAndShape.AbsolutePosition.y)) + 4;
             return { left: first.AbsolutePosition.x * unit, top: (top - 2) * unit, width: first.Size.width * unit, height: (bottom - top + 4) * unit };
         }));
-    }, [shown, zoom]);
+    }, [hidden, zoom, paper]);
 
     useEffect(() => {
         const el = host.current;
@@ -108,14 +109,21 @@ export default function ScoreView({ score, zoom, tone }: { score: Score; zoom: n
         if (state !== 'ready') return;
         engrave();
         const el = host.current!;
-        let width = el.clientWidth;
+        let width = el.clientWidth, still: ReturnType<typeof setTimeout> | undefined;
+        // (engraving takes long: once the width has stood still)
         const observer = new ResizeObserver(() => {
-            if (Math.abs(el.clientWidth - width) < 24) return;
-            width = el.clientWidth;
-            engrave();
+            clearTimeout(still);
+            still = setTimeout(() => {
+                if (Math.abs(el.clientWidth - width) < 24) return;
+                width = el.clientWidth;
+                engrave();
+            }, 150);
         });
         observer.observe(el);
-        return () => observer.disconnect();
+        return () => {
+            clearTimeout(still);
+            observer.disconnect();
+        };
     }, [state, loads, engrave]);
     useThemeChange(useCallback(() => { if (state === 'ready') engrave(); }, [state, engrave]));
 
@@ -135,12 +143,18 @@ export default function ScoreView({ score, zoom, tone }: { score: Score; zoom: n
         marks.current[b]?.classList.add('now');
         lit.current = b;
     }, [times]);
+    // (the bars drawn anew: the one that sounds is lit in them again)
+    useEffect(() => {
+        marks.current[lit.current]?.classList.remove('now');
+        lit.current = -1;
+    }, [boxes]);
     useAnalysisClock(onTime);
 
-    const toggle = (i: number) => setShown(prev => {
+    // (one part at least stays)
+    const toggle = (i: number) => setHidden(prev => {
         const next = new Set(prev);
-        if (next.has(i) && next.size > 1) next.delete(i);
-        else next.add(i);
+        if (next.has(i)) next.delete(i);
+        else if (next.size < names.length - 1) next.add(i);
         return next;
     });
 
@@ -148,7 +162,7 @@ export default function ScoreView({ score, zoom, tone }: { score: Score; zoom: n
         <div className="an-scorev">
             {names.length > 1 && (
                 <div className="chips">
-                    {names.map((name, i) => <button type="button" key={i} className={shown.has(i) ? 'chip on' : 'chip'} aria-pressed={shown.has(i)} onClick={() => toggle(i)}>{name}</button>)}
+                    {names.map((name, i) => <button type="button" key={i} className={hidden.has(i) ? 'chip' : 'chip on'} aria-pressed={!hidden.has(i)} onClick={() => toggle(i)}>{name}</button>)}
                 </div>
             )}
             {!times && <p className="muted small">{t('analysis.scoreNoTimes')}</p>}

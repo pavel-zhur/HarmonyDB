@@ -7,8 +7,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 const LEAST = 0.5, MOST = 3;
 /** Drawn anew only when the fingers leave. */
 const SLOW = new Set(['score', 'lead']);
-/** The time line and the notes stretch in time, by themselves. */
-const OWN = new Set(['time', 'notes']);
+/** The time line stretches in time, by itself. */
+const OWN = new Set(['time']);
 /** What a finger may be on: it keeps its place on the screen. */
 const PIECES = '.chords-line, .an-gbar, .an-irb, .an-bbar, .an-smeasure, .ls-hit';
 const WHEEL_REST_MS = 250;
@@ -59,6 +59,7 @@ export function useZoom(box: RefObject<HTMLElement | null>, view: string): numbe
         const element = box.current;
         if (!element || OWN.has(view)) return;
         let gesture: { from: number; value: number; spread: number; stretched: HTMLElement | null } | null = null;
+        let drawing = 0;
         let rest: ReturnType<typeof setTimeout> | undefined;
         let fingers = new AbortController();
 
@@ -67,7 +68,8 @@ export function useZoom(box: RefObject<HTMLElement | null>, view: string): numbe
             gesture = { from: latest.current, value: latest.current, spread, stretched };
             if (stretched) {
                 const place = stretched.getBoundingClientRect();
-                stretched.style.transformOrigin = `${x - place.left}px ${y - place.top}px`;
+                const size = place.width / stretched.offsetWidth;      // (the site's own: src/scale.ts)
+                stretched.style.transformOrigin = `${(x - place.left) / size}px ${(y - place.top) / size}px`;
             }
             const piece = document.elementsFromPoint(x, y).map(one => one.closest(PIECES)).find(one => one && element.contains(one));
             held.current = piece ? { number: [...element.querySelectorAll(PIECES)].indexOf(piece), top: piece.getBoundingClientRect().top } : null;
@@ -76,7 +78,12 @@ export function useZoom(box: RefObject<HTMLElement | null>, view: string): numbe
             if (!gesture) return;
             gesture.value = within(value);
             if (gesture.stretched) gesture.stretched.style.transform = `scale(${gesture.value / gesture.from})`;
-            else setZooms(all => ({ ...all, [view]: gesture!.value }));
+            // (the fingers move oftener than the page is drawn)
+            else drawing ||= requestAnimationFrame(() => {
+                drawing = 0;
+                const value = gesture?.value;
+                if (value) setZooms(all => ({ ...all, [view]: value }));
+            });
         };
         const finish = () => {
             fingers.abort();
