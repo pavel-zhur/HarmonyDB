@@ -98,6 +98,50 @@
 .songs-failed {
     color: var(--quiet);
 }
+.songs-search {
+    position: relative;
+    max-width: 30rem;
+}
+.songs-search svg {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    width: 1.3rem;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: var(--quiet);
+    stroke-width: 2;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+.songs-search input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 2.9rem;
+    padding: 0 0.9rem 0 2.7rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--wash);
+    font: inherit;
+    font-size: 1.05rem;
+    color: var(--ink);
+}
+.songs-search input::placeholder {
+    color: var(--quiet);
+    opacity: 1;
+}
+@media (hover: hover) {
+    .songs-search input:hover {
+        border-color: var(--quiet);
+    }
+}
+.songs-none {
+    font-family: var(--said);
+    font-size: 1.3rem;
+}
+.songs-none a {
+    color: var(--chord);
+}
 /* the orders to pick from: the one shown is underlined in the notes' red */
 .songs-orders {
     display: flex;

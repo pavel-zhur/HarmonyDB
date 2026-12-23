@@ -54,7 +54,8 @@ export function useStuck(sized: unknown[]): { mark: RefObject<HTMLDivElement>; b
     }, [look]);
 
     useBrowserLayoutEffect(measure, sized);
-    useEffect(() => {
+    // (let go together with the page's elements: a size that changes as they leave is not looked at)
+    useBrowserLayoutEffect(() => {
         const watch = new ResizeObserver(measure);
         watch.observe(mark.current!);
         void document.fonts.ready.then(() => mark.current && measure());

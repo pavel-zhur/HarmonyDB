@@ -29,6 +29,8 @@ const en = {
     songs: 'Songs worked out',
     count: '{{number}} so far, the latest {{when}}',
     songsFailed: 'The list of songs could not be read. Try opening the page again.',
+    search: 'A song or an artist',
+    notFound: 'There is no such song yet.',
     order: 'Order',
     order_popular: 'Popular',
     order_artist: 'By artist',
