@@ -44,6 +44,24 @@ function snap(piece: Piece, t: number): number {
     return best;
 }
 
+/** A name wider than its block is written smaller, its degree left out, a slash chord on two lines (analysis/fit.ts); measured at its own size. */
+export function fitBlocks(blocks: readonly HTMLElement[]): void {
+    for (const el of blocks) {
+        el.style.removeProperty('--fit');
+        el.classList.remove('fit-nodeg', 'fit-two');
+    }
+    const sizes = blocks.map(el => ({ el, label: el.querySelector<HTMLElement>('.an-achord'), degree: el.querySelector<HTMLElement>('.an-adeg') }))
+        .map(x => ({ ...x, width: x.label?.scrollWidth ?? 0, degreeWidth: x.degree?.offsetWidth ?? 0, room: x.el.clientWidth - 12 }));
+    for (const { el, width, degreeWidth, room } of sizes) {
+        if (!width) continue;
+        const plan = fitName(width, degreeWidth, room);
+        if (plan.fit < 1) el.style.setProperty('--fit', String(plan.fit));
+        el.classList.toggle('fit-nodeg', !plan.degrees);
+        // a slash chord that does not fit even so stands on two lines, the bass under it
+        el.classList.toggle('fit-two', plan.left && (el.textContent ?? '').includes('/'));
+    }
+}
+
 export function TimeView({ piece }: { piece: Piece }) {
     const { t } = useTranslation();
     const state = usePlayer();
@@ -104,25 +122,9 @@ export function TimeView({ piece }: { piece: Piece }) {
     useLayoutEffect(() => draw(), [draw, state.wave, width]);
     useRedraw(scroller, draw);
 
-    // a name wider than its block is written smaller, its degree left out, a slash chord on two lines (analysis/fit.ts);
-    // measured at its own size
     const view = useChordsView();
     useLayoutEffect(() => {
-        const blocks = chordEls.current.filter((el): el is HTMLButtonElement => !!el);
-        for (const el of blocks) {
-            el.style.removeProperty('--fit');
-            el.classList.remove('fit-nodeg', 'fit-two');
-        }
-        const sizes = blocks.map(el => ({ el, label: el.querySelector<HTMLElement>('.an-achord'), degree: el.querySelector<HTMLElement>('.an-adeg') }))
-            .map(x => ({ ...x, width: x.label?.scrollWidth ?? 0, degreeWidth: x.degree?.offsetWidth ?? 0, room: x.el.clientWidth - 12 }));
-        for (const { el, width, degreeWidth, room } of sizes) {
-            if (!width) continue;
-            const plan = fitName(width, degreeWidth, room);
-            if (plan.fit < 1) el.style.setProperty('--fit', String(plan.fit));
-            el.classList.toggle('fit-nodeg', !plan.degrees);
-            // a slash chord that does not fit even so stands on two lines, the bass under it
-            el.classList.toggle('fit-two', plan.left && (el.textContent ?? '').includes('/'));
-        }
+        fitBlocks(chordEls.current.filter((el): el is HTMLButtonElement => !!el));
     }, [piece, pps, view]);
 
     // the place that sounds: the playhead, the chord and the section lit, the view following

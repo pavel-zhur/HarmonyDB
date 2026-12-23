@@ -13,14 +13,14 @@ import { slug } from './slugs.ts';
 import { countVisit, day, useChords, useSongs, type Chords, type Song } from './songs.ts';
 import { language } from './words.ts';
 import { Sheet } from './song/Sheet.tsx';
+import { Sign } from './song/signs.tsx';
+import { useStuck } from './song/stuck.ts';
 import { Tools, asRecorded, settingsOf, type Shown } from './song/Tools.tsx';
+import { views, type View } from './song/views.ts';
 import { useZoom } from './song/zoom.ts';
 import type * as Work from './song/work.tsx';
 import './pages.css';
 import './song/song.css';
-
-const views = ['text', 'time', 'grid', 'lead', 'ireal', 'band', 'score', 'notes'] as const;
-type View = typeof views[number];
 
 /** What is kept in this browser: not the key and the capo, which are a song's own. */
 interface Choice { view?: View; shown?: Pick<Shown, 'alteration' | 'degrees'> }
@@ -70,8 +70,12 @@ function Found({ song }: { song: Song }) {
     return (
         <main className="song">
             <header className="page-head">
-                <Link className="page-back" to={songsAddress}>{t('allSongs')}</Link>
-                <h1>{song.title}</h1>
+                <div className="page-title">
+                    <Link className="page-arrow" to={songsAddress} aria-label={t('allSongs')} title={t('allSongs')}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4.5M11 5l-7 7 7 7" /></svg>
+                    </Link>
+                    <h1>{song.title}</h1>
+                </div>
                 <p className="page-artists">
                     {song.artists.map(artist => (
                         <Link key={artist} to={artistAddress(artist)}>
@@ -101,22 +105,25 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     // the view last chosen, and how the chords were shown, for any song (the server does not know them: the page comes as text)
     useEffect(() => {
         const kept = keptChoice();
-        if (kept.view && (sheet || kept.view !== 'text')) setView(kept.view);
+        if (kept.view && views.includes(kept.view) && (sheet || kept.view !== 'text')) setView(kept.view);
         setShown(shown => ({ ...shown, ...kept.shown }));
     }, []);
     const show = (next: Shown) => {
         setShown(next);
         keepChoice({ shown: { alteration: next.alteration, degrees: next.degrees } });
     };
+    // another view, drawn for a moment to be saved (song/Download.tsx)
+    const [drawn, draw] = useState<View | null>(null);
+    const seen = drawn ?? view;
     const box = useRef<HTMLDivElement>(null);
     // the views to choose from stay above when the page is scrolled past them: another view then opens at its beginning
-    const top = useRef<HTMLDivElement>(null);
+    const { mark, bar, short, toViewsStart } = useStuck([shown, chords]);
     const open = (next: View) => {
         setView(next);
         keepChoice({ view: next });
-        if (top.current!.getBoundingClientRect().top < 0) top.current!.scrollIntoView();
+        toViewsStart();
     };
-    const zoom = useZoom(box, view);
+    const zoom = useZoom(box, seen);
 
     const [work, setWork] = useState<typeof Work | null>(null);
     const [wanted, setWanted] = useState<number | null>(null);
@@ -131,21 +138,22 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     const loading = <p className="song-said">{t('viewLoading')}</p>;
     return (
         <ChordsViewProvider value={settings}>
-            <div className="song-top" ref={top} />
-            <div className="song-above" data-stays-above>
+            <div className="song-top" ref={mark} />
+            <div className={short ? 'song-above short' : 'song-above'} ref={bar} data-stays-above>
                 <div className="song-tabs" role="tablist" aria-label={t('views')}>
                     {views.filter(one => sheet || one !== 'text').map(one => (
-                        <button type="button" key={one} role="tab" aria-selected={one === view} onClick={() => open(one)}>{t(`view_${one}`)}</button>
+                        <button type="button" key={one} role="tab" aria-selected={one === view} aria-label={t(`view_${one}`)} title={t(`view_${one}`)}
+                            onClick={() => open(one)}><Sign of={one} /><span className="named">{t(`view_${one}`)}</span></button>
                     ))}
                 </div>
                 <Tools shown={shown} onShow={show} tonality={chords.key} chords={() => sheet?.asChords(settings) ?? []}
-                    title={`${artists} – ${song.title}`} chordsId={chords.id} work={work} />
+                    title={`${artists} – ${song.title}`} material={{ song, chords, sheet, shown, view, draw, work }} />
             </div>
 
-            <section className={`song-view song-${view}`} ref={box} style={{ '--zoom': zoom } as React.CSSProperties}>
-                {view === 'text'
+            <section className={`song-view song-${seen}`} ref={box} style={{ '--zoom': zoom } as React.CSSProperties}>
+                {seen === 'text'
                     ? sheet && <Sheet sheet={sheet} settings={settings} onPlay={play} />
-                    : work ? <work.View name={view} chordsId={chords.id} zoom={zoom} tone={shown.tone} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
+                    : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
             </section>
 
             {work && <work.Following view={view} box={box} />}

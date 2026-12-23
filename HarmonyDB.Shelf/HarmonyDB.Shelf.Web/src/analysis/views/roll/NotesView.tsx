@@ -64,7 +64,7 @@ export function NotesView({ notes, tone, piece, chordsId, share }: { notes: Note
     const { alteration } = useChordsView();
     const data = useMemo(() => {
         const read = readNotes(notes);
-        const names = numberRepeats(read.lanes.map(lane => partName(lane)));
+        const names = numberRepeats(read.lanes.map(lane => partName(lane.name)));
         return { ...read, lanes: read.lanes.map((lane, i) => ({ ...lane, name: names[i]! })) };
     }, [notes, partName]);
     const [off, setOff] = useState<Set<string>>(() => new Set());

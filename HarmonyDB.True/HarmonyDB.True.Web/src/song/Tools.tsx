@@ -1,11 +1,11 @@
 // What a song's chords are shown in — the key, the capo, flats or sharps, degrees —, the circle of fifths they stand on,
-// and what can be taken from the page: a link, a print, the files.
+// and what can be taken from the page: a link, the files (Download.tsx).
 
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleOfFifths, MenuItem, NoteAlteration, Popover, Qr, RepresentationSettings, SheetKey } from '../shelf.ts';
-import type * as Work from './work.tsx';
-import { zip } from './zip.ts';
+import { CircleOfFifths, NoteAlteration, Popover, Qr, RepresentationSettings, SheetKey } from '../shelf.ts';
+import { Sign } from './signs.tsx';
+import { Download, type Material } from './Download.tsx';
 
 export interface Shown {
     /** semitones from the recording's key, −6…6 */
@@ -29,22 +29,21 @@ export function settingsOf({ tone, capo, alteration, degrees }: Shown): Represen
     );
 }
 
-export function Tools({ shown, onShow, tonality, chords, title, chordsId, work }: {
+export function Tools({ shown, onShow, tonality, chords, title, material }: {
     shown: Shown;
     onShow: (shown: Shown) => void;
     /** the recording's key ("F#m") */
     tonality: string | null;
     chords: () => readonly string[];
     title: string;
-    chordsId: string;
-    work: typeof Work | null;
+    material: Material;
 }) {
     const { t } = useTranslation();
     const [open, setOpen] = useState<{ what: 'tone' | 'circle' | 'share' | 'download'; anchor: HTMLElement } | null>(null);
     const close = () => setOpen(null);
-    const button = (what: NonNullable<typeof open>['what'], label: ReactNode) => (
-        <button type="button" className={open?.what === what ? 'tool on' : 'tool'} aria-expanded={open?.what === what}
-            onClick={(event: MouseEvent<HTMLButtonElement>) => setOpen(open?.what === what ? null : { what, anchor: event.currentTarget })}>{label}</button>
+    const button = (what: NonNullable<typeof open>['what'], label: string, sign: ReactNode) => (
+        <button type="button" className={open?.what === what ? 'tool on' : 'tool'} aria-expanded={open?.what === what} aria-label={label} title={label}
+            onClick={(event: MouseEvent<HTMLButtonElement>) => setOpen(open?.what === what ? null : { what, anchor: event.currentTarget })}>{sign}<span className="named">{label}</span></button>
     );
     const pop = (what: NonNullable<typeof open>['what'], label: string, width: number, inside: () => ReactNode) => (
         <Popover anchor={open?.what === what ? open.anchor : null} onClose={close} width={width} label={label}>{open?.what === what && inside()}</Popover>
@@ -52,20 +51,21 @@ export function Tools({ shown, onShow, tonality, chords, title, chordsId, work }
 
     // the key it sounds in, whatever the capo
     const name = tonality && SheetKey.parse(tonality).shown(settingsOf({ ...shown, capo: 0 })).name;
-    const signs = (alteration: NoteAlteration, sign: string, label: string) => (
-        <button type="button" className={shown.alteration === alteration ? 'tool sign on' : 'tool sign'} aria-pressed={shown.alteration === alteration} aria-label={label} title={label}
-            onClick={() => onShow({ ...shown, alteration: shown.alteration === alteration ? null : alteration })}>{sign}</button>
+    const signs = (alteration: NoteAlteration, sign: string, name: string, label: string) => (
+        <button type="button" className={shown.alteration === alteration ? 'tool on' : 'tool'} aria-pressed={shown.alteration === alteration} aria-label={label} title={label}
+            onClick={() => onShow({ ...shown, alteration: shown.alteration === alteration ? null : alteration })}><b className="sign">{sign}</b><span className="named">{name}</span></button>
     );
 
     return (
         <div className="tools">
-            {button('tone', <>{name ? t('toneOf', { key: name }) : t('key')}{shown.capo > 0 && `, ${t('capoOn', { fret: shown.capo })}`}</>)}
-            {signs(NoteAlteration.Flat, '♭', t('flats'))}
-            {signs(NoteAlteration.Sharp, '♯', t('sharps'))}
-            <button type="button" className={shown.degrees ? 'tool on' : 'tool'} aria-pressed={shown.degrees} onClick={() => onShow({ ...shown, degrees: !shown.degrees })}>{t('degrees')}</button>
-            {button('circle', t('circle'))}
-            {button('share', t('share'))}
-            {button('download', t('download'))}
+            {button('tone', shown.capo > 0 ? `${t('key')}, ${t('capoOn', { fret: shown.capo })}` : t('key'), <b className="sign">{name ?? '♪'}</b>)}
+            {signs(NoteAlteration.Flat, '♭', t('flatsNamed'), t('flats'))}
+            {signs(NoteAlteration.Sharp, '♯', t('sharpsNamed'), t('sharps'))}
+            <button type="button" className={shown.degrees ? 'tool on' : 'tool'} aria-pressed={shown.degrees} aria-label={t('degrees')} title={t('degrees')}
+                onClick={() => onShow({ ...shown, degrees: !shown.degrees })}><Sign of="degrees" /><span className="named">{t('degrees')}</span></button>
+            {button('circle', t('circle'), <Sign of="circle" />)}
+            {button('share', t('share'), <Sign of="share" />)}
+            {button('download', t('download'), <Sign of="download" />)}
 
             {pop('tone', t('key'), 340, () => (
                 <div className="tool-tone">
@@ -87,12 +87,10 @@ export function Tools({ shown, onShow, tonality, chords, title, chordsId, work }
             ))}
             {pop('circle', t('circle'), 340, () => <CircleOfFifths chords={chords()} onPlayed={() => undefined} />)}
             {pop('share', t('share'), 320, () => <Share title={title} />)}
-            {pop('download', t('download'), 320, () => <Download title={title} chordsId={chordsId} work={work} onPrint={close} />)}
+            {pop('download', t('download'), 460, () => <Download {...material} onClose={close} />)}
         </div>
     );
 }
-
-const PAPER_DRAWN_MS = 700;
 
 function Share({ title }: { title: string }) {
     const { t } = useTranslation();
@@ -107,83 +105,5 @@ function Share({ title }: { title: string }) {
                 {'share' in navigator && <button type="button" className="tool" onClick={() => void navigator.share({ title, url: link }).catch(() => undefined)}>{t('send')}</button>}
             </div>
         </div>
-    );
-}
-
-/** Printed on white, whatever the theme, as wide as paper is (song.css): the views draw themselves anew for it. */
-async function print(): Promise<void> {
-    const root = document.documentElement, theme = root.dataset.theme;
-    root.dataset.paper = '';
-    root.dataset.theme = 'light';
-    await new Promise(drawn => setTimeout(drawn, PAPER_DRAWN_MS));
-    window.print();
-    delete root.dataset.paper;
-    if (theme) root.dataset.theme = theme;
-    else delete root.dataset.theme;
-}
-
-function save(address: string, name: string): void {
-    const link = document.createElement('a');
-    link.href = address;
-    link.download = name;
-    link.click();
-}
-
-/** A file's name: without what a file cannot be named with. */
-const fileName = (title: string, more: string) => `${title.replace(/[\\/:*?"<>|]/g, '')}${more}`;
-
-function Download({ title, chordsId, work, onPrint }: { title: string; chordsId: string; work: typeof Work | null; onPrint: () => void }) {
-    const { t } = useTranslation();
-    const [part, setPart] = useState<number | null>(null);
-    const [failed, setFailed] = useState(false);
-    const left = useRef<AbortController>();
-    useEffect(() => () => left.current?.abort(), []);
-
-    const get = (task: (work: typeof Work, signal: AbortSignal) => Promise<void>) => {
-        if (!work) return;
-        const { signal } = left.current = new AbortController();
-        setFailed(false);
-        task(work, signal).catch((error: unknown) => {
-            if (signal.aborted) return;
-            console.error(error);
-            setFailed(true);
-        }).finally(() => setPart(null));
-    };
-    const midi = () => get(async ({ files }) => {
-        const { midiUrl } = await files(chordsId);
-        if (!midiUrl) throw new Error(`${chordsId}: no notes file`);
-        save(midiUrl, fileName(title, '.mid'));
-    });
-    const tracks = () => get(async ({ files }, signal) => {
-        setPart(0);
-        const { stems } = await files(chordsId);
-        const answers = await Promise.all(stems.map(({ url }) => fetch(url, { signal })));
-        const wrong = answers.find(one => !one.ok);
-        if (wrong) throw new Error(`${wrong.url}: ${wrong.status}`);
-        const total = answers.reduce((sum, one) => sum + Number(one.headers.get('Content-Length')), 0);
-        let come = 0;
-        const all = await Promise.all(answers.map(async (answer, i) => {
-            const chunks: Uint8Array<ArrayBuffer>[] = [], reader = answer.body!.getReader();
-            for (;;) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                chunks.push(value);
-                come += value.length;
-                setPart(total ? come / total : 0);
-            }
-            return { name: `${stems[i]!.stem}.flac`, bytes: new Uint8Array(await new Blob(chunks).arrayBuffer()) };
-        }));
-        const address = URL.createObjectURL(zip(all));
-        save(address, fileName(title, '.zip'));
-        setTimeout(() => URL.revokeObjectURL(address), 60_000);
-    });
-
-    return (
-        <>
-            <MenuItem sub={t('printHow')} onClick={() => { onPrint(); void print(); }}>{t('print')}</MenuItem>
-            <MenuItem onClick={midi}>{t('midi')}</MenuItem>
-            <MenuItem sub={part === null ? t('tracksHow') : `${Math.floor(part * 100)}%`} onClick={() => { if (part === null) tracks(); }}>{t('tracks')}</MenuItem>
-            {failed && <p className="note">{t('downloadFailed')}</p>}
-        </>
     );
 }

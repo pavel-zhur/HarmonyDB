@@ -21,6 +21,8 @@
     --edge: clamp(1rem, 5vw, 4.5rem);
 
     font-family: var(--plain);
+    /* two fingers change the site's own size (src/scale.ts), not the window onto it */
+    touch-action: pan-x pan-y;
 }
 :root[data-theme='light'] {
     color-scheme: light;
@@ -38,9 +40,10 @@ body {
 
 /* at least the window's height: the strip about cookies stands at its bottom on a short page too */
 #root {
+    zoom: var(--ui-scale, 1);
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
+    min-height: calc(100dvh / var(--ui-scale, 1));
 }
 
 h1, h2, h3, p, ol, figure {
@@ -60,6 +63,7 @@ h1, h2, h3, p, ol, figure {
     margin: 0;
     padding: 0;
     list-style: none;
+    container-type: inline-size;
 }
 .song-list li {
     display: grid;
@@ -77,8 +81,10 @@ h1, h2, h3, p, ol, figure {
     color: inherit;
     text-decoration: none;
 }
-.song-list a:hover {
-    color: var(--chord);
+@media (hover: hover) {
+    .song-list a:hover {
+        color: var(--chord);
+    }
 }
 .song-list-title {
     font-family: var(--said);
@@ -97,6 +103,12 @@ h1, h2, h3, p, ol, figure {
     color: var(--quiet);
     white-space: nowrap;
 }
+@container (max-width: 17rem) {
+    .song-list time {
+        grid-column: 2;
+        grid-row: 3;
+    }
+}
 
 /* ---------- a row that leads somewhere: its link takes the whole of it; the other links in it stand above ---------- */
 
@@ -109,8 +121,10 @@ h1, h2, h3, p, ol, figure {
     inset: 0 -0.75rem;
     border-radius: 0.6rem;
 }
-.row-link:hover::after {
-    background: color-mix(in srgb, var(--chord) 8%, transparent);
+@media (hover: hover) {
+    .row-link:hover::after {
+        background: color-mix(in srgb, var(--chord) 8%, transparent);
+    }
 }
 .row a:not(.row-link) {
     position: relative;
@@ -147,7 +161,9 @@ main {
 h1 {
     max-width: 15em;
     font-family: var(--said);
-    font-size: clamp(2.4rem, 7vw, 5rem);
+    /* (on a site drawn larger it stops at what a narrow screen holds) */
+    font-size: min(clamp(2.4rem, 7vw, 5rem), 11.5vw / var(--ui-scale, 1));
+    overflow-wrap: break-word;
     font-weight: 500;
     line-height: 1.04;
     letter-spacing: -0.015em;
@@ -183,12 +199,16 @@ h2 {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-weight: 600;
     color: var(--ink);
     text-decoration: none;
 }
-.footer a:hover {
-    color: var(--chord);
+@media (hover: hover) {
+    .footer a:hover {
+        color: var(--chord);
+    }
 }
 
 /* after the foot in the page's order: at its end it stands below the foot and hides nothing */
@@ -216,6 +236,8 @@ h2 {
     color: var(--page);
     cursor: pointer;
 }
-.cookies button:hover {
-    background: light-dark(#17623a, #a0e6ba);
+@media (hover: hover) {
+    .cookies button:hover {
+        background: light-dark(#17623a, #a0e6ba);
+    }
 }

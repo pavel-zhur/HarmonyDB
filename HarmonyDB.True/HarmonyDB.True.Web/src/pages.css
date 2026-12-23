@@ -11,8 +11,40 @@
     color: var(--quiet);
     text-decoration: none;
 }
-.page-back:hover {
-    color: var(--chord);
+@media (hover: hover) {
+    .page-back:hover {
+        color: var(--chord);
+    }
+}
+/* the way back to all the songs, before the song's name */
+.page-title {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(0.5rem, 1.5vw, 1rem);
+}
+.page-arrow {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0.2rem 0 0 -0.6rem;
+    border-radius: 50%;
+    color: var(--quiet);
+}
+@media (hover: hover) {
+    .page-arrow:hover {
+        background: var(--hover);
+        color: var(--chord);
+    }
+}
+.page-arrow svg {
+    width: 1.7rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 .page-artists {
     display: flex;
@@ -27,8 +59,10 @@
     color: var(--ink);
     text-decoration: none;
 }
-.page-artists a:hover {
-    color: var(--chord);
+@media (hover: hover) {
+    .page-artists a:hover {
+        color: var(--chord);
+    }
 }
 .page-facts {
     display: flex;
@@ -77,8 +111,10 @@
     color: var(--quiet);
     text-decoration: none;
 }
-.songs-orders a:hover {
-    color: var(--chord);
+@media (hover: hover) {
+    .songs-orders a:hover {
+        color: var(--chord);
+    }
 }
 .songs-orders a[aria-current] {
     border-color: var(--mark);
@@ -92,8 +128,10 @@
     color: inherit;
     text-decoration: none;
 }
-.songs-part h2 a:hover {
-    color: var(--chord);
+@media (hover: hover) {
+    .songs-part h2 a:hover {
+        color: var(--chord);
+    }
 }
 .songs-part h2::first-letter {
     text-transform: uppercase;
@@ -146,9 +184,11 @@
     color: var(--ink);
     resize: vertical;
 }
-.requests input:hover,
-.requests textarea:hover {
-    border-color: var(--quiet);
+@media (hover: hover) {
+    .requests input:hover,
+    .requests textarea:hover {
+        border-color: var(--quiet);
+    }
 }
 .requests-send {
     display: flex;
@@ -168,8 +208,10 @@
     color: var(--page);
     cursor: pointer;
 }
-.requests button:hover {
-    background: var(--chord);
+@media (hover: hover) {
+    .requests button:hover {
+        background: var(--chord);
+    }
 }
 .requests-send button {
     display: flex;
@@ -295,9 +337,11 @@
     border: 1px solid var(--rule);
     color: var(--ink);
 }
-.requests .requests-more:hover {
-    border-color: var(--quiet);
-    background: none;
+@media (hover: hover) {
+    .requests .requests-more:hover {
+        border-color: var(--quiet);
+        background: none;
+    }
 }
 .requests-enter button {
     display: flex;
@@ -308,9 +352,11 @@
     background: var(--page);
     color: var(--ink);
 }
-.requests-enter button:hover {
-    border-color: var(--quiet);
-    background: var(--page);
+@media (hover: hover) {
+    .requests-enter button:hover {
+        border-color: var(--quiet);
+        background: var(--page);
+    }
 }
 .requests-failed {
     color: var(--mark);

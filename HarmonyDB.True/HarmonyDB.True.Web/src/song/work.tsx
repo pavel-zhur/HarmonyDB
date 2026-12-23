@@ -10,11 +10,16 @@ import { queryClient } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src
 import { chordsMedia } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/data/media';
 import { player } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/player/controller';
 import { AnalysisPlayer } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/player/AnalysisPlayer';
-import { AnalysisView, useViewSound, type ViewName } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/AnalysisView';
+import { AnalysisView, hasView, useViewSound, type ViewName } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/AnalysisView';
+import { analysisQuery } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/data/analysis';
+import { movedScore } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/moved';
+import { scorePartNames } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/partNames';
 import { useAnalysisPiece } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/useAnalysisPiece';
 import { useFollowLit } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/follow';
 import { Toaster } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Toaster';
+import type { NoteAlteration } from '../shelf.ts';
 import { language } from '../words.ts';
+import { midi } from './midi.ts';
 
 await i18n.changeLanguage(language);
 
@@ -51,7 +56,7 @@ export function Player({ chordsId, title, artists, tone, wanted }: { chordsId: s
 /** The open view sounds in the last one's place, and what sounds is kept in sight. */
 export function Following({ view, box }: { view: ViewName; box: RefObject<HTMLElement | null> }) {
     useViewSound(view);
-    useFollowLit(box);
+    useFollowLit(box, view);
     return null;
 }
 
@@ -66,5 +71,17 @@ function Read({ name, chordsId, zoom, tone, waiting, failed }: Parameters<typeof
     return <AnalysisView name={name} analysis={analysis.data} piece={piece} chordsId={chordsId} zoom={zoom} tone={tone} />;
 }
 
-/** The files of the recording: its instruments apart, its notes. */
+/** The files of the recording: its instruments apart. */
 export const files = (chordsId: string) => chordsMedia(chordsId);
+
+/** What of the analysis can be saved (Download.tsx). */
+export async function material(chordsId: string) {
+    const analysis = await queryClient.fetchQuery(analysisQuery(chordsId)), { content } = analysis, score = content?.score, times = score?.times;
+    return {
+        has: hasView(analysis, null),
+        words: content?.lyrics?.lines.some(line => line.start != null) ? content.lyrics : null,
+        ireal: content?.chart?.iReal ?? null,
+        musicXml: (tone: number, alteration: NoteAlteration | null) => movedScore(score!.musicXml, tone, alteration),
+        midi: score && times ? (tone: number) => midi({ ...score, times }, scorePartNames(score.musicXml, name => name), tone) : null,
+    };
+}

@@ -142,7 +142,7 @@ public sealed class ChordsReader(
     /// </summary>
     public async Task<ChordsContentResponse> GetContentAsync(Caller caller, Guid? viewer, string id, IReadOnlyList<ContentKind> kinds, Uri? address, CancellationToken cancellationToken)
     {
-        var response = await index.Sources.GetContent(caller, id, kinds, address, cancellationToken);
+        var response = await index.Sources.GetContent(caller, id, GivenTo(caller, kinds), address, cancellationToken);
         var header = response.Header;
         if (response.State != ItemState.Open)
         {
@@ -180,7 +180,7 @@ public sealed class ChordsReader(
     /// <exception cref="ShelfException">503 <c>unavailable</c>: its source did not answer.</exception>
     public async Task<Content?> GetOpenContentAsync(Caller caller, string id, IReadOnlyList<ContentKind> kinds, Uri? address, CancellationToken cancellationToken)
     {
-        var response = await index.Sources.GetContent(caller, id, kinds, address, cancellationToken);
+        var response = await index.Sources.GetContent(caller, id, GivenTo(caller, kinds), address, cancellationToken);
         return response.State switch
         {
             ItemState.Open => response.Content,
@@ -188,6 +188,12 @@ public sealed class ChordsReader(
             _ => throw new ShelfException(StatusCodes.Status503ServiceUnavailable, Model.ErrorCodes.Unavailable),
         };
     }
+
+    /// <summary>
+    /// Of the kinds asked, those given to the caller: the notes only to a person, not to a guest.
+    /// </summary>
+    private static IReadOnlyList<ContentKind> GivenTo(Caller caller, IReadOnlyList<ContentKind> kinds)
+        => caller.Subjects.Count > 0 ? kinds : kinds.Where(x => x != ContentKind.Notes).ToList();
 
     /// <summary>
     /// The sources the person may see, as their labels show them.

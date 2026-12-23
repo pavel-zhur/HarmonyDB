@@ -17,6 +17,7 @@ import type { Piece } from './piece';
 import { useAnalysisPiece } from './useAnalysisPiece';
 import { useFollowLit } from './follow';
 import { analysisPlayer, useAnotherPlays } from './clock';
+import { useChordsView } from '../chords/view';
 import { AnalysisView, hasView, useViewSound, viewNames, type ViewName } from './AnalysisView';
 import './analysis.css';
 
@@ -36,7 +37,6 @@ export function AnalysisViewsBody({ chordsId, sheet, share, edit = null }: { cho
     // the tab chosen on this page; until then the one kept in this browser, when it has something to show
     const [tab, setTab] = useState<ViewName | null>(null);
     const body = useRef<HTMLDivElement>(null);
-    useFollowLit(body);
     const content = analysis.data?.content;
     const has = hasView(analysis.data ?? null, piece);
     const showing = (name: ViewName | null): name is ViewName => name !== null && has[name] && (name !== 'text' || sheet !== null);
@@ -45,6 +45,9 @@ export function AnalysisViewsBody({ chordsId, sheet, share, edit = null }: { cho
         : showing(kept) ? kept
         : viewNames.find(showing) ?? 'text';
     useViewSound(shown);
+    useFollowLit(body, shown);
+    // the score and the notes are drawn in the key the chords are shown in
+    const { transpose } = useChordsView();
     const choose = (name: ViewName) => {
         setTab(name);
         try {
@@ -68,7 +71,7 @@ export function AnalysisViewsBody({ chordsId, sheet, share, edit = null }: { cho
             <div className="an-vbody" ref={body}>
                 {analysis.isError && <p className="failed">{errorText(analysis.error)}</p>}
                 {shown === 'text' && (sheet ?? (analysis.isPending ? <p className="loading">{t('common.loading')}</p> : <p className="muted">{t('song.chords.noSheet')}</p>))}
-                {shown !== 'text' && piece && analysis.data && <AnalysisView name={shown} analysis={analysis.data} piece={piece} chordsId={chordsId} share={share} />}
+                {shown !== 'text' && piece && analysis.data && <AnalysisView name={shown} analysis={analysis.data} piece={piece} chordsId={chordsId} share={share} tone={transpose} />}
             </div>
         </div>
     );

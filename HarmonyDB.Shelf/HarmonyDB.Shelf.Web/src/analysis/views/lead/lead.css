@@ -26,6 +26,8 @@
 .ls-mark.now text, .ls-mark.now .ls-solid { fill: var(--accent); }
 
 .ls-hit { cursor: pointer; pointer-events: all; }
-.ls-hit:hover { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
+@media (hover: hover) {
+    .ls-hit:hover { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
+}
 .ls-hit:focus { outline: none; }
 .ls-hit:focus-visible { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--accent); stroke-width: 2; }

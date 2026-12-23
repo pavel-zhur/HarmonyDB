@@ -109,7 +109,7 @@ export function LeadView({ piece, lyrics, zoom }: { piece: Piece; lyrics: Lyrics
         el.replaceChildren(...out.systems);
         drawn.current = { width, zoom, music, writing, words, bars: out.bars };
     }, [font, music, writing, unwritable, words, zoom]);
-    useRedraw(box, draw);
+    useRedraw(box, draw, 150);
 
     const light = (bars: BarRef[], at: { bar: number; beat: number }, on: boolean) => {
         const ref = bars[at.bar];

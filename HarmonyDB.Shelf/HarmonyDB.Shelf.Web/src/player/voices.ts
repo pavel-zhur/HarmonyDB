@@ -17,8 +17,8 @@ export interface Voice {
     /** General MIDI program, 0…127; null: not said */
     program: number | null;
     drum: boolean;
-    /** of a score: which of its parts, from 0 */
-    part?: number;
+    /** which of the parts it is of, from 0 */
+    part: number;
 }
 
 interface Tone {

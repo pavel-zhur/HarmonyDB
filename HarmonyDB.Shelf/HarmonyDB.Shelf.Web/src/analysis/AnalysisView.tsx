@@ -15,7 +15,9 @@ import type { useAnalysis } from '../data/analysis';
 import { player, usePlayer, type ViewRow } from '../player/controller';
 import type { Piece } from './piece';
 import { movedNotes } from './moved';
+import { useOnPaper } from './paper';
 import { TimeView } from './views/TimeView';
+import { TimePaper } from './views/TimePaper';
 import { GridView } from './views/GridView';
 import { IRealView } from './views/IRealView';
 import { BandView } from './views/BandView';
@@ -66,13 +68,13 @@ export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1,
     name: Exclude<ViewName, 'text'>; analysis: Analysis; piece: Piece; chordsId: string; share?: string | null; zoom?: number; tone?: number;
 }) {
     const { t } = useTranslation();
-    const { content, header } = analysis;
+    const { content, header } = analysis, paper = useOnPaper();
     const notes = useMemo(() => content?.notes && movedNotes(content.notes, tone), [content, tone]);
     return (
         <ViewBoundary key={name} failed={<p className="failed">{t('analysis.viewFailed')}</p>}>
             <Suspense fallback={<p className="loading">{t('common.loading')}</p>}>
                 <div className="an-view" style={{ '--z': zoom } as CSSProperties}>
-                    {name === 'time' && <TimeView piece={piece} />}
+                    {name === 'time' && (paper ? <TimePaper piece={piece} /> : <TimeView piece={piece} />)}
                     {name === 'grid' && <GridView piece={piece} zoom={zoom} />}
                     {name === 'lead' && <LeadView piece={piece} lyrics={content?.lyrics ?? null} zoom={zoom} />}
                     {name === 'ireal' && <IRealView piece={piece} link={content?.chart?.iReal ?? null} title={header?.title ?? ''} artists={header?.artists ?? []} zoom={zoom} />}

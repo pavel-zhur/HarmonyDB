@@ -41,6 +41,16 @@
 .an-tch.fit-two .an-achord { white-space: normal; }
 .an-tch.now { background: var(--accent); color: var(--on-accent); }
 .an-tch.now .an-adeg { color: inherit; opacity: .8; }
+/* the same on paper: in rows */
+.an-tpaper { display: grid; gap: 14px; }
+.an-trkeys, .an-trsec, .an-trbars, .an-trchords { position: relative; }
+.an-trkeys { height: 17px; font: 600 11px var(--sans); color: var(--here); }
+.an-trkeys span { position: absolute; white-space: nowrap; }
+.an-trsec { height: 20px; }
+.an-trbars { height: 56px; }
+.an-trbars canvas { display: block; }
+.an-trbars .an-tbar { height: 100%; }
+.an-trchords { height: 46px; margin-top: 4px; }
 .an-phead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--accent); pointer-events: none; }
 
 /* the grid of bars */
@@ -105,9 +115,11 @@
 
 /* the band chart: the parts down the left, each beside its bars, four to a group */
 .an-bandv { max-width: 980px; display: grid; gap: calc(10px * var(--z, 1)); --bh: calc(46px * var(--z, 1)); }
-.an-bpart { display: grid; grid-template-columns: min(calc(74px * var(--z, 1)), 21%) minmax(0, 1fr); align-items: stretch; }
+.an-bpart { display: grid; grid-template-columns: min(calc(96px * var(--z, 1)), 21%) minmax(0, 1fr); align-items: stretch; }
 .an-bname { padding: 0 8px 0 0; font: 700 calc(14px * var(--z, 1))/1.2 var(--sans); text-align: left; color: var(--part); border-right: 3px dotted color-mix(in srgb, var(--part) 60%, transparent); overflow-wrap: anywhere; display: flex; align-items: center; }
-.an-bname:hover { background: color-mix(in srgb, var(--part) 8%, transparent); }
+@media (hover: hover) {
+    .an-bname:hover { background: color-mix(in srgb, var(--part) 8%, transparent); }
+}
 .an-bpart { --part: var(--muted); }
 .an-bpart-verse { --part: var(--accent); }
 .an-bpart-chorus { --part: var(--here); }
@@ -115,12 +127,14 @@
 .an-bpart.now > .an-bname { background: color-mix(in srgb, var(--part) 14%, transparent); }
 .an-bbody { display: flex; align-items: center; min-width: 0; }
 .an-bbars { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--bars, 4), minmax(0, 1fr)); }
-.an-bbar { position: relative; min-height: var(--bh); min-width: 0; padding: calc(13px * var(--z, 1)) 4px 4px 8px; display: flex; align-items: center; justify-content: space-around; gap: 6px; font: 650 calc(17px * var(--z, 1) * var(--fit, 1)) var(--sans); color: var(--ink); border-right: 1px solid var(--line); overflow: hidden; }
+.an-bbar { position: relative; min-height: var(--bh); min-width: 0; padding: 4px 4px 4px 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 6px; font: 650 calc(17px * var(--z, 1) * var(--fit, 1)) var(--sans); color: var(--ink); border-right: 1px solid var(--line); overflow: hidden; }
 .an-bbar.group { border-right: 2px solid var(--muted); }
-.an-bbar:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+@media (hover: hover) {
+    .an-bbar:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+}
 .an-bbar.now { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
 .an-bbar .an-achord { flex: none; }
-.an-bnote { position: absolute; left: 8px; right: 2px; top: 2px; font: 500 calc(10.5px * var(--z, 1)) var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.an-bnote { flex: 0 0 100%; align-self: start; min-width: 0; font: 500 calc(10.5px * var(--z, 1))/1.25 var(--sans); color: var(--muted); overflow-wrap: anywhere; text-align: left; }
 .an-btimes { flex: none; display: flex; align-items: center; align-self: stretch; margin-left: 4px; padding: 0 0 0 10px; border-left: 2px solid var(--ink); font: 700 calc(15px * var(--z, 1)) var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* the score */

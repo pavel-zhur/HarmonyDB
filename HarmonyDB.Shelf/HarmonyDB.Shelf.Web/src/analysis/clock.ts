@@ -3,7 +3,8 @@
 // back; a tap in them — "play from here", a loop — chooses the analysis's recording again and goes there once it is
 // open. Coming back otherwise, the analysis's recording goes on from where it was left.
 //
-//   useAnalysisClock(onTime)            useClock for a view: (position, playing), or (-1, false) while another plays
+//   useAnalysisClock(onTime)            useClock for a view: (position, playing), or (-1, false) while another plays or the page
+//                                       is drawn for paper
 //   analysisPlayer.playFrom(t) / setLoop(a, b)
 //   analysisPlayer.back(chordsId)       the analysis's recording again, from where it was left
 //   useAnotherPlays()                   whether another recording of the song plays now, over the open analysis
@@ -13,6 +14,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import { player, useClock, usePlayer } from '../player/controller';
+import { onPaper } from './paper';
 
 let chooseAnalysis: (() => void) | null = null;
 let pending: (() => void) | null = null;
@@ -41,7 +43,7 @@ const analysisPlays = () => player.getState().source?.kind === 'analysis';
 
 export function useAnalysisClock(onTime: (position: number, playing: boolean) => void): void {
     useClock(useCallback((position: number, playing: boolean) => {
-        if (analysisPlays()) onTime(position, playing);
+        if (analysisPlays() && !onPaper()) onTime(position, playing);
         else onTime(-1, false);
     }, [onTime]));
 }
