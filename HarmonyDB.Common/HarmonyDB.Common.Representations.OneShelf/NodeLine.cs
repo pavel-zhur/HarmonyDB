@@ -113,7 +113,7 @@ public class NodeLine : NodeCollectionBase
                         if (trimmedIndex == -1) throw new("Could not have happened.");
                         
                         position += (int)(trimmedIndex * fix);
-                        flies.Add((position, new NodeText(trimmed) { Time = nodeText.Time }, trimmed.Length));
+                        flies.Add((position, new NodeText(trimmed) { Time = nodeText.Time, End = nodeText.End }, trimmed.Length));
                         position += (int)((nodeText.Text.Length - trimmedIndex) * fix);
                     }
                     else
@@ -196,9 +196,9 @@ public class NodeLine : NodeCollectionBase
                 var currentTextIndex = parent.Children.IndexOf(currentText.AsChild());
                 var part1 = currentText.Text.Substring(0, position2Relative);
                 var part2 = currentText.Text.Substring(position2Relative);
-                // The text's time stays with its beginning.
-                parent.Children[currentTextIndex] = new NodeText(part1) { Time = part1.Length > 0 ? currentText.Time : null }.AsChild();
-                currentText = new(part2) { Time = part1.Length > 0 ? null : currentText.Time };
+                // The text's time and its end stay with its beginning (the rest of it, up to a space, is lit with it).
+                parent.Children[currentTextIndex] = (part1.Length > 0 ? new NodeText(part1) { Time = currentText.Time, End = currentText.End } : new NodeText(part1)).AsChild();
+                currentText = part1.Length > 0 ? new(part2) : new(part2) { Time = currentText.Time, End = currentText.End };
                 currentPosition += part1.Length;
                 parent.Children.InsertRange(currentTextIndex + 1,
                     new NodeHtml

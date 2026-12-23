@@ -17,5 +17,5 @@ return await TransferTool.RunAsync(args, services,
     new TransferredContext<SongsDatabase>(nameof(SongsDatabase), SongsDatabase.PostgreSqlMigrationsAssembly),
     new TransferredContext<DogDatabase>(nameof(DogDatabase), DogDatabase.PostgreSqlMigrationsAssembly),
     new TransferredContext<DragonDatabase>(nameof(DragonDatabase), DragonDatabase.PostgreSqlMigrationsAssembly),
-    new LoadedContext<CollectivesDatabase>(nameof(CollectivesDatabase), CollectivesDatabase.PostgreSqlMigrationsAssembly, CosmosExport.LoadCollectives),
+    new LoadedContext<CollectivesDatabase>(nameof(CollectivesDatabase), CollectivesDatabase.PostgreSqlMigrationsAssembly),
     new LoadedContext<IllustrationsDatabase>(nameof(IllustrationsDatabase), IllustrationsDatabase.PostgreSqlMigrationsAssembly, CosmosExport.LoadIllustrations));

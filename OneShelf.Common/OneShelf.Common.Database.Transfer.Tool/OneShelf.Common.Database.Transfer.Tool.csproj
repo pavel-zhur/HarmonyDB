@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Fills PostgreSQL: the songs, dog and dragon databases from SQL Server, the collectives and illustrations from
-       an export of Cosmos DB, the frontend's database made empty; run by hand. See TransferTool and CosmosExport. -->
+  <!-- Fills PostgreSQL: the songs, dog and dragon databases from SQL Server, the illustrations from an export of
+       Cosmos DB, the collectives' database made empty; run by hand. See TransferTool and CosmosExport. -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>

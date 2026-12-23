@@ -20,6 +20,13 @@ public class NodeText : NodeBase
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Time { get; init; }
 
+    /// <summary>
+    /// Until when the text is heard, in seconds from the start, when known: only with <see cref="Time"/>, and not before it.
+    /// After it, until the next text, nothing is sung.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? End { get; init; }
+
     internal override void AppendHtmlTo(StringBuilder builder, RepresentationSettings representationSettings,
         TraversalContext traversalContext)
     {
@@ -31,13 +38,22 @@ public class NodeText : NodeBase
 
         if (Moment(traversalContext.Times) is { } moment)
         {
-            builder.Append($"<span {TimeAttribute.Format(moment)}>");
+            builder.Append($"<span {TimeAttribute.Format(moment)}{(End.HasValue ? $" {TimeAttribute.FormatEnd(End.Value)}" : null)}>");
             builder.Append(HttpUtility.HtmlEncode(Text));
             builder.Append("</span>");
             return;
         }
 
         builder.Append(HttpUtility.HtmlEncode(Text));
+    }
+
+    /// <summary>
+    /// A text's end stands only with its time, and not before it.
+    /// </summary>
+    internal void CheckEnd()
+    {
+        if (End.HasValue && !(End >= Time))
+            throw new("A text's end may only stand with its time, and not before it.");
     }
 
     private string Beautify(string text) =>
@@ -91,7 +107,7 @@ public class NodeText : NodeBase
         }
     }
 
-    public override NodeBase ShallowClone() => new NodeText(Text) { Time = Time };
+    public override NodeBase ShallowClone() => new NodeText(Text) { Time = Time, End = End };
 
     internal override double? Moment(SheetTimes? times) => Time;
 }

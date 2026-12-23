@@ -1,7 +1,7 @@
 // The sheet's times, for the player (unit 15). A sheet of an analysis carries the time of its chords, words, lines and
 // marks: in the rendered sheet, `data-time` (seconds from the start of the recording) on `b.chord`, on a word's
-// `span`, on a `span.chords-line` and on a `span.sheet-mark`. A sheet of an old source has none; then nothing here
-// does anything.
+// `span`, on a `span.chords-line` and on a `span.sheet-mark`; a word's `span` may also have `data-end`, until when it
+// is sung. A sheet of an old source has none; then nothing here does anything.
 //
 //   import { sheetTime } from '../../chords/time';
 //   sheetTime.show(seconds);                  // the time now, told at every frame while the player follows: what
@@ -82,14 +82,17 @@ function lastAt(times: readonly number[], t: number): number {
 /**
  * internal: what sounds, lit in a rendered sheet. Its timed chords and words are read once; at each time told, only
  * what changed is touched. A word (a timed span, with the rest of it that a chord over it cut off, up to its space) is
- * lit as a highlight of its text, which leaves the sheet's own markup and wrapping as they are; where the browser has
- * no highlights, the words are not lit.
+ * lit from its time until its end, when it has one (then, until the next word, none is lit), or else until the next
+ * word; a word sung in syllables is several such spans, each lit in its own time. It is lit as a highlight of its text,
+ * which leaves the sheet's own markup and wrapping as they are; where the browser has no highlights, the words are not
+ * lit.
  */
 export class SheetLight {
     private readonly chords: Element[];
     private readonly chordTimes: number[];
     private readonly words: Element[];
     private readonly wordTimes: number[];
+    private readonly wordEnds: (number | null)[];
     private chord = -1;
     private word = -1;
 
@@ -98,6 +101,7 @@ export class SheetLight {
         this.chordTimes = this.chords.map(x => Number(x.getAttribute('data-time')));
         this.words = [...element.querySelectorAll('span[data-time]:not(.chords-line):not(.sheet-mark)')];
         this.wordTimes = this.words.map(x => Number(x.getAttribute('data-time')));
+        this.wordEnds = this.words.map(x => (x.hasAttribute('data-end') ? Number(x.getAttribute('data-end')) : null));
     }
 
     set(seconds: number | null): void {
@@ -109,11 +113,18 @@ export class SheetLight {
             current?.closest('.chords-line')?.classList.add('lnow');
             this.chord = chord;
         }
-        const word = seconds === null ? -1 : lastAt(this.wordTimes, seconds);
+        const word = seconds === null ? -1 : this.wordAt(seconds);
         if (word !== this.word) {
             this.word = word;
             sing(this.words[word] ?? null);
         }
+    }
+
+    /** The word sung at this time: the last begun, unless its end has passed; −1 when none. */
+    private wordAt(seconds: number): number {
+        const last = lastAt(this.wordTimes, seconds);
+        const end = this.wordEnds[last] ?? null;
+        return end !== null && seconds >= end ? -1 : last;
     }
 }
 

@@ -63,11 +63,7 @@ internal sealed class ShareLinkConfiguration : IEntityTypeConfiguration<ShareLin
         {
             x.HasCheckConstraint(
                 "ck_share_links_target",
-                """
-                (kind = 'playlist' AND playlist_id IS NOT NULL AND song_id IS NULL AND chords_id IS NULL)
-                OR (kind = 'song' AND song_id IS NOT NULL AND playlist_id IS NULL)
-                OR (kind = 'chords' AND chords_id IS NOT NULL AND playlist_id IS NULL AND song_id IS NULL)
-                """);
+                "(kind = 'playlist' AND playlist_id IS NOT NULL AND song_id IS NULL AND chords_id IS NULL)\nOR (kind = 'song' AND song_id IS NOT NULL AND playlist_id IS NULL)\nOR (kind = 'chords' AND chords_id IS NOT NULL AND playlist_id IS NULL AND song_id IS NULL)");
             x.HasCheckConstraint("ck_share_links_carried_keys", "carried_keys IS NULL OR kind = 'chords'");
         });
         builder.HasKey(x => x.Token);
