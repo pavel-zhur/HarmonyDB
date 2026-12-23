@@ -3,6 +3,8 @@
 
 const PAPER = { width: 700, height: 1027, margin: 45 };       // px; the page is laid out as wide (song.css, data-paper)
 const DOTS = 2.5;
+/** The line with our name in the lower margin, px high. */
+const FOOT = 20;
 /** Lines of the text stand into each other by less than this, px: the chords of one over the room under the other. */
 const OVERLAP = 8;
 /** A page ends as much above what the next begins with, px: a frame's line stands half over its edge. */
@@ -70,6 +72,16 @@ function cuts(page: HTMLElement): number[] {
     return [...at, height];
 }
 
+/** A picture of what is laid out as the page is, `tall` px of it from `top`. */
+async function drawing(inside: Element, height: number, top: number, tall: number): Promise<HTMLImageElement> {
+    const image = new Image();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" data-theme="light" data-paper="" width="${PAPER.width * DOTS}" height="${tall * DOTS}" viewBox="0 ${top} ${PAPER.width} ${tall}">`
+        + `<foreignObject width="${PAPER.width}" height="${Math.ceil(height)}">${new XMLSerializer().serializeToString(inside)}</foreignObject></svg>`)}`;
+    await image.decode();
+    return image;
+}
+
 export async function pictures(page: HTMLElement): Promise<HTMLCanvasElement[]> {
     const copy = page.cloneNode(true) as HTMLElement;
     // (what is drawn on a canvas is not in its copy)
@@ -84,21 +96,23 @@ export async function pictures(page: HTMLElement): Promise<HTMLCanvasElement[]> 
     const at = cuts(page), height = at.at(-1)!, body = document.createElement('body'), style = document.createElement('style');
     style.textContent = await styles();
     body.append(style, copy);
-    const inside = new XMLSerializer().serializeToString(body);
+    // our name at the foot of the pages after the first, in their margin
+    const under = document.createElement('body'), line = document.createElement('div');
+    line.className = 'paper-foot';
+    line.append(page.querySelector('.paper-name')!.cloneNode(true));
+    under.append(style.cloneNode(true), line);
+    const foot = at.length > 2 ? await drawing(under, FOOT, 0, FOOT) : null;
 
     const drawn: HTMLCanvasElement[] = [];
     for (const [i, top] of at.slice(0, -1).entries()) {
-        const tall = Math.min(PAPER.height, at[i + 1]! - top), image = new Image();
-        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-            `<svg xmlns="http://www.w3.org/2000/svg" data-theme="light" data-paper="" width="${PAPER.width * DOTS}" height="${tall * DOTS}" viewBox="0 ${top} ${PAPER.width} ${tall}">`
-            + `<foreignObject width="${PAPER.width}" height="${Math.ceil(height)}">${inside}</foreignObject></svg>`)}`;
-        await image.decode();
+        const image = await drawing(body, height, top, Math.min(PAPER.height, at[i + 1]! - top));
         const canvas = document.createElement('canvas'), pen = canvas.getContext('2d')!;
         canvas.width = (PAPER.width + 2 * PAPER.margin) * DOTS;
         canvas.height = (PAPER.height + 2 * PAPER.margin) * DOTS;
         pen.fillStyle = 'white';
         pen.fillRect(0, 0, canvas.width, canvas.height);
         pen.drawImage(image, PAPER.margin * DOTS, PAPER.margin * DOTS);
+        if (i > 0) pen.drawImage(foot!, PAPER.margin * DOTS, (PAPER.margin + PAPER.height + (PAPER.margin - FOOT) / 2) * DOTS);
         drawn.push(canvas);
     }
     return drawn;

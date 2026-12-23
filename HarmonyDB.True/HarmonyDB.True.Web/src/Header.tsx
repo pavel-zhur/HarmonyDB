@@ -14,7 +14,7 @@ import { useTheme } from './theme.ts';
 import './header.css';
 
 /** The natural sign: the note as it is, nothing raised and nothing lowered. */
-function Natural() {
+export function Natural() {
     return (
         <svg className="header-sign" viewBox="0 0 10 24" aria-hidden="true">
             <path d="M2 1v17M8 6v17" strokeWidth="1.4" />
