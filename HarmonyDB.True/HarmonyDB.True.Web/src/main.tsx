@@ -9,6 +9,7 @@ import { I18nextProvider } from 'react-i18next';
 import '@fontsource-variable/piazzolla';
 import '@fontsource-variable/piazzolla/wght-italic.css';
 import '@fontsource-variable/onest';
+import '@fontsource-variable/jetbrains-mono';
 import { Answers, drawFrom } from './answers.ts';
 import { startCounters } from './counters.ts';
 import { routes } from './routes.tsx';

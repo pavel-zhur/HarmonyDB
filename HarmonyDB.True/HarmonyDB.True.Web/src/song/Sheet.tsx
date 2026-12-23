@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useMemo, useRef, type MouseEvent } from 'react';
 import type { NodeHtml, RepresentationSettings } from '../shelf.ts';
-import { SheetLight, followTime, keepApart } from '../shelf.ts';
+import { SheetLight, followTime } from '../shelf.ts';
 
 export const Sheet = memo(function Sheet({ sheet, settings, onPlay }: { sheet: NodeHtml; settings: RepresentationSettings; onPlay: (seconds: number) => void }) {
     const html = useMemo(() => sheet.asHtml(settings), [sheet, settings]);
@@ -16,8 +16,6 @@ export const Sheet = memo(function Sheet({ sheet, settings, onPlay }: { sheet: N
             light.set(null);
         };
     }, [html]);
-
-    useEffect(() => keepApart(box.current!), [html]);
 
     const tap = (event: MouseEvent<HTMLDivElement>) => {
         // (a line has its time too: a tap beside its words is none of theirs)
