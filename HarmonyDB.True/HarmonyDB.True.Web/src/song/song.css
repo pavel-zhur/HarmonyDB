@@ -102,22 +102,20 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .song-top {
     margin-top: clamp(1.75rem, 5vw, 3rem);
 }
-/* the names go up with the page, the pictures stay (stuck.ts) */
+/* stays at the page's top; its room under it is the page's own again as the bar comes together (stuck.ts) */
 .song-above {
     position: sticky;
-    top: calc(-1 * var(--lost, 0px));
+    top: 0;
     z-index: 3;
     margin: 0 calc(-1 * var(--edge));
+    pointer-events: none;
+}
+.song-bar {
+    position: relative;
+    box-sizing: border-box;
     border-bottom: 1px solid var(--rule);
     background: var(--page);
-}
-.song-above.short {
-    top: 0;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    margin-bottom: var(--lost);
-    padding: 0 calc(var(--edge) - 0.5rem);
+    pointer-events: auto;
 }
 .song-tabs, .tools {
     display: flex;
@@ -170,15 +168,15 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     .song-tabs button:hover { color: var(--chord); }
     .tool:not(.on):hover { background: var(--surface2); }
 }
-/* a phone: the names under the pictures, four in a row */
+/* a phone: the names under the pictures, four in a row; scrolled past, the pictures alone, a row of each kind */
 @media (max-width: 44rem) {
-    .song-above:not(.short) :is(.song-tabs, .tools) {
+    .song-bar :is(.song-tabs, .tools) {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
         gap: 0.2rem;
         padding-inline: calc(var(--edge) - 0.5rem);
     }
-    .song-above:not(.short) :is(.song-tabs button, .tools > .tool) {
+    .song-bar :is(.song-tabs button, .tools > .tool) {
         flex-direction: column;
         gap: 0.15rem;
         min-height: 3.1rem;
@@ -186,22 +184,61 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
         font-size: 0.78rem;
         line-height: 1.2;
     }
+    .song-bar.short :is(.song-tabs, .tools) {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 3rem);
+        justify-content: space-between;
+        gap: 0;
+        padding-block: 0;
+        border: 0;
+    }
+    .song-bar.short :is(.song-tabs button, .tools > .tool) {
+        min-height: 2.6rem;
+        padding: 0;
+    }
+    .song-bar.short .tools {
+        padding-block: 0.15rem;
+    }
+    .short .named {
+        display: none;
+    }
 }
-.short :is(.song-tabs, .tools) {
-    flex-wrap: nowrap;
-    max-width: 100%;
-    padding: 0;
+/* on the way between the two: --gone, from 0 to 1 */
+.song-bar.glides {
+    --kept: calc(1 - var(--gone, 0));
+    /* sideways they go ahead: a row comes up into the room beside the one above, not over it */
+    --aside: calc(var(--kept) * var(--kept));
+    height: calc(var(--h0) * var(--kept) + var(--h1) * var(--gone, 0));
+    /* (the names, melted, are as wide as they were) */
+    overflow: clip;
+}
+.glides :is(.song-tabs, .tools) {
     border: 0;
 }
-.short :is(.song-tabs button, .tools > .tool) {
-    flex: 0 1 auto;
-    min-width: 0;
-    width: 3rem;
-    min-height: 2.6rem;
-    padding: 0;
+.glides::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--line) * var(--kept) + var(--h1) / 2 * var(--gone, 0) - 1px) 0 auto;
+    height: 1px;
+    background: var(--rule);
+    opacity: var(--kept);
 }
-.short .named {
-    display: none;
+.glides :is(.song-tabs button, .tools > .tool) {
+    position: absolute;
+    left: calc(var(--x0) * var(--aside) + var(--x1) * (1 - var(--aside)));
+    top: calc(var(--y0) * var(--kept) + var(--y1) * var(--gone, 0));
+    width: calc(var(--w0) * var(--aside) + var(--w1) * (1 - var(--aside)));
+    height: calc(var(--h0) * var(--kept) + var(--h1) * var(--gone, 0));
+    min-height: 0;
+    padding: 0;
+    gap: calc(0.15rem * var(--kept));
+}
+.glides .named {
+    flex: none;
+    width: var(--w0);
+    height: calc(var(--name) * var(--kept));
+    opacity: calc(1 - 3.5 * var(--gone, 0));
 }
 .tool-tone {
     display: grid;
@@ -304,7 +341,7 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 /* ---------- an open view ---------- */
 
 .song-view {
-    min-height: 40vh;
+    min-height: calc(100dvh / var(--ui-scale, 1));
     margin: 0 calc(-1 * var(--edge));
     padding: clamp(1.2rem, 3vw, 2rem) var(--edge) clamp(2.5rem, 6vw, 4rem);
     background: var(--wash);

@@ -117,7 +117,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     const seen = drawn ?? view;
     const box = useRef<HTMLDivElement>(null);
     // the views to choose from stay above when the page is scrolled past them: another view then opens at its beginning
-    const { mark, bar, short, toViewsStart } = useStuck([shown, chords]);
+    const { mark, bar, toViewsStart } = useStuck([shown, chords]);
     const open = (next: View) => {
         setView(next);
         keepChoice({ view: next });
@@ -139,7 +139,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     return (
         <ChordsViewProvider value={settings}>
             <div className="song-top" ref={mark} />
-            <div className={short ? 'song-above short' : 'song-above'} ref={bar} data-stays-above>
+            <div className="song-above"><div className="song-bar" ref={bar} data-stays-above>
                 <div className="song-tabs" role="tablist" aria-label={t('views')}>
                     {views.filter(one => sheet || one !== 'text').map(one => (
                         <button type="button" key={one} role="tab" aria-selected={one === view} aria-label={t(`view_${one}`)} title={t(`view_${one}`)}
@@ -148,7 +148,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                 </div>
                 <Tools shown={shown} onShow={show} tonality={chords.key} chords={() => sheet?.asChords(settings) ?? []}
                     title={`${artists} – ${song.title}`} material={{ song, chords, sheet, shown, view, draw, work }} />
-            </div>
+            </div></div>
 
             <section className={`song-view song-${seen}`} ref={box} style={{ '--zoom': zoom } as React.CSSProperties}>
                 {seen === 'text'
