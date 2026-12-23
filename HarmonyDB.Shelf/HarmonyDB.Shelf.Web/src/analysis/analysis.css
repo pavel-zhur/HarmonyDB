@@ -72,7 +72,7 @@
 .an-gempty { flex: 1 1 0; }
 .an-gferm { position: absolute; top: -12px; left: 4px; font-size: 14px; color: var(--muted); }
 .an-ghead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); opacity: 0; pointer-events: none; }
-.an-gbar.now .an-ghead { opacity: .7; }
+:is(.an-gbar, .an-irb, .an-bbar, .an-smeasure).now > .an-ghead { opacity: .7; }
 
 /* iReal Pro: sixteen cells a row, its bars sharing it as their cells do (four at least each: IRealView sets the columns) */
 .an-irv { max-width: 860px; overflow-x: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 14px 14px 12px; font-family: Georgia, "Times New Roman", serif; }

@@ -2,7 +2,9 @@
 //
 //   renderSheet(engraving, music, beatLabel) → { systems, bars }
 //     systems   the <svg> elements, in order
-//     bars      for every bar: { background, beats: [{ background, marks }] } — marks: the written notes and rests that
+//     bars      for every bar: { background, head, headX, beats: [{ background, marks }] } — head: the line that goes through
+//               the bar as it sounds; headX: where it is as each beat begins, and as the last ends; marks: the written notes
+//               and rests that
 //               sound through the beat (a note that lasts four beats is among the marks of each of them)
 //
 // Every beat has a target (ls-hit) that is pressed with the pointer, or reached with Tab and pressed with Enter or Space;
@@ -16,6 +18,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 
 export interface BarRef {
     background: SVGRectElement;
+    head: SVGRectElement;
+    headX: number[];
     beats: { background: SVGRectElement; marks: SVGGElement[] }[];
 }
 
@@ -89,10 +93,14 @@ function renderSystem(system: System, sheet: Engraving, music: Music, bars: BarR
     const barline = (x: number, w: number) => el('rect', { class: 'ls-solid', x, y: system.staffTop - LINE.staff * S / 2, width: w, height: 4 * S + LINE.staff * S }, drawing);
     const thin = LINE.thin * S, thick = LINE.thick * S, gap = LINE.separation * S;
 
+    // the line goes through the middle of a note's head, and on over the bar line to the next bar's first
+    const middle = GLYPH.noteBlack.w / 2 * S;
     system.bars.forEach((bar, bi) => {
         const mbar = music.bars[bar.index]!, lastInSystem = bi === system.bars.length - 1;
         const ref: BarRef = {
             background: el('rect', { class: 'ls-barbg', x: bar.left, y: system.top, width: bar.right - bar.left, height: rowH }, backgrounds),
+            head: el('rect', { class: 'ls-head', x: 0, y: system.top, width: 2, height: rowH }, hits),
+            headX: [...bar.beatX.slice(0, bar.count).map(x => x + middle), lastInSystem ? bar.right : system.bars[bi + 1]!.beatX[0]! + middle],
             beats: [],
         };
         for (let k = 0; k < bar.count; k++) {

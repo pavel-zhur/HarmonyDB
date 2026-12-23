@@ -62,7 +62,7 @@ const IREAL_METERS = new Set(['4/4', '3/4', '2/4', '5/4', '6/4', '7/4', '2/2', '
 /** The roots iReal Pro writes (a bass among them is in its notation). */
 export const IREAL_ROOTS = ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'];
 
-const groupsOf = (timeSignature: string): number[] | null => {
+export const groupsOf = (timeSignature: string): number[] | null => {
     const sum = /^(\d+(?:\+\d+)+)\/\d+$/.exec(timeSignature);
     return sum ? sum[1]!.split('+').map(Number) : null;
 };
@@ -83,7 +83,7 @@ function cellCount(meter: WrittenMeter | null): number {
 }
 
 /** Where in a bar's `count` cells its place `at` (0 … 1, in its beats) is: a cell to a beat, or, in a meter of uneven beats, its beats on the first notes of their groups. */
-function cellPlace(at: number, timeSignature: string, count: number): number {
+export function cellPlace(at: number, timeSignature: string, count: number): number {
     const groups = groupsOf(timeSignature);
     if (!groups || groups.reduce((sum, n) => sum + n, 0) !== count) return at * count;
     const beat = at * groups.length, k = Math.min(groups.length - 1, Math.floor(beat));

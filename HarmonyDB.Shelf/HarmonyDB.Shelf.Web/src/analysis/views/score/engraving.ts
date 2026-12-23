@@ -154,8 +154,8 @@ function loneEntries(measure: GraphicalMeasure) {
         && e.relInMeasureTimestamp.RealValue > 0 && e.relInMeasureTimestamp.RealValue < length);
 }
 
-/** The places of a measure's staff, for its stops. */
-function staffPlaces(measure: GraphicalMeasure | undefined): StaffPlace[] {
+/** The places of a measure's staff, for its stops (places.ts). */
+export function staffPlaces(measure: GraphicalMeasure | undefined): StaffPlace[] {
     if (!measure?.parentSourceMeasure) return [];
     const length = measure.parentSourceMeasure.Duration.RealValue;
     return measure.staffEntries.map(e => ({

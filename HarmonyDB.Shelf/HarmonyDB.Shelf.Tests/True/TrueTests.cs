@@ -199,6 +199,7 @@ public sealed class TrueTests(ShelfDatabaseFixture database) : IClassFixture<She
         var listed = await guest.GetAsync<List<TrueSongRow>>("/api/true/songs");
         Assert.Equal(["Newer", "Older", "Silent"], listed.Select(x => x.Title));
         Assert.Equal(["ru", "en", null], listed.Select(x => x.Language));
+        Assert.Equal(["true-Newer", "true-Older", "true-Silent"], listed.Select(x => x.ChordsId));
 
         await Browser.AssertError(await guest.SendAsync(HttpMethod.Post, $"/api/true/songs/{Guid.NewGuid()}/visits"), HttpStatusCode.NotFound, TrueErrorCodes.NoSuchSong);
         for (var i = 0; i < 2; i++)

@@ -1,7 +1,7 @@
 // The lead sheet: the piece's bars on a staff — every chord written as long as it lasts, as a rhythm slash or as its
 // own notes — the chord symbols above the beats where the chords start, the sung words below, with the key signature,
-// the meter of every bar, the sections and the tempo. The bar, the beat and the note that sound are lit; a tap on a beat
-// plays from there. It fills the width of its box and is drawn again when that changes; a bar wider than the box even
+// the meter of every bar, the sections and the tempo. The bar, the beat and the note that sound are lit, a line going through
+// them; a tap on a beat plays from there. It fills the width of its box and is drawn again when that changes; a bar wider than the box even
 // alone on its line is the one case the sheet scrolls sideways.
 //
 //   music.ts     what the sheet says: bars, meters, chords at their beats, the notes that say their lengths, words
@@ -17,10 +17,11 @@ import { useTranslation } from 'react-i18next';
 import { Seg } from '../../../kit/controls';
 import type { Lyrics } from '../../../data/analysis';
 import { analysisPlayer, useAnalysisClock } from '../../clock';
+import { beatIn } from '../../head';
 import { barAt, type Piece } from '../../piece';
 import { useRedraw } from '../../redraw';
 import { MUSIC_FONT } from './glyphs';
-import { layoutSheet, type Writing } from './layout';
+import { layoutSheet, xIn, type Writing } from './layout';
 import { musicOf, type Music } from './music';
 import { useNames } from './names';
 import { renderSheet, type BarRef, type SheetWords } from './render';
@@ -121,6 +122,7 @@ export function LeadView({ piece, lyrics, zoom }: { piece: Piece; lyrics: Lyrics
         const ref = bars[at.bar];
         if (!ref) return;
         ref.background.classList.toggle('now', on);
+        ref.head.classList.toggle('now', on);
         const beat = ref.beats[at.beat];
         if (!beat) return;
         beat.background.classList.toggle('now', on);
@@ -131,7 +133,8 @@ export function LeadView({ piece, lyrics, zoom }: { piece: Piece; lyrics: Lyrics
         if (!d) return;
         const bar = barAt(piece, position);
         let beat = -1;
-        const beats = d.music.bars[bar]?.beats ?? [];
+        const beats = d.music.bars[bar]?.beats ?? [], ref = d.bars[bar];
+        if (ref) ref.head.setAttribute('x', String(xIn(ref.headX, beatIn(beats, piece.bars[bar]!.end, position)) - 1));
         for (let k = 0; k < beats.length && beats[k]! <= position; k++) beat = k;
         if (bar === lit.current.bar && beat === lit.current.beat) return;
         light(d.bars, lit.current, false);

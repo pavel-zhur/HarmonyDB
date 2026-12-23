@@ -15,7 +15,7 @@ export interface Shown {
     alteration: NoteAlteration | null;
     degrees: boolean;
 }
-export const asRecorded: Shown = { tone: 0, capo: 0, alteration: null, degrees: true };
+export const asRecorded: Shown = { tone: 0, capo: 0, alteration: null, degrees: false };
 
 const LAST_FRET = 11;
 /** The same key within half an octave of the recording's. */
