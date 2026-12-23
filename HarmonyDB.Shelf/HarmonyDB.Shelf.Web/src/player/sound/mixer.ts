@@ -1,7 +1,7 @@
 // The mixing graph: one strip per channel, the music's two decks with the tempo's stretcher, the master.
 //
 //                      ┌─ deck 0 bus ─┬─ dry ─────────────────────────────┐
-//   music strips ──────┤              └─ to the stretcher ─► gate ────────┼─► master ─► destination
+//   music strips ──────┤              └─ to the stretcher ─► gate ────────┼─► master ─► limiter ─► destination
 //   (a chain per deck) └─ deck 1 bus ─┴─ (the same two)                   │
 //                                                     lane strips ────────┘
 //
@@ -11,8 +11,10 @@
 // identical chains (a fader each), one per deck, moved together. Scheduled sounds (lanes) join after the stretcher:
 // they are never stretched.
 //
-// With everything at its default a chain is input → fader → bus, all at gain 1, and the dry way out is a gain of 1:
-// nothing touches the samples.
+// The stretcher is two, alike: one moves the pitch with the key, the other keeps it, for what has no key (the drums). A
+// deck has a bus for each, and both ways out of each bus open and close together.
+//
+// The limiter only holds what would be louder than the output can be: rows may be turned up past their normal level.
 
 import type { Shifter } from './shifter';
 
@@ -38,8 +40,8 @@ class Chain {
         this.fader.connect(output);
     }
 
-    setLevel(value: number): void {
-        this.fader.gain.setTargetAtTime(value, this.context.currentTime, SMOOTH);
+    setLevel(value: number, smooth = SMOOTH): void {
+        this.fader.gain.setTargetAtTime(value, this.context.currentTime, smooth);
     }
 
     dispose(): void {
@@ -60,9 +62,9 @@ export class ChannelStrip {
     audible = true;
     readonly chains: Chain[];
 
-    constructor(private readonly graph: Graph, readonly name: string, readonly kind: StripKind) {
+    constructor(private readonly graph: Graph, readonly name: string, readonly kind: StripKind, unpitched: boolean) {
         this.chains = kind === 'music'
-            ? graph.decks.map(deck => new Chain(graph.context, deck.bus))
+            ? graph.decks.map(deck => new Chain(graph.context, deck.buses[unpitched ? 1 : 0]!))
             : [new Chain(graph.context, graph.master)];
     }
 
@@ -85,6 +87,12 @@ export class ChannelStrip {
         this.state.gain = value;
         this.applyLevel();
         this.changed();
+    }
+
+    /** To a gain gently, over about so many seconds. */
+    glide(value: number, seconds: number): void {
+        this.state.gain = value;
+        if (this.audible) for (const chain of this.chains) chain.setLevel(value, seconds / 3);
     }
 
     get muted(): boolean {
@@ -117,13 +125,16 @@ export class ChannelStrip {
 }
 
 export interface Deck {
-    bus: GainNode;
-    sends: Record<Route, GainNode>;
+    /** of the music with a key; of what has none */
+    buses: GainNode[];
+    /** every bus's */
+    sends: Record<Route, GainNode[]>;
 }
 
 export class Graph {
     readonly strips = new Map<string, ChannelStrip>();
     readonly master: GainNode;
+    private readonly limiter: DynamicsCompressorNode;
     /** the gain after the stretcher (used to silence its output at a cut) */
     readonly gate: GainNode;
     readonly decks: Deck[] = [];
@@ -132,28 +143,36 @@ export class Graph {
     /** called when the sound of the music changes by the mixer */
     onMusicChange: () => void = () => {};
 
-    constructor(readonly context: BaseAudioContext, shifter: Shifter) {
+    /** `shifters`: the one that moves the pitch, the one that keeps it. */
+    constructor(readonly context: BaseAudioContext, shifters: readonly Shifter[]) {
         this.master = context.createGain();
-        this.master.connect(context.destination);
+        this.limiter = new DynamicsCompressorNode(context, { threshold: -1, knee: 0, ratio: 20, attack: 0.001, release: 0.1 });
+        this.master.connect(this.limiter);
+        this.limiter.connect(context.destination);
         this.gate = context.createGain();
-        shifter.node.connect(this.gate);
+        for (const shifter of shifters) shifter.node.connect(this.gate);
         this.gate.connect(this.master);
         for (let d = 0; d < 2; d++) {
-            const bus = context.createGain();
-            const sends: Record<Route, GainNode> = { dry: context.createGain(), stretch: context.createGain() };
-            bus.connect(sends.dry);
-            sends.dry.connect(this.master);
-            bus.connect(sends.stretch);
-            sends.stretch.connect(shifter.node);
-            sends.dry.gain.value = 0;
-            sends.stretch.gain.value = 0;
-            this.decks.push({ bus, sends });
+            const deck: Deck = { buses: [], sends: { dry: [], stretch: [] } };
+            for (const shifter of shifters) {
+                const bus = context.createGain(), dry = context.createGain(), stretch = context.createGain();
+                bus.connect(dry);
+                dry.connect(this.master);
+                bus.connect(stretch);
+                stretch.connect(shifter.node);
+                dry.gain.value = 0;
+                stretch.gain.value = 0;
+                deck.buses.push(bus);
+                deck.sends.dry.push(dry);
+                deck.sends.stretch.push(stretch);
+            }
+            this.decks.push(deck);
         }
     }
 
-    addStrip(name: string, kind: StripKind): ChannelStrip {
+    addStrip(name: string, kind: StripKind, unpitched = false): ChannelStrip {
         if (this.strips.has(name)) throw new Error(`channel "${name}" already exists`);
-        const strip = new ChannelStrip(this, name, kind);
+        const strip = new ChannelStrip(this, name, kind, unpitched);
         this.strips.set(name, strip);
         return strip;
     }
@@ -175,10 +194,10 @@ export class Graph {
         for (const strip of this.strips.values()) strip.dispose();
         this.strips.clear();
         this.master.disconnect();
+        this.limiter.disconnect();
         this.gate.disconnect();
         for (const deck of this.decks) {
-            deck.bus.disconnect();
-            for (const send of Object.values(deck.sends)) send.disconnect();
+            for (const node of [...deck.buses, ...deck.sends.dry, ...deck.sends.stretch]) node.disconnect();
         }
     }
 }

@@ -9,13 +9,6 @@ import { ru } from './ru';
 export const locales = ['en', 'ru'] as const;
 export type Locale = (typeof locales)[number];
 
-declare module 'i18next' {
-    interface CustomTypeOptions {
-        defaultNS: 'translation';
-        resources: { translation: typeof en };
-    }
-}
-
 /** The browser's first language the app has. */
 export function browserLocale(): Locale {
     for (const language of navigator.languages ?? [navigator.language])

@@ -1,9 +1,9 @@
 // The player of the page: one for the app, outside React, so that the music goes on while the page scrolls and while
 // another view of an analysis opens. It plays one source at a time:
 //
-//   - an analysis: its recording plays at once, streamed by the browser's audio element; meanwhile it is decoded, and
-//     the sound (sound/player.ts) takes over from the same place without a stop — from then on the loop is seamless and
-//     the metronome and the chords are on the music's own clock. Its separate instruments, asked for, are fetched and
+//   - an analysis: its recording plays at once, streamed by the browser's audio element, the metronome and the chords
+//     beside it; meanwhile it is decoded, and the sound (sound/player.ts) takes over from the same place without a stop —
+//     from then on the loop is seamless and all of it is on the music's own clock. Its separate instruments, asked for, are fetched and
 //     decoded (the recording plays meanwhile) and take over locked to the sample; turned off, they are let go;
 //   - a track of a music service: streamed by the audio element (Range requests), its clip by a video element in step
 //     with it.
@@ -16,7 +16,12 @@
 //   player.play() / pause() / toggle() / seek(t) / playFrom(t)
 //   player.toggleLoop() / setLoop(a, b) / clearLoop()
 //   player.setTempo(percent) / setTrainer(on) / setByStems(on) / setRow(name, { on, volume }) / setSolo(name)
-//   player.setCountIn(on) / setClip(on)
+//   player.setTranspose(semitones) the music, and what sounds beside it, in another key
+//   player.setCountIn(on) / setClip(on) / skipSection(±1)
+//   player.setMaster(volume)       the loudness of all of it; 1 is a normal one, every row's too (levels.ts)
+//   player.setVoices('notes' | 'score', make, parts) / setView(row)   the notes that can sound, and which row is the open
+//                                  view's: that one sounds
+//   player.setPart(index, { on, volume })   one of the score's parts
 //   player.position()              seconds, what is heard now — read it every animation frame (useClock)
 //   usePlayer()                    the state, for React
 
@@ -30,6 +35,8 @@ import { toast } from '../app/toasts';
 import { barAt, sectionAt, type Piece } from '../analysis/piece';
 import { pluckChord } from '../chords/sound';
 import type { Player } from './sound/player';
+import { ROW_LEVEL, STREAM_LEVEL, levelOf } from './levels';
+import { playVoice, type Voice } from './voices';
 import { PlayerError, MIN_LOOP_SECONDS, type Stem } from './sound/types';
 import TickWorker from './sound/tickWorker.ts?worker';
 import { Peaks } from './peaks';
@@ -42,9 +49,13 @@ export type PlayerSource =
     | { kind: 'track'; track: MusicTrack; route?: TrackRoute | null };
 
 export interface MixRow { on: boolean; volume: number }
+export interface ScorePart extends MixRow { name: string }
 
-/** The rows of the mixer: the recording, its instruments, the metronome, the chords' sound. */
-export type RowName = 'recording' | MediaStem | 'metronome' | 'chords';
+/** What an open view sounds as: its chords, the notes heard, the score. */
+export type ViewRow = 'chords' | 'notes' | 'score';
+
+/** The rows of the mixer: the recording, its instruments, the metronome, what the views sound as. */
+export type RowName = 'recording' | MediaStem | 'metronome' | ViewRow;
 
 export const stemOrder: MediaStem[] = ['vocals', 'guitar', 'bass', 'drums', 'piano', 'other'];
 
@@ -52,11 +63,21 @@ export interface PlayerState {
     source: PlayerSource | null;
     status: 'idle' | 'loading' | 'ready' | 'failed';
     error: string | null;
+    /** how much of the recording has come, 0…1 (an analysis's: it plays before all of it has) */
+    loaded: number;
+    /** play, or a place to play from, was asked for before the recording could play: it begins there once it can */
+    waiting: boolean;
+    /** play was asked for, and nothing is heard yet: the audio output is being opened, the stream begins */
+    starting: boolean;
+    /** it plays, but has caught up with what has come: it stands until more comes */
+    buffering: boolean;
     playing: boolean;
     duration: number;
     loop: { start: number; end: number } | null;
     /** percent, 50…150 */
     tempo: number;
+    /** semitones from the recording's key: all that has a key sounds so (the drums do not, when they are by themselves) */
+    transpose: number;
     trainer: boolean;
     /** the separate instruments the source has */
     stems: MediaStem[];
@@ -66,6 +87,16 @@ export interface PlayerState {
     stemsReady: boolean;
     mix: Record<RowName, MixRow>;
     solo: MediaStem | null;
+    /** the loudness of all of it: 1 is 100% */
+    master: number;
+    /** which of the views' rows is the open view's */
+    view: ViewRow;
+    /** the notes and the score can sound */
+    voices: { notes: boolean; score: boolean };
+    /** the score's parts, each with its own switch and volume within the score's */
+    parts: ScorePart[];
+    /** there are sections to go between */
+    hasSections: boolean;
     /** the analysis has beats and chords: the metronome, the chords' sound and the count-in can be */
     hasBeats: boolean;
     countIn: boolean;
@@ -79,15 +110,57 @@ export interface PlayerState {
 
 const row = (on = true, volume = 1): MixRow => ({ on, volume });
 
+/** What the person set in the mixer that stays in this browser, one for all songs: the metronome, how loud everything is. */
+const MIXER = 'player.mixer';
+interface Kept { metronome: boolean; master: number; volumes: Partial<Record<RowName, number>> }
+
+function keptMixer(): Kept {
+    try {
+        return { metronome: true, master: 1, volumes: {}, ...JSON.parse(localStorage.getItem(MIXER) ?? '{}') as Partial<Kept> };
+    } catch {
+        // (a browser that keeps nothing: as if nothing was set)
+        return { metronome: true, master: 1, volumes: {} };
+    }
+}
+
+function keepMixer({ mix, master }: PlayerState): void {
+    const volumes = Object.fromEntries(Object.entries(mix).map(([name, { volume }]) => [name, volume]));
+    try {
+        localStorage.setItem(MIXER, JSON.stringify({ metronome: mix.metronome.on, master, volumes } satisfies Kept));
+    } catch {
+        // kept until the page closes
+    }
+}
+
+/** How loud a recording opens: an analysis's leaves room for what sounds beside it, whole and by its instruments alike. */
+export const openingVolume = (source: PlayerSource | null) => (source?.kind === 'analysis' ? 0.75 : 1);
+
+/**
+ * The mixer as a source opens: an analysis's recording is heard, whole, with the open view's sound (the chords, until a
+ * view says otherwise) and the metronome, as loud as the person left them — none silent.
+ */
+function mixOf(source: PlayerSource | null): Pick<PlayerState, 'mix' | 'master'> {
+    const kept: Kept = source?.kind === 'analysis' ? keptMixer() : { metronome: false, master: 1, volumes: {} };
+    const sound = (name: RowName, on = true, volume = 1) => row(on, kept.volumes[name] || volume);
+    const music = (name: RowName) => sound(name, true, openingVolume(source));
+    return {
+        master: kept.master || 1,
+        mix: {
+            recording: music('recording'), vocals: music('vocals'), guitar: music('guitar'), bass: music('bass'), drums: music('drums'), piano: music('piano'), other: music('other'),
+            metronome: sound('metronome', kept.metronome), chords: sound('chords'), notes: sound('notes', false), score: sound('score', false),
+        },
+    };
+}
+
 const initial: PlayerState = {
-    source: null, status: 'idle', error: null, playing: false, duration: 0, loop: null, tempo: 100, trainer: false,
+    source: null, status: 'idle', error: null, loaded: 0, waiting: false, starting: false, buffering: false, playing: false, duration: 0, loop: null, tempo: 100, transpose: 0, trainer: false,
     stems: [], byStems: false, stemsLoading: null, stemsReady: false,
-    mix: {
-        recording: row(), vocals: row(), guitar: row(), bass: row(), drums: row(), piano: row(), other: row(),
-        metronome: row(false, 0.8), chords: row(false, 0.8),
-    },
-    solo: null, hasBeats: false, countIn: false, counting: false, hasVideo: false, clip: false, wave: false,
+    ...mixOf(null),
+    solo: null, view: 'chords', voices: { notes: false, score: false }, parts: [], hasSections: false, hasBeats: false, countIn: false, counting: false, hasVideo: false, clip: false, wave: false,
 };
+
+/** The lane of a part of the score. */
+const partLane = (index: number) => `score ${index}`;
 
 const sourceKey = (source: PlayerSource) => (source.kind === 'analysis' ? `a:${source.chordsId}:${source.share ?? ''}` : `t:${source.track.service}:${source.track.id}`);
 
@@ -97,6 +170,10 @@ const EXPIRY_MARGIN_MS = 60_000;
 const WATCH_MS = 25;
 /** A clip further than this from the sound is put back in step. */
 const CLIP_DRIFT = 0.15;
+/** The stream's loudness goes over to the levelled one in this time, seconds. */
+const LEVEL_GLIDE = 3;
+/** Going back, a section begun longer ago than this begins again; else the one before it. */
+const SECTION_AGAIN = 2;
 /** The recording's stream hands over to the decoded sound this far ahead, seconds. */
 const HANDOVER_LEAD = 0.15;
 /** A loop made by the button where there is nothing to go by: from a little before the place, this long. */
@@ -145,10 +222,16 @@ class PlayerController {
     private videoExpiresAt = 0;
     /** a failed stream, or clip, is tried once more with a new address; failing again, it is given up */
     private streamRetried = false;
-    /** a recording chosen with a tap: it plays once it is open (playChosen) */
-    private wantPlay = false;
-    /** and where it starts (seconds; 0: the beginning) */
-    private wantFrom = 0;
+    /** counts the askings to play, and the pauses: a start asked before the last of them is dropped */
+    private starts = 0;
+    /** play was asked for before the recording could play: where from (seconds); null: it was not */
+    private wantFrom: number | null = null;
+    /** what the recording's loudness is multiplied by to be a normal one (levels.ts) */
+    private recordingLevel = STREAM_LEVEL;
+    /** the notes and the score as sounds: how they are made, and, asked for once, they themselves */
+    private readonly voices: Record<'notes' | 'score', { make: (() => Voice[]) | null; made: Voice[] | null }> = {
+        notes: { make: null, made: null }, score: { make: null, made: null },
+    };
     private clipRetried = false;
     private watch: Worker | null = null;
 
@@ -169,14 +252,30 @@ class PlayerController {
     private set(patch: Partial<PlayerState>): void {
         this.state = { ...this.state, ...patch };
         for (const listener of this.listeners) listener();
-        if (patch.status === 'failed') this.wantPlay = false;
-        if (patch.status === 'ready' && this.wantPlay) {
-            this.wantPlay = false;
+        if (patch.status === 'failed') this.want(null);
+        if (patch.status === 'ready' && this.wantFrom !== null) {
             const from = this.wantFrom;
-            this.wantFrom = 0;
+            this.want(null);
             if (from > 0) this.seek(from);
             void this.play();
         }
+    }
+
+    private want(from: number | null): void {
+        if (from === null && this.wantFrom === null) return;
+        this.wantFrom = from;
+        this.set({ waiting: from !== null });
+    }
+
+    /** What was asked for before the recording could play is no longer wanted (the page is left). */
+    forgetWanted(): void {
+        this.want(null);
+    }
+
+    /** What the person set, and what is still wanted: kept from one source to the next. */
+    private kept(): Partial<PlayerState> {
+        const { tempo, countIn } = this.state;
+        return { tempo, countIn, waiting: this.wantFrom !== null };
     }
 
     // ---- the source -----------------------------------------------------------------------------------
@@ -195,7 +294,7 @@ class PlayerController {
         const hasVideo = source.kind === 'track' && source.track.service === 'youtube' && source.track.isVideo !== false;
         this.streamRetried = false;
         this.clipRetried = false;
-        this.set({ ...initial, mix: this.state.mix, tempo: this.state.tempo, countIn: this.state.countIn, source, status: 'loading', hasVideo });
+        this.set({ ...initial, ...this.kept(), ...mixOf(source), source, status: 'loading', hasVideo });
         const opened = source.kind === 'analysis' ? this.openAnalysis(source.chordsId, source.share ?? null, generation) : this.openTrack(source.track, source.route ?? null, generation);
         opened.catch(error => {
             if (generation !== this.generation) return;
@@ -207,6 +306,7 @@ class PlayerController {
     close(source?: PlayerSource): void {
         if (source && sourceKey(source) !== this.key) return;
         this.generation++;
+        this.starts++;
         this.key = null;
         this.piece = null;
         this.stopCount();
@@ -219,13 +319,16 @@ class PlayerController {
         this.audio = null;
         if (this.video) release(this.video);
         this.video = null;
-        this.set({ ...initial, mix: this.state.mix, tempo: this.state.tempo, countIn: this.state.countIn });
+        this.recordingLevel = STREAM_LEVEL;
+        this.setVoices('notes', null);
+        this.setVoices('score', null);
+        this.set({ ...initial, ...this.kept() });
     }
 
     /** The analysis's piece: the metronome's beats, the chords' sound, the sections the loop button goes by. */
     setPiece(piece: Piece | null): void {
         this.piece = piece;
-        this.set({ hasBeats: !!piece && piece.beats.length > 0 });
+        this.set({ hasBeats: !!piece && piece.beats.length > 0, hasSections: !!piece?.sections.length });
         if (this.sound) {
             this.sound.lane('metronome').invalidate();
             this.sound.lane('chords').invalidate();
@@ -237,15 +340,19 @@ class PlayerController {
         // (the sound, with its stretcher, is loaded the first time a recording is opened)
         this.soundPromise ??= import('./sound/player').then(({ Player }) => startInTime(Player.create())).then(sound => {
             const metronome = sound.addLane('metronome');
-            metronome.setProvider((from, to) => this.clicks(from, to));
+            metronome.setProvider((from, to, joins) => this.clicks(from, to, joins));
             const chords = sound.addLane('chords');
-            chords.setProvider((from, to) => this.chordSounds(from, to));
-            sound.addEventListener('play', () => this.set({ playing: true }));
+            chords.setProvider((from, to, joins) => this.chordSounds(from, to, joins));
+            sound.addLane('notes').setProvider((from, to, joins) => this.voiceSounds('notes', from, to, joins));
+            sound.addEventListener('play', () => this.set({ playing: true, starting: false }));
             sound.addEventListener('pause', () => this.stopped());
             sound.addEventListener('ended', () => this.ended(sound));
             sound.addEventListener('loop', () => this.passed());
             sound.addEventListener('error', event => toast(playerErrorText((event as CustomEvent<Error>).detail)));
             this.sound = sound;
+            // the audio output takes its time to open: it is opened at the first sign of the person, before play is asked for
+            for (const sign of ['pointerdown', 'pointermove', 'keydown']) addEventListener(sign, () => { if (this.state.source?.kind === 'analysis') sound.wake(); }, { capture: true, passive: true });
+            this.addParts();
             this.applyMix();
             return sound;
         }, error => {
@@ -299,14 +406,17 @@ class PlayerController {
 
     /** The recording decoded, given to the sound, and handed over to from the stream. */
     private async decode(url: string, generation: number): Promise<void> {
-        const [sound, bytes] = await Promise.all([this.getSound(), fetchBytes(url)]);
+        const come = (loaded: number) => { if (generation === this.generation) this.set({ loaded }); };
+        const [sound, bytes] = await Promise.all([this.getSound(), fetchBytes(url, come)]);
         const buffer = await sound.decode(bytes);
         if (generation !== this.generation) return;
         await sound.load(buffer);
         if (generation !== this.generation) return;
         sound.tempo = this.state.tempo / 100;
+        sound.semitones = this.state.transpose;
         this.peaks = new Peaks(buffer);
-        this.set({ wave: true });
+        this.recordingLevel = levelOf(buffer, this.peaks.peak);
+        this.set({ wave: true, loaded: 1 });
         this.applyMix();
         await this.handOver(sound);
     }
@@ -332,14 +442,35 @@ class PlayerController {
         });
         audio.addEventListener('pause', () => {
             if (!mine()) return;
+            this.set({ buffering: false });
             this.stopped();
             this.stopWatch();
+            this.follow();
             this.video?.pause();
         });
-        audio.addEventListener('playing', () => { if (mine()) this.streamRetried = false; });
+        audio.addEventListener('seeking', () => mine() && this.sound?.beside(null));
+        audio.addEventListener('waiting', () => {
+            if (!mine() || audio.paused) return;
+            this.set({ buffering: true });
+            this.follow();
+        });
+        audio.addEventListener('playing', () => {
+            if (!mine()) return;
+            this.streamRetried = false;
+            this.set({ starting: false, buffering: false });
+            this.follow();
+        });
         audio.addEventListener('ended', () => mine() && this.stopped());
         audio.addEventListener('error', () => mine() && void this.recover(audio, generation));
         this.applyMix();
+    }
+
+    /** The metronome, the chords, the notes sound with an analysis's stream as they do with its decoded recording. */
+    private follow(): void {
+        const { audio, sound } = this;
+        if (!audio || !sound || this.state.source?.kind !== 'analysis') return;
+        const heard = !audio.paused && !audio.seeking && !audio.ended && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+        sound.beside(heard ? audio.currentTime : null, audio.playbackRate);
     }
 
     /**
@@ -349,19 +480,24 @@ class PlayerController {
     private async handOver(sound: Player): Promise<void> {
         const audio = this.audio;
         if (!audio) return;
-        const rate = this.state.tempo / 100, loop = this.state.loop;
+        const loop = this.state.loop;
+        if (!audio.paused) await sound.context.resume();
+        if (this.audio !== audio) return;
         this.audio = null;
         if (audio.paused) {
             sound.seek(audio.currentTime);
             release(audio);
         } else {
-            await sound.context.resume();
+            sound.beside(audio.currentTime, audio.playbackRate);
             const at = sound.soonestStart() + HANDOVER_LEAD;
-            sound.seek(audio.currentTime + (at - sound.context.currentTime) * rate);
-            await sound.play(at);
+            // as loud as the stream at first, and gently from there to the normal loudness
+            const strip = sound.channel('track'), level = strip.gain;
+            if (this.state.master > 0) strip.gain = audio.volume / this.state.master;
+            sound.takeOver(at);
+            strip.glide(level, LEVEL_GLIDE);
             setTimeout(() => release(audio), Math.max(0, (at - sound.context.currentTime) * 1000));
         }
-        this.set({ status: 'ready', duration: sound.duration });
+        this.set({ status: 'ready', duration: sound.duration, buffering: false });
         if (loop) this.setLoop(loop.start, loop.end);
         this.stopWatch();
     }
@@ -426,28 +562,47 @@ class PlayerController {
      * from `from` seconds (the place it was left, when it is one coming back).
      */
     playChosen(from = 0): void {
-        this.wantPlay = true;
-        this.wantFrom = from;
+        this.want(from);
     }
 
     /** Plays; called from a tap (the browser lets sound begin only then). */
     async play(): Promise<void> {
         const source = this.state.source;
         if (this.state.status === 'failed' && source) {
-            // tried anew: the source opens again, and the next tap plays it
+            // tried anew: the source opens again, and plays once it can
+            this.want(this.wantFrom ?? 0);
             this.key = null;
             this.open(source);
             return;
         }
+        if (this.state.status !== 'ready') {
+            this.want(this.wantFrom ?? 0);
+            return;
+        }
+        const start = ++this.starts;
+        this.set({ starting: true });
         try {
             await this.freshStreams();
+            // all that sounds begins together, once the audio output is open (a stream without the sound plays alone)
+            if (source?.kind === 'analysis') await (await this.getSound().catch(() => null))?.resume();
+            if (start !== this.starts) return;
+            if (this.audio && this.state.transpose !== 0) {
+                // (a stream sounds in its own key only: it begins once the recording is decoded and handed over)
+                this.set({ starting: false });
+                this.want(this.audio.currentTime);
+                this.decoded?.catch(error => {
+                    this.want(null);
+                    toast(playerErrorText(error));
+                });
+                return;
+            }
             if (this.audio) {
                 if (this.state.loop && (this.audio.currentTime < this.state.loop.start || this.audio.currentTime >= this.state.loop.end)) this.audio.currentTime = this.state.loop.start;
                 await this.audio.play();
                 return;
             }
             const sound = this.sound;
-            if (!sound?.loaded || this.state.status !== 'ready') return;
+            if (!sound?.loaded) return;
             const loop = this.state.loop;
             if (loop && this.state.countIn && this.state.hasBeats) {
                 const at = sound.transportPosition;
@@ -457,18 +612,23 @@ class PlayerController {
             }
             await sound.play();
         } catch (error) {
+            if (start !== this.starts) return;
+            this.set({ starting: false });
             toast(playerErrorText(error));
         }
     }
 
     pause(): void {
+        this.starts++;
+        this.set({ starting: false });
         this.stopCount();
         this.audio?.pause();
         this.sound?.pause();
     }
 
     toggle(): void {
-        if (this.state.playing || this.state.counting) this.pause();
+        if (this.state.waiting) this.want(null);
+        else if (this.state.playing || this.state.counting || this.state.starting) this.pause();
         else void this.play();
     }
 
@@ -477,6 +637,7 @@ class PlayerController {
         const at = Math.max(0, Math.min(time, this.state.duration || time));
         if (this.audio) {
             this.audio.currentTime = at;
+            if (this.wantFrom !== null) this.wantFrom = at;
             if (this.video && this.state.clip) this.video.currentTime = at;
             return;
         }
@@ -486,10 +647,22 @@ class PlayerController {
         }
     }
 
-    /** A tap on a chord, a bar, a word: there, and play. */
+    /** A tap on a chord, a bar, a word: there, and play — once the recording can, when it cannot yet. */
     playFrom(time: number): void {
+        if (this.state.status !== 'ready') {
+            this.want(time);
+            if (this.state.status === 'failed') void this.play();
+            return;
+        }
         this.seek(time);
         if (!this.state.playing) void this.play();
+    }
+
+    /** To the next section's start, or back: to this one's, and from its first moments to the one before. */
+    skipSection(direction: -1 | 1): void {
+        const starts = this.piece?.sections.map(section => section.start) ?? [], at = this.position();
+        const to = direction > 0 ? starts.find(start => start > at + 0.05) : starts.filter(start => start < at - SECTION_AGAIN).pop() ?? 0;
+        if (to !== undefined) this.seek(to);
     }
 
     /** What is heard now, seconds. */
@@ -563,6 +736,23 @@ class PlayerController {
         if (this.sound?.loaded) this.sound.tempo = tempo / 100;
         for (const element of [this.audio, this.video]) if (element) element.playbackRate = tempo / 100;
         this.set({ tempo });
+    }
+
+    /** Into another key, by semitones. A stream that plays stands until the recording is decoded: it cannot be transposed. */
+    setTranspose(transpose: number): void {
+        if (transpose === this.state.transpose) return;
+        this.set({ transpose });
+        if (this.sound?.loaded) this.sound.semitones = transpose;
+        const { audio } = this;
+        if (!audio) return;
+        const held = this.wantFrom !== null && this.state.status === 'ready';
+        if (transpose !== 0 && !audio.paused) {
+            audio.pause();
+            void this.play();
+        } else if (transpose === 0 && held) {
+            this.want(null);
+            void this.play();
+        }
     }
 
     /** The trainer: the loop (made now if there is none) starts slower and speeds up. */
@@ -647,6 +837,7 @@ class PlayerController {
     private look(): void {
         const loop = this.state.loop;
         if (this.audio) {
+            this.follow();
             const at = this.audio.currentTime;
             if (loop && at >= loop.end) {
                 this.audio.currentTime = loop.start;
@@ -697,7 +888,7 @@ class PlayerController {
             for (const [i, { stem }] of this.stemUrls.entries()) {
                 const buffer = await sound.decode(await files[i]!);
                 if (!current()) return;
-                stems.push({ name: stem, buffer });
+                stems.push({ name: stem, buffer, unpitched: stem === 'drums' });
                 this.set({ stemsLoading: { done: stems.length, total } });
             }
             // (they go with the decoded recording: the stream hands over first)
@@ -720,6 +911,7 @@ class PlayerController {
         const solo = this.state.solo === name && patch.on === false ? null : this.state.solo;
         this.set({ mix, solo });
         this.applyMix();
+        if (this.state.source?.kind === 'analysis') keepMixer(this.state);
     }
 
     /** "Only this": of the instruments only this one sounds; again, all as they were. */
@@ -731,20 +923,64 @@ class PlayerController {
     }
 
     private applyMix(): void {
-        const { mix, solo } = this.state;
-        if (this.audio) this.audio.volume = mix.recording.on ? mix.recording.volume : 0;
+        const { mix, solo, master, parts } = this.state;
+        if (this.audio) this.audio.volume = mix.recording.on ? Math.min(1, mix.recording.volume * STREAM_LEVEL * master) : 0;
         const sound = this.sound;
         if (!sound) return;
-        const level = (name: string, value: MixRow, sounding: boolean) => {
+        sound.master = master;
+        const level = (name: string, value: MixRow, sounding: boolean, normal: number) => {
             if (!sound.hasChannel(name)) return;
             const channel = sound.channel(name);
-            channel.gain = value.volume;
+            channel.gain = value.volume * normal;
             channel.muted = !sounding;
         };
-        level('track', mix.recording, mix.recording.on);
-        for (const stem of stemOrder) level(stem, mix[stem], mix[stem].on && (!solo || solo === stem));
-        level('metronome', mix.metronome, mix.metronome.on);
-        level('chords', mix.chords, mix.chords.on);
+        // (the instruments stand to each other as in the recording: they have its level, one for all)
+        level('track', mix.recording, mix.recording.on, this.recordingLevel);
+        for (const stem of stemOrder) level(stem, mix[stem], mix[stem].on && (!solo || solo === stem), this.recordingLevel);
+        for (const name of ['metronome', 'chords', 'notes'] as const) level(name, mix[name], mix[name].on, ROW_LEVEL[name]);
+        parts.forEach((part, i) => level(partLane(i), { on: part.on, volume: part.volume * mix.score.volume }, mix.score.on && part.on, ROW_LEVEL.score));
+    }
+
+    setMaster(master: number): void {
+        this.set({ master });
+        this.applyMix();
+        if (this.state.source?.kind === 'analysis') keepMixer(this.state);
+    }
+
+    // ---- what the views sound as --------------------------------------------------------------------------
+
+    /** The notes, or the score, that can sound: `make` gives them, asked the first time they are to be heard. `parts`: the score's, by their names. */
+    setVoices(name: 'notes' | 'score', make: (() => Voice[]) | null, parts: readonly string[] = []): void {
+        this.voices[name] = { make, made: null };
+        this.set({ voices: { ...this.state.voices, [name]: make !== null }, ...(name === 'score' && { parts: parts.map(part => ({ name: part, ...row() })) }) });
+        if (!this.sound) return;
+        if (name === 'notes') this.sound.lane('notes').invalidate();
+        else {
+            this.addParts();
+            this.applyMix();
+        }
+    }
+
+    /** Every part of the score sounds in a lane of its own (those of a longer score before stay, with nothing to sound). */
+    private addParts(): void {
+        const sound = this.sound!;
+        for (let i = 0; sound.hasChannel(partLane(i)); i++) sound.lane(partLane(i)).invalidate();
+        this.state.parts.forEach((_, i) => {
+            if (!sound.hasChannel(partLane(i))) sound.addLane(partLane(i)).setProvider((from, to, joins) => this.voiceSounds('score', from, to, joins, i));
+        });
+    }
+
+    setPart(index: number, patch: Partial<MixRow>): void {
+        this.set({ parts: this.state.parts.map((part, i) => (i === index ? { ...part, ...patch } : part)) });
+        this.applyMix();
+    }
+
+    /** A view is opened: it sounds, in place of the last one. */
+    setView(view: ViewRow): void {
+        const { view: from, mix, voices } = this.state;
+        if (view !== 'chords' && !voices[view]) return;
+        this.set({ view, mix: { ...mix, [from]: { ...mix[from], on: false }, [view]: { ...mix[view], on: true } } });
+        this.applyMix();
     }
 
     // ---- the clip ---------------------------------------------------------------------------------------
@@ -803,28 +1039,63 @@ class PlayerController {
 
     // ---- scheduled sounds -------------------------------------------------------------------------------
 
-    private *clicks(from: number, to: number) {
+    // The music begins at a sample, a chord or a beat between two: gone to, it has always just begun. So what began before
+    // the music does, and still sounds there, begins with it (`joins`, lanes.ts).
+
+    private *clicks(from: number, to: number, joins: boolean) {
         for (const beat of this.piece?.beats ?? []) {
-            if (beat.t < from) continue;
+            if (beat.t < from - (joins ? JUST_BEGUN : 0)) continue;
             if (beat.t >= to) break;
-            yield { time: beat.t, start: (when: number, destination: AudioNode, info: { context: BaseAudioContext }) => playClick(info.context, destination, when, beat.down) };
+            yield { time: Math.max(from, beat.t), start: (when: number, destination: AudioNode, info: { context: BaseAudioContext }) => playClick(info.context, destination, when, beat.down) };
+        }
+    }
+
+    private *voiceSounds(name: 'notes' | 'score', from: number, to: number, joins: boolean, part?: number) {
+        const row = this.voices[name], voices = row.made ??= row.make?.() ?? [];
+        // (in the order they begin: the first that begins at `from` or later)
+        let first = 0, end = voices.length;
+        while (first < end) {
+            const middle = (first + end) >> 1;
+            if (voices[middle]!.time < from) first = middle + 1;
+            else end = middle;
+        }
+        if (joins) while (first > 0 && voices[first - 1]!.time > from - LONGEST_NOTE) first--;
+        for (let i = first; i < voices.length && voices[i]!.time < to; i++) {
+            const heard = voices[i]!;
+            if (heard.part !== part || (heard.time < from && !stillSounds(heard.time, heard.end, from))) continue;
+            const voice = heard.drum ? heard : { ...heard, pitch: heard.pitch + this.state.transpose };
+            yield {
+                time: Math.max(from, voice.time),
+                start: (when: number, destination: AudioNode, info: { context: BaseAudioContext; tempo: number }) =>
+                    playVoice(info.context, destination, when, voice, (voice.end - Math.max(from, voice.time)) / info.tempo),
+            };
         }
     }
 
     /** The chords on the app's one sound of a chord: plucked strings, each ringing until the next chord. */
-    private *chordSounds(from: number, to: number) {
+    private *chordSounds(from: number, to: number, joins: boolean) {
         for (const chord of this.piece?.chords ?? []) {
-            if (chord.start < from) continue;
+            if (chord.start < from && !(joins && stillSounds(chord.start, chord.end, from))) continue;
             if (chord.start >= to) break;
             if (!chord.pitches.length) continue;
             yield {
-                time: chord.start,
+                time: Math.max(from, chord.start),
                 start: (when: number, destination: AudioNode, info: { context: BaseAudioContext; tempo: number }) =>
-                    pluckChord(info.context, destination, when, chord.pitches, (chord.end - chord.start) / info.tempo),
+                    pluckChord(info.context, destination, when, chord.pitches.map(pitch => pitch + this.state.transpose), (chord.end - Math.max(from, chord.start)) / info.tempo),
             };
         }
     }
 }
+
+/** A chord, a note, a beat that began no longer ago than this, seconds, has just begun. */
+const JUST_BEGUN = 0.03;
+/** With less than this left of it, seconds, a sound under way is not begun. */
+const WORTH_BEGINNING = 0.15;
+/** A note longer than this, seconds, is not looked for when the music begins inside it. */
+const LONGEST_NOTE = 20;
+
+/** Whether what sounds from `start` to `end` is to be heard when the music begins at `at`, inside it. */
+const stillSounds = (start: number, end: number, at: number) => at - start < JUST_BEGUN || end - at > WORTH_BEGINNING;
 
 /** How long the sound (its audio worklet) may take to start before the page says it could not. */
 const SOUND_START_MS = 15_000;
@@ -859,11 +1130,22 @@ function playerErrorText(error: unknown): string {
     return t('player.errors.other', { message: error instanceof Error ? error.message : String(error) });
 }
 
-/** A media address's bytes, whole. */
-async function fetchBytes(url: string): Promise<ArrayBuffer> {
+/** A media address's bytes, whole; `come` is told how much of them has come, 0…1. */
+async function fetchBytes(url: string, come?: (part: number) => void): Promise<ArrayBuffer> {
     const response = await fetch(url, { credentials: 'same-origin' });
     if (!response.ok) throw new ApiError(response.status, response.status === 410 ? 'media_expired' : 'no_media');
-    return response.arrayBuffer();
+    const total = Number(response.headers.get('Content-Length'));
+    if (!come || !total || !response.body) return response.arrayBuffer();
+    const bytes = new Uint8Array(total), reader = response.body.getReader();
+    let at = 0, told = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes.set(value, at);
+        at += value.length;
+        if (at / total - told >= 0.01) come(told = at / total);
+    }
+    return bytes.buffer;
 }
 
 export const player = new PlayerController();

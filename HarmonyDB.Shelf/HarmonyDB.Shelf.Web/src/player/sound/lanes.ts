@@ -3,7 +3,7 @@
 // and hands each sound the exact context time to start at.
 
 import type { ChannelStrip } from './mixer';
-import type { Timeline } from './timeline';
+import type { Entry, Timeline } from './timeline';
 
 const CUT_FADE = 0.005;      // a sound cut short fades over this long, seconds
 
@@ -19,8 +19,11 @@ export interface LaneEvent {
     start(when: number, destination: AudioNode, info: LaneInfo): AudioScheduledSourceNode[];
 }
 
-/** (from, to) → the events with `from <= time < to` (song seconds). */
-export type LaneProvider = (from: number, to: number) => Iterable<LaneEvent>;
+/**
+ * (from, to) → the events with `from <= time < to` (song seconds). `joins`: the music begins at `from` (play, a place
+ * gone to, the loop's start): what began before it and still sounds there is given too, at the time `from`.
+ */
+export type LaneProvider = (from: number, to: number, joins: boolean) => Iterable<LaneEvent>;
 
 interface Voice {
     when: number;
@@ -36,6 +39,8 @@ export class Lane {
     readonly voices = new Set<Voice>();
     /** context time up to which the lane is scheduled */
     private cursor = -Infinity;
+    /** the last beginning of the music this lane has joined */
+    private joined: Entry | null = null;
 
     constructor(private readonly context: BaseAudioContext, readonly name: string, readonly channel: ChannelStrip) {}
 
@@ -68,7 +73,9 @@ export class Lane {
             if (b <= a || e.rate === 0) continue;
             const s0 = e.pos + (a - e.t) * e.rate, s1 = e.pos + (b - e.t) * e.rate;
             const info: LaneInfo = { tempo: e.rate, context: this.context };
-            for (const event of this.provider(s0, s1)) {
+            const joins = e.cut && e !== this.joined;
+            if (joins) this.joined = e;
+            for (const event of this.provider(s0, s1, joins)) {
                 if (!(event.time >= s0 && event.time < s1)) throw new RangeError(`lane "${this.name}": an event at ${event.time} is outside ${s0}…${s1}`);
                 this.startVoice(event, e.t + (event.time - e.pos) / e.rate, info, timeline);
             }

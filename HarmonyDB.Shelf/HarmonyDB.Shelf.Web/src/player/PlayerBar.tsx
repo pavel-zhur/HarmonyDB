@@ -5,13 +5,15 @@
 //   <PlayerBar source={…} piece={…} />   opens the source in the page's player; leaving the page stops it
 //   <ClipBox />                          the clip, where the page shows it (above the bar)
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../kit/Icon';
 import { MenuItem, MenuTitle, Popover } from '../kit/Popover';
 import { Seg, Switch } from '../kit/controls';
-import type { Piece } from '../analysis/piece';
-import { player, stemOrder, useClock, usePlayer, type PlayerSource, type PlayerState, type RowName } from './controller';
+import { sectionAt, type Piece } from '../analysis/piece';
+import { PlayButton, PlayerShell, SkipButton, WaitBox } from './PlayerShell';
+import { openingVolume, player, stemOrder, useClock, usePlayer, type PlayerSource, type PlayerState, type RowName } from './controller';
+import { MAX_TEMPO, MIN_TEMPO } from './sound/types';
 import './player.css';
 
 const clock = (seconds: number) => {
@@ -19,12 +21,11 @@ const clock = (seconds: number) => {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-export function PauseIcon() {
-    return <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5v14M16.5 5v14" strokeWidth="3.2" /></svg>;
-}
-
-/** The source of the page in the player: opened when the bar shows it, stopped when the page goes. */
-export function PlayerBar({ source, piece }: { source: PlayerSource | null; piece?: Piece | null }) {
+/**
+ * The source of the page in the player: opened when the bar shows it, stopped when the page goes. `coming`: the source is
+ * still being read — the bar stands already, and play asked for now begins once it can.
+ */
+export function PlayerBar({ source, piece, coming = false }: { source: PlayerSource | null; piece?: Piece | null; coming?: boolean }) {
     const { t } = useTranslation();
     const state = usePlayer();
     const key = source ? (source.kind === 'analysis' ? source.chordsId : `${source.track.service}:${source.track.id}`) : null;
@@ -54,11 +55,15 @@ export function PlayerBar({ source, piece }: { source: PlayerSource | null; piec
     const [pop, setPop] = useState<{ which: 'tempo' | 'mixer'; anchor: HTMLElement } | null>(null);
     const open = (which: 'tempo' | 'mixer') => (e: React.MouseEvent<HTMLButtonElement>) => setPop(pop?.which === which ? null : { which, anchor: e.currentTarget });
 
-    if (!source || state.source === null) return null;
+    if (!source) return coming ? <PlayerShell parts title="" sub={t('player.loading')} label={t('player.play')} onPlay={() => player.toggle()} /> : null;
     const title = source.kind === 'analysis' ? source.title : source.track.title ?? '';
     const sub = source.kind === 'analysis' ? source.subtitle : source.track.artists.map(a => a.name).filter(Boolean).join(', ');
     const ready = state.status === 'ready', failed = state.status === 'failed';
     const playing = state.playing || state.counting;
+    // (nothing to tell once all of it has come; a track's stream does not say how much has)
+    const part = source.kind === 'analysis' && state.loaded < 1 ? state.loaded : null;
+    // (an analysis has sections to go between, or is still being read; one without them, none)
+    const sections = source.kind === 'analysis' && (!piece || state.hasSections);
 
     const seekAt = (e: PointerEvent<HTMLDivElement>) => {
         const box = e.currentTarget.getBoundingClientRect();
@@ -66,6 +71,8 @@ export function PlayerBar({ source, piece }: { source: PlayerSource | null; piec
     };
 
     return (
+        <>
+        {(state.waiting || state.starting || state.buffering) && <WaitBox part={part} />}
         <div className="pl-bar">
             <div className="pl-track" title={t('player.seek')} role="slider" aria-label={t('player.seek')} aria-valuemin={0} aria-valuemax={Math.round(state.duration)}
                 onPointerDown={e => {
@@ -78,14 +85,15 @@ export function PlayerBar({ source, piece }: { source: PlayerSource | null; piec
                 )}
                 <i ref={fill} />
             </div>
+            {sections && <Parts piece={piece ?? null} />}
             <div className="pl-row2">
-                <button type="button" className="pl-play" disabled={!ready && !failed} aria-label={t(failed ? 'common.retry' : playing ? 'player.pause' : 'player.play')}
-                    title={t(failed ? 'common.retry' : playing ? 'player.pause' : 'player.play')} onClick={() => player.toggle()}>
-                    {playing ? <PauseIcon /> : <Icon name="play" />}
-                </button>
+                {sections && <SkipButton back label={t('player.sectionBefore')} disabled={!ready || !state.hasSections} onClick={() => player.skipSection(-1)} />}
+                <PlayButton face={failed ? 'play' : !ready || state.starting || state.buffering ? 'coming' : playing ? 'pause' : 'play'} part={part}
+                    label={t(failed ? 'common.retry' : playing || state.waiting || state.starting ? 'player.pause' : 'player.play')} onClick={() => player.toggle()} />
+                {sections && <SkipButton label={t('player.sectionNext')} disabled={!ready || !state.hasSections} onClick={() => player.skipSection(1)} />}
                 <span className="pl-info">
                     <b>{title}</b>
-                    <span>{state.status === 'loading' ? t('player.loading') : state.status === 'failed' ? state.error : state.counting ? t('player.counting') : sub}</span>
+                    <span>{!ready && !failed ? t('player.loading') : failed ? state.error : state.counting ? t('player.counting') : sub}</span>
                 </span>
                 <span className="pl-time"><span ref={time} /><span className="pl-total" ref={total} /></span>
                 <button type="button" className={state.loop ? 'pl-btn on' : 'pl-btn'} disabled={!ready} aria-pressed={!!state.loop}
@@ -110,11 +118,49 @@ export function PlayerBar({ source, piece }: { source: PlayerSource | null; piec
                 <MixerMenu state={state} />
             </Popover>
         </div>
+        </>
     );
 }
 
-function mixerChanged(state: PlayerState): boolean {
-    return state.byStems || !!state.solo || state.mix.metronome.on || state.mix.chords.on || state.mix.recording.volume !== 1;
+/**
+ * The song's sections, under the track of time: each as wide as it lasts (none narrower than its name: the row then runs
+ * past the screen, and keeps the section that sounds in sight). A tap plays from there. Empty until the piece is read.
+ */
+function Parts({ piece }: { piece: Piece | null }) {
+    const row = useRef<HTMLDivElement>(null);
+    const lit = useRef<Element | null>(null);
+    const onTime = useCallback((position: number) => {
+        const box = row.current, next = piece && box ? box.querySelector(`[data-part='${sectionAt(piece, position)}']`) : null;
+        if (next === lit.current) return;
+        lit.current?.classList.remove('now');
+        next?.classList.add('now');
+        lit.current = next;
+        if (!box || !next) return;
+        const place = next.getBoundingClientRect(), room = box.getBoundingClientRect();
+        box.scrollTo({ left: box.scrollLeft + place.left - room.left - (room.width - place.width) / 2, behavior: 'smooth' });
+    }, [piece]);
+    useClock(onTime);
+
+    const sections = piece?.sections ?? [];
+    // (before the first, between two, after the last there may be music of no section)
+    const gap = (from: number, to: number) => to - from > 0.01 && <span style={{ flexGrow: to - from }} />;
+    return (
+        <div className="pl-parts" ref={row}>
+            {sections.map((section, i) => (
+                <Fragment key={i}>
+                    {gap(sections[i - 1]?.end ?? 0, section.start)}
+                    <button type="button" data-part={i} title={section.name} style={{ flexGrow: section.end - section.start }} onClick={() => player.playFrom(section.start)}>{section.name}</button>
+                </Fragment>
+            ))}
+            {piece && sections.length > 0 && gap(sections[sections.length - 1]!.end, piece.duration)}
+        </div>
+    );
+}
+
+/** Not as a recording opens: it, the metronome and the open view's sound, at their normal loudness. */
+function mixerChanged({ source, view, mix, byStems, solo, master }: PlayerState): boolean {
+    const views = (['chords', 'notes', 'score'] as const).some(name => mix[name].on !== (name === view));
+    return byStems || !!solo || master !== 1 || (source?.kind === 'analysis' && !mix.metronome.on) || (source?.kind === 'analysis' && views) || mix.recording.volume !== openingVolume(source) || !mix.recording.on;
 }
 
 function TempoMenu({ state }: { state: PlayerState }) {
@@ -128,8 +174,9 @@ function TempoMenu({ state }: { state: PlayerState }) {
                     <span className="v">{state.tempo}%</span>
                     <button type="button" aria-label={t('player.faster')} onClick={() => player.setTempo(state.tempo + 5)}>+</button>
                 </span>
-                {state.tempo !== 100 && <button type="button" className="lnk" onClick={() => player.setTempo(100)}>{t('player.tempoBack')}</button>}
+                <input type="range" min={MIN_TEMPO * 100} max={MAX_TEMPO * 100} value={state.tempo} aria-label={t('player.tempo')} onChange={e => player.setTempo(Number(e.target.value))} />
             </div>
+            {state.tempo !== 100 && <button type="button" className="lnk pl-tempoback" onClick={() => player.setTempo(100)}>{t('player.tempoBack')}</button>}
             <p className="note pl-note">{t('player.tempoNote')}</p>
             <hr />
             <MenuItem check on={state.trainer} sub={t('player.trainerSub')} onClick={() => player.setTrainer(!state.trainer)}>{t('player.trainer')}</MenuItem>
@@ -150,8 +197,7 @@ function MixerMenu({ state }: { state: PlayerState }) {
                 if (silenced) player.setSolo(null);
                 player.setRow(name, { on });
             }} />
-            <input type="range" min={0} max={100} value={Math.round(state.mix[name].volume * 100)} aria-label={t('player.volumeOf', { name: label })}
-                onChange={e => player.setRow(name, { volume: Number(e.target.value) / 100 })} />
+            <Volume value={state.mix[name].volume} label={label} onChange={volume => player.setRow(name, { volume })} />
             {sub
                 ? <button type="button" className={state.solo === name ? 'pl-btn on' : 'pl-btn'} aria-pressed={state.solo === name} title={t('player.only')}
                     onClick={() => player.setSolo(name as typeof stemOrder[number])}>{t('player.onlyShort')}</button>
@@ -163,6 +209,12 @@ function MixerMenu({ state }: { state: PlayerState }) {
         <>
             <MenuTitle>{t('player.sound')}</MenuTitle>
             <div className="pl-mixer">
+                <div className="pl-mxr">
+                    <span className="pl-mxn"><b>{t('player.master')}</b></span>
+                    <span />
+                    <Volume value={state.master} label={t('player.master')} onChange={master => player.setMaster(master)} />
+                    <span />
+                </div>
                 {analysis && state.stems.length > 0 && (
                     <div className="pl-mxseg">
                         <Seg value={state.byStems ? 'stems' : 'whole'} onChange={v => player.setByStems(v === 'stems')}
@@ -177,6 +229,16 @@ function MixerMenu({ state }: { state: PlayerState }) {
                     <>
                         {line('metronome', t('player.metronome'))}
                         {line('chords', t('player.chordSound'))}
+                        {state.voices.notes && line('notes', t('player.notesSound'))}
+                        {state.voices.score && line('score', t('player.scoreSound'))}
+                        {state.voices.score && state.mix.score.on && state.parts.length > 1 && state.parts.map((part, i) => (
+                            <div className="pl-mxr sub" key={i}>
+                                <span className="pl-mxn">{part.name}</span>
+                                <Switch on={part.on} label={part.name} onChange={on => player.setPart(i, { on })} />
+                                <Volume value={part.volume} label={part.name} onChange={volume => player.setPart(i, { volume })} />
+                                <span />
+                            </div>
+                        ))}
                         <div className="pl-mxr">
                             <span className="pl-mxn">{t('player.countIn')}</span>
                             <Switch on={state.countIn} label={t('player.countIn')} onChange={on => player.setCountIn(on)} />
@@ -187,6 +249,18 @@ function MixerMenu({ state }: { state: PlayerState }) {
             </div>
             {!analysis && <p className="note pl-note">{t('player.afterAnalysis')}</p>}
         </>
+    );
+}
+
+/** How loud: 100% is normal, up to twice as loud; a tap on the number makes it normal again. */
+function Volume({ value, label, onChange }: { value: number; label: string; onChange: (value: number) => void }) {
+    const { t } = useTranslation();
+    return (
+        <span className="pl-vol">
+            <input type="range" min={0} max={200} step={5} value={Math.round(value * 100)} aria-label={t('player.volumeOf', { name: label })}
+                onChange={e => onChange(Number(e.target.value) / 100)} />
+            <button type="button" title={t('player.volumeBack')} onClick={() => onChange(1)}>{Math.round(value * 100)}%</button>
+        </span>
     );
 }
 

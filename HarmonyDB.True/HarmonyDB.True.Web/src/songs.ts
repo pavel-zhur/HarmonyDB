@@ -20,6 +20,9 @@ export interface Song {
 }
 
 export interface Chords {
+    id: string;
+    /** Who worked them out, as it is written with them. */
+    madeBy: string | null;
     key: string | null;
     meter: string | null;
     beatsPerMinute: number | null;
@@ -65,6 +68,8 @@ async function chordsOf(songId: string): Promise<Chords | null> {
     const chords = await read<Got<'/api/chords/{id}'>>(`/api/chords/${encodeURIComponent(id)}?kinds=sheet`);
     const facts = chords.header?.attributes;
     return {
+        id,
+        madeBy: chords.header?.madeBy ?? null,
         key: facts?.key ?? null,
         meter: facts?.timeSignature ?? null,
         beatsPerMinute: facts?.bpm ?? null,

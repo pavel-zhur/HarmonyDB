@@ -17,7 +17,7 @@ export class Peaks {
     private readonly channels: Float32Array[] = [];
     private readonly levels: Level[];
     /** The loudest sample; the drawing is scaled so that it fills the height. */
-    private readonly peak: number;
+    readonly peak: number;
 
     constructor(buffer: AudioBuffer) {
         this.rate = buffer.sampleRate;

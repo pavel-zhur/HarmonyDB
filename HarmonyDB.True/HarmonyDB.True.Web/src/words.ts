@@ -6,10 +6,12 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { languages, type Language } from './languages.ts';
 import type { Words } from './lang/en.ts';
+import type { en as Shelf } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/i18n/en';
 
 declare module 'i18next' {
+    // the app's own words; and the shelf's, which its views and its player say through a dictionary of their own (song/work.tsx)
     interface CustomTypeOptions {
-        resources: { translation: Words };
+        resources: { translation: Words & Omit<typeof Shelf, keyof Words> };
     }
 }
 

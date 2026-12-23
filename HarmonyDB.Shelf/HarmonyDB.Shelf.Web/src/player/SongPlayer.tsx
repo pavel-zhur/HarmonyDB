@@ -8,15 +8,18 @@
 //   boundTracks: the song's recordings are asked bound to the song (through its link, when it has one): the public page
 
 import { lazy, Suspense } from 'react';
+import { useTranslation } from 'react-i18next';
+import { PlayerShell } from './PlayerShell';
 
 const Body = lazy(() => import('./SongPlayerBody').then(m => ({ default: m.SongPlayerBody })));
 
 type SongPath = { playlistId: string; songId: string; share?: string | null };
 
 export function SongPlayer(props: { song: SongPath | null; analysisId: string | null; analysisShare?: string | null; boundTracks?: boolean }) {
+    const { t } = useTranslation();
     if (!props.song && !props.analysisId) return null;
     return (
-        <Suspense fallback={null}>
+        <Suspense fallback={props.analysisId ? <PlayerShell parts title="" sub={t('player.loading')} label={t('player.play')} onPlay={() => undefined} /> : null}>
             <Body {...props} />
         </Suspense>
     );

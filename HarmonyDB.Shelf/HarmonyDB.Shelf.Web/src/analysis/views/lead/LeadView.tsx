@@ -39,9 +39,9 @@ function storedWriting(): Writing {
     }
 }
 
-interface Drawn { width: number; music: Music; writing: Writing; words: SheetWords; bars: BarRef[] }
+interface Drawn { width: number; zoom: number; music: Music; writing: Writing; words: SheetWords; bars: BarRef[] }
 
-export function LeadView({ piece, lyrics }: { piece: Piece; lyrics: Lyrics | null }) {
+export function LeadView({ piece, lyrics, zoom }: { piece: Piece; lyrics: Lyrics | null; zoom: number }) {
     const { t } = useTranslation();
     const names = useNames();
     const music = useMemo(() => musicOf(piece, lyrics, names), [piece, lyrics, names]);
@@ -83,7 +83,7 @@ export function LeadView({ piece, lyrics }: { piece: Piece; lyrics: Lyrics | nul
         const el = box.current;
         if (!el || font !== 'ready') return;
         const width = Math.floor(el.clientWidth), was = drawn.current;
-        if (was && was.width === width && was.music === music && was.writing === writing && was.words === words) return;
+        if (was && was.width === width && was.zoom === zoom && was.music === music && was.writing === writing && was.words === words) return;
         drawn.current = null;
         lit.current = { bar: -1, beat: -1 };
         if (unwritable || width <= 0) {
@@ -104,11 +104,11 @@ export function LeadView({ piece, lyrics }: { piece: Piece; lyrics: Lyrics | nul
             }
             return w;
         };
-        const sheet = layoutSheet(music, { width, space: SPACE, measure, writing });
+        const sheet = layoutSheet(music, { width, space: SPACE * zoom, measure, writing });
         const out = renderSheet(sheet, music, words);
         el.replaceChildren(...out.systems);
-        drawn.current = { width, music, writing, words, bars: out.bars };
-    }, [font, music, writing, unwritable, words]);
+        drawn.current = { width, zoom, music, writing, words, bars: out.bars };
+    }, [font, music, writing, unwritable, words, zoom]);
     useRedraw(box, draw);
 
     const light = (bars: BarRef[], at: { bar: number; beat: number }, on: boolean) => {

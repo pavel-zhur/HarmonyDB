@@ -4,6 +4,8 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { RouterProvider, createBrowserRouter } from 'react-router';
+import i18n from 'i18next';
+import { I18nextProvider } from 'react-i18next';
 import '@fontsource-variable/piazzolla';
 import '@fontsource-variable/piazzolla/wght-italic.css';
 import '@fontsource-variable/onest';
@@ -19,7 +21,9 @@ drawFrom(new Answers(JSON.parse(document.getElementById('answers')!.textContent!
 const root = document.getElementById('root')!;
 const app = (
     <StrictMode>
-        <RouterProvider router={createBrowserRouter(routes)} />
+        <I18nextProvider i18n={i18n}>
+            <RouterProvider router={createBrowserRouter(routes)} />
+        </I18nextProvider>
     </StrictMode>
 );
 // `npm run dev` gives the page empty

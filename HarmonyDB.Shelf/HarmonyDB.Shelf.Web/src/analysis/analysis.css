@@ -46,19 +46,19 @@
 /* the grid of bars */
 .an-gridv { max-width: 900px; display: grid; gap: 4px; }
 .an-grow { display: grid; grid-template-columns: repeat(var(--per-row, 4), minmax(0, 1fr)); gap: 4px; }
-.an-grow.head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; padding: 10px 2px 0; font-size: 12.5px; }
+.an-grow.head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; padding: 10px 2px 0; font-size: calc(12.5px * var(--z, 1)); }
 .an-grow.head b { font-weight: 600; color: var(--ink); }
 .an-gchange { color: var(--here); font-weight: 600; }
-.an-gbar { position: relative; display: flex; min-height: 50px; border-radius: 6px; background: var(--surface2); box-shadow: inset 2px 0 0 var(--line); padding-top: 14px; overflow: hidden; }
+.an-gbar { position: relative; display: flex; min-height: calc(50px * var(--z, 1)); border-radius: 6px; background: var(--surface2); box-shadow: inset 2px 0 0 var(--line); padding-top: calc(14px * var(--z, 1)); overflow: hidden; }
 .an-gbar.now { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
-.an-gno { position: absolute; top: 2px; left: 5px; font: 10px var(--mono); color: var(--muted); font-style: normal; pointer-events: none; }
-.an-gbeat { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; padding: 0 0 6px; text-align: left; font: 600 15px var(--mono); color: var(--ink); }
+.an-gno { position: absolute; top: 2px; left: 5px; font: calc(10px * var(--z, 1)) var(--mono); color: var(--muted); font-style: normal; pointer-events: none; }
+.an-gbeat { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; padding: 0 0 6px; text-align: left; font: 600 calc(15px * var(--z, 1)) var(--mono); color: var(--ink); }
 .an-gbeat + .an-gbeat { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--line) 70%, transparent); }
 .an-gbeat.now { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .an-gpart { flex: 1 1 0; min-width: 0; padding-left: 5px; overflow: visible; white-space: nowrap; }
 /* a crowded bar's names: smaller, on two lines in turn, without degrees (analysis/fit.ts, GridView) */
 .an-gbeat .an-achord { display: inline-block; font-size: calc(1em * var(--glabel-fit, 1)); }
-.an-gbar.labels-two { min-height: 68px; }
+.an-gbar.labels-two { min-height: calc(68px * var(--z, 1)); }
 .an-gbar.labels-nodeg .an-adeg { display: none; }
 .an-gheld { color: var(--muted); font-weight: 400; }
 .an-gempty { flex: 1 1 0; }
@@ -73,15 +73,15 @@
 .an-irh span { font-size: 14px; }
 .an-irh i { margin-left: auto; font-size: 13px; }
 .an-irr { display: grid; border-left: 3px solid var(--ink); }
-.an-irb { position: relative; min-height: 50px; padding: 16px 4px 6px 6px; display: flex; align-items: flex-end; border-right: 1px solid var(--ink); text-align: left; font: italic 700 17px Georgia, serif; color: var(--ink); overflow: hidden; }
+.an-irb { position: relative; min-height: calc(50px * var(--z, 1)); padding: calc(16px * var(--z, 1)) 4px 6px 6px; display: flex; align-items: flex-end; border-right: 1px solid var(--ink); text-align: left; font: italic 700 calc(17px * var(--z, 1)) Georgia, serif; color: var(--ink); overflow: hidden; }
 .an-irb.now { background: var(--accent-soft); }
 .an-irblank { border-right: 1px solid transparent; }
-.an-irm { position: absolute; left: 3px; top: 2px; font: 700 11px var(--sans); font-style: normal; border: 1.5px solid var(--ink); padding: 0 3px; }
-.an-irc { position: absolute; right: 4px; top: 2px; font: 600 10px var(--sans); font-style: normal; color: var(--here); }
-.an-irnote { position: absolute; left: 22px; right: 4px; top: 2px; font: italic 10px var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.an-irm { position: absolute; left: 3px; top: 2px; font: 700 calc(11px * var(--z, 1)) var(--sans); font-style: normal; border: 1.5px solid var(--ink); padding: 0 3px; }
+.an-irc { position: absolute; right: 4px; top: 2px; font: 600 calc(10px * var(--z, 1)) var(--sans); font-style: normal; color: var(--here); }
+.an-irnote { position: absolute; left: 22px; right: 4px; top: 2px; font: italic calc(10px * var(--z, 1)) var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .an-irf { position: absolute; right: 4px; top: 12px; font-size: 15px; font-style: normal; line-height: 1; }
 /* the meter where it changes, at the bar's start, before its cells; one iReal Pro has not, marked */
-.an-irmeter { flex: none; align-self: center; display: grid; margin: 4px 6px 0 0; font: 700 12px/13px Georgia, serif; font-style: normal; text-align: center; }
+.an-irmeter { flex: none; align-self: center; display: grid; margin: 4px 6px 0 0; font: 700 calc(12px * var(--z, 1))/1.08 Georgia, serif; font-style: normal; text-align: center; }
 .an-irforeign { text-decoration: underline dotted var(--muted); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* the cells of a bar, on one line, sharing it evenly: a chord where it begins, reaching over the blank cells after it */
 .an-ircells { flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; align-items: flex-end; }
@@ -95,13 +95,33 @@
 .an-irstack .an-irchord { position: relative; }
 .an-irstack .an-irbass { position: absolute; right: 0; top: 100%; font-size: .8em; line-height: 1; }
 .an-irqstack .an-irkind:has(> span + span) { display: inline-flex; flex-direction: column; line-height: 1.05; vertical-align: .15em; }
-.an-irnc { font: 700 13px Georgia, serif; }
+.an-irnc { font: 700 calc(13px * var(--z, 1)) Georgia, serif; }
 /* a slash: the chord before goes on */
 .an-irslash { font-size: var(--ir-size, 17px); line-height: 1; color: var(--muted); }
 /* a fermata over its cell's chord */
 .an-irpair { display: inline-flex; flex-direction: column; align-items: flex-start; }
 .an-irferm { font-size: 18px; font-style: normal; line-height: .8; }
 .an-irlink { margin: 10px 0 0; font-family: var(--sans); }
+
+/* the band chart: the parts down the left, each beside its bars, four to a group */
+.an-bandv { max-width: 980px; display: grid; gap: calc(10px * var(--z, 1)); --bh: calc(46px * var(--z, 1)); }
+.an-bpart { display: grid; grid-template-columns: min(calc(74px * var(--z, 1)), 21%) minmax(0, 1fr); align-items: stretch; }
+.an-bname { padding: 0 8px 0 0; font: 700 calc(14px * var(--z, 1))/1.2 var(--sans); text-align: left; color: var(--part); border-right: 3px dotted color-mix(in srgb, var(--part) 60%, transparent); overflow-wrap: anywhere; display: flex; align-items: center; }
+.an-bname:hover { background: color-mix(in srgb, var(--part) 8%, transparent); }
+.an-bpart { --part: var(--muted); }
+.an-bpart-verse { --part: var(--accent); }
+.an-bpart-chorus { --part: var(--here); }
+.an-bpart-bridge { --part: var(--ok); }
+.an-bpart.now > .an-bname { background: color-mix(in srgb, var(--part) 14%, transparent); }
+.an-bbody { display: flex; align-items: center; min-width: 0; }
+.an-bbars { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--bars, 4), minmax(0, 1fr)); }
+.an-bbar { position: relative; min-height: var(--bh); min-width: 0; padding: calc(13px * var(--z, 1)) 4px 4px 8px; display: flex; align-items: center; justify-content: space-around; gap: 6px; font: 650 calc(17px * var(--z, 1) * var(--fit, 1)) var(--sans); color: var(--ink); border-right: 1px solid var(--line); overflow: hidden; }
+.an-bbar.group { border-right: 2px solid var(--muted); }
+.an-bbar:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.an-bbar.now { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+.an-bbar .an-achord { flex: none; }
+.an-bnote { position: absolute; left: 8px; right: 2px; top: 2px; font: 500 calc(10.5px * var(--z, 1)) var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.an-btimes { flex: none; display: flex; align-items: center; align-self: stretch; margin-left: 4px; padding: 0 0 0 10px; border-left: 2px solid var(--ink); font: 700 calc(15px * var(--z, 1)) var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* the score */
 .an-scorev .chips { margin-bottom: 8px; }

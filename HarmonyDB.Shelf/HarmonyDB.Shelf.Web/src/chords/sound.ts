@@ -20,7 +20,7 @@ const DAMPING = 0.99;
 const frequency = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
 /** One plucked string: noise between −1 and 1, each sample the average of itself and the next, damped. */
-function string(context: BaseAudioContext, hz: number, seconds: number): AudioBuffer {
+export function string(context: BaseAudioContext, hz: number, seconds: number): AudioBuffer {
     const rate = context.sampleRate;
     const n = Math.round(rate / hz);
     const y = new Float32Array(n);

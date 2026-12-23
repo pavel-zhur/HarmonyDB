@@ -1,19 +1,31 @@
-// A song's page: its name, its artists, what is known of it, and its chord sheet as the shelf draws it.
+// A song's page: its name, its artists, what is known of it; its views — the text with chords, which comes with the page, and
+// the others, which the browser draws —, and its player, whose bar stands from the first moment. What works only in a
+// browser (song/work.tsx) is loaded after the page is shown; a tap made before it is there is kept for it.
 
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Portrait } from './Portrait.tsx';
 import { useHead } from './head.ts';
 import { artistAddress, songsAddress } from './places.ts';
-import { RepresentationSettings, sheetFromApi } from './shelf.ts';
+import { ChordsViewProvider, PlayerShell, WaitBox, sheetFromApi } from './shelf.ts';
 import { slug } from './slugs.ts';
-import { countVisit, day, useChords, useSongs, type Song } from './songs.ts';
+import { countVisit, day, useChords, useSongs, type Chords, type Song } from './songs.ts';
 import { language } from './words.ts';
+import { Sheet } from './song/Sheet.tsx';
+import { Tools, asRecorded, settingsOf, type Shown } from './song/Tools.tsx';
+import { useZoom } from './song/zoom.ts';
+import type * as Work from './song/work.tsx';
 import './pages.css';
+import './song/song.css';
 
-// the lyrics in the page's own face (the chords fly over their words at any width), with the chords' degrees
-const settings = new RepresentationSettings({ isVariableWidth: true }, { showDegrees: true, chordSuperscripts: true });
+const views = ['text', 'time', 'grid', 'lead', 'ireal', 'band', 'score', 'notes'] as const;
+type View = typeof views[number];
+
+/** What is kept in this browser: not the key and the capo, which are a song's own. */
+interface Choice { view?: View; shown?: Pick<Shown, 'alteration' | 'degrees'> }
+const keptChoice = (): Choice => JSON.parse(localStorage.getItem('song') ?? '{}') as Choice;
+const keepChoice = (choice: Choice) => localStorage.setItem('song', JSON.stringify({ ...keptChoice(), ...choice }));
 
 export function SongPage() {
     const { t } = useTranslation();
@@ -40,10 +52,6 @@ export function SongPage() {
 function Found({ song }: { song: Song }) {
     const { t } = useTranslation();
     const chords = useChords(song.id);
-    const html = useMemo(
-        () => (chords && chords !== 'failed' && chords.sheet ? sheetFromApi(chords.sheet).asHtml(settings) : null),
-        [chords],
-    );
 
     useEffect(() => {
         countVisit(song.id);
@@ -57,9 +65,10 @@ function Found({ song }: { song: Song }) {
         chords.meter,
         chords.beatsPerMinute && t('factTempo', { number: Math.round(chords.beatsPerMinute) }),
     ].filter(Boolean).join(', ');
+    const when = day(song.added, language);
 
     return (
-        <main>
+        <main className="song">
             <header className="page-head">
                 <Link className="page-back" to={songsAddress}>{t('allSongs')}</Link>
                 <h1>{song.title}</h1>
@@ -73,15 +82,77 @@ function Found({ song }: { song: Song }) {
                 </p>
                 <p className="page-facts">
                     {facts && <span>{facts}</span>}
-                    <span>{t('workedOut', { when: day(song.added, language) })}</span>
+                    <span>{chords?.madeBy ? t('workedOutBy', { who: chords.madeBy, when }) : t('workedOut', { when })}</span>
                 </p>
             </header>
-
-            <section className="page-sheet">
-                {html
-                    ? <div className="sheet" dangerouslySetInnerHTML={{ __html: html }} />
-                    : <p className="page-said">{t('noSheet')}</p>}
-            </section>
+            {chords ? <Music key={song.id} song={song} chords={chords} /> : <p className="page-said">{t('noSheet')}</p>}
         </main>
+    );
+}
+
+function Music({ song, chords }: { song: Song; chords: Chords }) {
+    const { t } = useTranslation();
+    const artists = song.artists.join(', ');
+    const sheet = useMemo(() => (chords.sheet ? sheetFromApi(chords.sheet) : null), [chords]);
+    const [shown, setShown] = useState(asRecorded);
+    const settings = useMemo(() => settingsOf(shown), [shown]);
+    // a piece without words opens on its bars
+    const [view, setView] = useState<View>(sheet ? 'text' : 'grid');
+    // the view last chosen, and how the chords were shown, for any song (the server does not know them: the page comes as text)
+    useEffect(() => {
+        const kept = keptChoice();
+        if (kept.view && (sheet || kept.view !== 'text')) setView(kept.view);
+        setShown(shown => ({ ...shown, ...kept.shown }));
+    }, []);
+    const show = (next: Shown) => {
+        setShown(next);
+        keepChoice({ shown: { alteration: next.alteration, degrees: next.degrees } });
+    };
+    const box = useRef<HTMLDivElement>(null);
+    // the views to choose from stay above when the page is scrolled past them: another view then opens at its beginning
+    const top = useRef<HTMLDivElement>(null);
+    const open = (next: View) => {
+        setView(next);
+        keepChoice({ view: next });
+        if (top.current!.getBoundingClientRect().top < 0) top.current!.scrollIntoView();
+    };
+    const zoom = useZoom(box, view);
+
+    const [work, setWork] = useState<typeof Work | null>(null);
+    const [wanted, setWanted] = useState<number | null>(null);
+    useEffect(() => {
+        if (!import.meta.env.SSR) void import('./song/work.tsx').then(setWork);
+    }, []);
+    const play = useCallback((seconds: number) => {
+        if (work) work.playFrom(seconds);
+        else setWanted(seconds);
+    }, [work]);
+
+    const loading = <p className="song-said">{t('viewLoading')}</p>;
+    return (
+        <ChordsViewProvider value={settings}>
+            <div className="song-top" ref={top} />
+            <div className="song-above" data-stays-above>
+                <div className="song-tabs" role="tablist" aria-label={t('views')}>
+                    {views.filter(one => sheet || one !== 'text').map(one => (
+                        <button type="button" key={one} role="tab" aria-selected={one === view} onClick={() => open(one)}>{t(`view_${one}`)}</button>
+                    ))}
+                </div>
+                <Tools shown={shown} onShow={show} tonality={chords.key} chords={() => sheet?.asChords(settings) ?? []}
+                    title={`${artists} – ${song.title}`} chordsId={chords.id} work={work} />
+            </div>
+
+            <section className={`song-view song-${view}`} ref={box} style={{ '--zoom': zoom } as React.CSSProperties}>
+                {view === 'text'
+                    ? sheet && <Sheet sheet={sheet} settings={settings} onPlay={play} />
+                    : work ? <work.View name={view} chordsId={chords.id} zoom={zoom} tone={shown.tone} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
+            </section>
+
+            {work && <work.Following view={view} box={box} />}
+            {work
+                ? <work.Player chordsId={chords.id} title={song.title} artists={artists} tone={shown.tone} wanted={wanted} />
+                : <PlayerShell parts title={song.title} sub={t('playerLoading')} label={t('play')} onPlay={() => setWanted(0)} />}
+            {!work && wanted !== null && <WaitBox part={0} />}
+        </ChordsViewProvider>
     );
 }

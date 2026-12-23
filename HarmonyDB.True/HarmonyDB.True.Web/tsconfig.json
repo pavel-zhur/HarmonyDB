@@ -15,7 +15,9 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    // the shelf's files the app takes (src/shelf.ts, src/song/work.tsx) find their packages here
+    "paths": { "*": ["./node_modules/@types/*", "./node_modules/*"] }
   },
   "include": ["src", "server", "build", "vite.config.ts"]
 }

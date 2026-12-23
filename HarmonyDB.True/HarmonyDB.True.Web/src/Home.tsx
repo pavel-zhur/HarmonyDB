@@ -24,7 +24,7 @@ function Now() {
     const asked = mineFirst(doing.filter(request => request.onHome), language).slice(0, 5);
 
     return (
-        <div className="now">
+        <div className="home-now">
             <section>
                 <h2><Link to={songsAddress}>{t('menuDone')}{made.length > 0 && <> <i>{made.length}</i></>}</Link></h2>
                 <p className="when">{t('menuDoneSince')}</p>

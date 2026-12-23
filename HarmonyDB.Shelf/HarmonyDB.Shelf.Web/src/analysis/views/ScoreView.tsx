@@ -9,39 +9,41 @@ import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
 import type { Score } from '../../data/analysis';
 import { analysisPlayer, useAnalysisClock } from '../clock';
 import { useThemeChange } from '../redraw';
-import { numberRepeats, usePartName, type PartIdentity } from '../partNames';
+import { scorePartNames, usePartName } from '../partNames';
+import { movedScore } from '../moved';
+import { useChordsView } from '../../chords/view';
 import { doubleSigns, freeTime, placeHarmonies, teachEngraver } from './score/engraving';
+
+// A page being printed says so on its root (data-paper): the score is then drawn in parts a page of A4 holds, px.
+const PAPER = { width: 700, height: 860 };
 
 interface Box { left: number; top: number; width: number; height: number }
 
-/**
- * The score with its parts named as the person reads them (partNames.ts): in the part list, where the chips read them,
- * and as the engraving writes them. A part's General MIDI program is in its <midi-instrument> (1–128 there).
- */
-function namedScore(xml: string, partName: (part: PartIdentity) => string): { xml: string; names: string[] } {
+/** The score with its parts named as the person reads them (partNames.ts): in the part list, and so as the engraving writes them. */
+function namedScore(xml: string, names: readonly string[]): string {
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
-    const parts = [...doc.querySelectorAll('part-list > score-part')];
-    const names = numberRepeats(parts.map((part, i) => {
-        const program = Number(part.querySelector('midi-instrument > midi-program')?.textContent);
-        return partName({ name: part.querySelector('part-name')?.textContent?.trim() || `${i + 1}`, program: program >= 1 && program <= 128 ? program - 1 : null });
-    }));
-    parts.forEach((part, i) => {
+    [...doc.querySelectorAll('part-list > score-part')].forEach((part, i) => {
         const el = part.querySelector('part-name');
         if (el) el.textContent = names[i]!;
         part.querySelector('part-abbreviation')?.remove();     // (an English short name would stay on later rows)
     });
-    return { xml: new XMLSerializer().serializeToString(doc), names };
+    return new XMLSerializer().serializeToString(doc);
 }
 
-export default function ScoreView({ score }: { score: Score }) {
+/** `tone`: semitones from the recording's key it is written in. */
+export default function ScoreView({ score, zoom, tone }: { score: Score; zoom: number; tone: number }) {
     const { t } = useTranslation();
     const host = useRef<HTMLDivElement>(null);
     const osmd = useRef<OpenSheetMusicDisplay | null>(null);
     const partName = usePartName();
-    const { xml, names } = useMemo(() => namedScore(score.musicXml, partName), [score, partName]);
+    const { alteration } = useChordsView();
+    const names = useMemo(() => scorePartNames(score.musicXml, partName), [score, partName]);
+    const xml = useMemo(() => namedScore(movedScore(score.musicXml, tone, alteration), names), [score, names, tone, alteration]);
     const [shown, setShown] = useState<Set<number>>(() => new Set([0]));
     const [boxes, setBoxes] = useState<Box[]>([]);
     const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+    // counts the scores loaded: one that takes another's place is engraved too
+    const [loads, setLoads] = useState(0);
     const times = score.times;
 
     // engraved anew when other parts are chosen, and when the width changes
@@ -54,7 +56,9 @@ export default function ScoreView({ score }: { score: Score }) {
         engraver.setOptions({
             defaultColorMusic: ink, defaultColorNotehead: ink, defaultColorStem: ink, defaultColorRest: ink, defaultColorLabel: ink, defaultColorTitle: ink,
         });
-        engraver.Zoom = el.clientWidth < 600 ? 0.62 : 0.9;
+        if (document.documentElement.dataset.paper === undefined) engraver.setPageFormat('Endless');
+        else engraver.setCustomPageFormat(PAPER.width, PAPER.height);
+        engraver.Zoom = (el.clientWidth < 600 ? 0.62 : 0.9) * zoom;
         engraver.render();
         // where each bar stands: the measures of every staff shown, together
         const unit = 10 * engraver.Zoom, list = engraver.GraphicSheet.MeasureList;
@@ -68,12 +72,13 @@ export default function ScoreView({ score }: { score: Score }) {
             const bottom = Math.max(...drawn.map(m => m!.PositionAndShape.AbsolutePosition.y)) + 4;
             return { left: first.AbsolutePosition.x * unit, top: (top - 2) * unit, width: first.Size.width * unit, height: (bottom - top + 4) * unit };
         }));
-    }, [shown]);
+    }, [shown, zoom]);
 
     useEffect(() => {
         const el = host.current;
         if (!el) return;
         teachEngraver();
+        setState('loading');
         // every bar drawn as a measure of its own (no rests of many bars gathered into one): measure i is bar i
         const engraver = new OpenSheetMusicDisplay(el, {
             autoResize: false, backend: 'svg', drawTitle: false, drawComposer: false, drawCredits: false, drawPartNames: true,
@@ -87,11 +92,14 @@ export default function ScoreView({ score }: { score: Score }) {
             freeTime(engraver, xml);
             // (OSMD makes its engraving as it loads a score: made again with the chord symbols at their times)
             if (placeHarmonies(engraver, xml)) engraver.updateGraphic();
+            setLoads(count => count + 1);
             setState('ready');
         }).catch(() => alive && setState('failed'));
         return () => {
             alive = false;
             engraver.clear();
+            // (it empties its sheet and leaves it standing)
+            el.replaceChildren();
             osmd.current = null;
         };
     }, [xml]);
@@ -108,7 +116,7 @@ export default function ScoreView({ score }: { score: Score }) {
         });
         observer.observe(el);
         return () => observer.disconnect();
-    }, [state, engrave]);
+    }, [state, loads, engrave]);
     useThemeChange(useCallback(() => { if (state === 'ready') engrave(); }, [state, engrave]));
 
     // the bar that sounds, by the score's times

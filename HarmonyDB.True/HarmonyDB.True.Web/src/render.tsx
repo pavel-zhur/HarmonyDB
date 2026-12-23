@@ -4,6 +4,8 @@
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { StaticRouterProvider, createStaticHandler, createStaticRouter } from 'react-router';
+import i18n from 'i18next';
+import { I18nextProvider } from 'react-i18next';
 import { Answers, drawFrom } from './answers.ts';
 import { drawn, type Head } from './head.ts';
 import { artistAddress, home, privacyAddress, requestsAddress, songAddress, songsAddress } from './places.ts';
@@ -35,7 +37,9 @@ export async function draw(address: URL): Promise<Drawn> {
         drawn.head = null;
         const body = renderToString(
             <StrictMode>
-                <StaticRouterProvider router={router} context={context} hydrate={false} />
+                <I18nextProvider i18n={i18n}>
+                    <StaticRouterProvider router={router} context={context} hydrate={false} />
+                </I18nextProvider>
             </StrictMode>,
         );
         const { head } = drawn;
