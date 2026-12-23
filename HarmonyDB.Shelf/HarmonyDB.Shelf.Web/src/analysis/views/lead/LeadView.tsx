@@ -106,7 +106,13 @@ export function LeadView({ piece, lyrics, zoom }: { piece: Piece; lyrics: Lyrics
         };
         const sheet = layoutSheet(music, { width, space: SPACE * zoom, measure, writing });
         const out = renderSheet(sheet, music, words);
-        el.replaceChildren(...out.systems);
+        el.replaceChildren(...out.systems.map((system, i) => {
+            const row = document.createElement('div');
+            row.className = 'ls-row';
+            row.style.containIntrinsicHeight = `${sheet.systems[i]!.height}px`;
+            row.append(system);
+            return row;
+        }));
         drawn.current = { width, zoom, music, writing, words, bars: out.bars };
     }, [font, music, writing, unwritable, words, zoom]);
     useRedraw(box, draw, 150);

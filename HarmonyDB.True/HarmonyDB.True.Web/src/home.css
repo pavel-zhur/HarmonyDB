@@ -265,6 +265,12 @@ main.map h1 {
     line-height: 1.35;
 }
 .errs dt { color: var(--quiet); }
+/* a phone with the page made large: what it says under its name */
+.group:has(> ul .errs) { container-type: inline-size; }
+@container (max-width: 14rem) {
+    .errs { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .errs dd { margin-bottom: 0.5rem; }
+}
 
 /* two bars, beat by beat: as the sheet music has them, and as the recording */
 .beats {

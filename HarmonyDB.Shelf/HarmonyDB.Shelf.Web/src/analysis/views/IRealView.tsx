@@ -45,30 +45,36 @@ function fit(root: HTMLElement, zoom: number) {
     for (const row of bars) row.parentElement!.classList.remove('an-irtight');
     let fitting = bars;
     while (fitting.length) {
-        const tight = fitting.filter(row => !fitBar(row, zoom));
+        const tight = fitBars(fitting, zoom);
         for (const row of tight) row.parentElement!.classList.add('an-irtight');
         fitting = tight.length ? bars.filter(row => !row.parentElement!.classList.contains('an-irtight')) : [];
     }
 }
 
-/** A bar's chords drawn as wide as they fit in their cells: whether they all do. */
-function fitBar(row: HTMLElement, zoom: number): boolean {
-    if (!row.clientWidth) return true;
-    const filled = [...row.children].filter((cell): cell is HTMLElement => !!cell.firstElementChild);
-    const end = row.getBoundingClientRect().right + GAP;
-    const fits = (cell: HTMLElement, i: number) => cell.firstElementChild!.getBoundingClientRect().right + GAP <= (i + 1 < filled.length ? filled[i + 1]!.getBoundingClientRect().left : end);
-    const draw = (cell: HTMLElement, step: typeof FITS[number]) => {
-        cell.classList.toggle('an-irstack', step.stack);
-        cell.classList.toggle('an-irqstack', step.qstack);
-        cell.style.setProperty('--ir-size', `${step.size * zoom}px`);
-        if (step.kind) cell.style.setProperty('--ir-kind', `${step.kind * zoom}px`);
-        else cell.style.removeProperty('--ir-kind');
-    };
-    filled.forEach((cell, i) => {
-        draw(cell, FITS[0]!);
-        for (let k = 1; k < FITS.length && !fits(cell, i); k++) draw(cell, FITS[k]!);
+/**
+ * The bars' chords drawn as wide as they fit in their cells; the bars where they do not. A step is drawn for all the
+ * chords that need it and only then measured: the page is laid out once a step, not once a chord.
+ */
+function fitBars(bars: HTMLElement[], zoom: number): HTMLElement[] {
+    const chords = bars.filter(row => row.clientWidth).flatMap(row => {
+        const filled = [...row.children].filter((cell): cell is HTMLElement => !!cell.firstElementChild);
+        return filled.map((cell, i) => ({ row, cell, next: filled[i + 1] }));
     });
-    return filled.every(fits);
+    const fits = ({ row, cell, next }: typeof chords[number]) =>
+        cell.firstElementChild!.getBoundingClientRect().right + GAP <= (next ? next.getBoundingClientRect().left : row.getBoundingClientRect().right + GAP);
+    let left = chords;
+    for (const step of FITS) {
+        for (const { cell } of left) {
+            cell.classList.toggle('an-irstack', step.stack);
+            cell.classList.toggle('an-irqstack', step.qstack);
+            cell.style.setProperty('--ir-size', `${step.size * zoom}px`);
+            if (step.kind) cell.style.setProperty('--ir-kind', `${step.kind * zoom}px`);
+            else cell.style.removeProperty('--ir-kind');
+        }
+        left = left.filter(chord => !fits(chord));
+        if (!left.length) break;
+    }
+    return [...new Set(left.map(chord => chord.row))];
 }
 
 export function IRealView({ piece, link, title, artists, zoom }: { piece: Piece; link: string | null; title: string; artists: string[]; zoom: number }) {

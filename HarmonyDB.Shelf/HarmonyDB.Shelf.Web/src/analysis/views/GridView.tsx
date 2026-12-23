@@ -106,20 +106,22 @@ export function GridView({ piece, zoom }: { piece: Piece; zoom: number }) {
     // the names of a crowded bar: pulled back from its end, smaller, on two lines, without degrees (analysis/fit.ts)
     const view = useChordsView();
     useLayoutEffect(() => {
-        for (const bar of barEls.current) {
-            if (!bar) continue;
+        const bars = barEls.current.filter(bar => !!bar).map(bar => ({ bar, labels: [...bar.querySelectorAll<HTMLElement>('.an-gpart .an-achord')] }));
+        for (const { bar, labels } of bars) {
             bar.style.removeProperty('--glabel-fit');
             bar.classList.remove('labels-two', 'labels-nodeg');
-            const labels = [...bar.querySelectorAll<HTMLElement>('.an-gpart .an-achord')];
             for (const label of labels) label.style.removeProperty('transform');
-            if (!labels.length) continue;
+        }
+        const plans = bars.filter(({ labels }) => labels.length).map(({ bar, labels }) => {
             const box = bar.getBoundingClientRect();
             const names = labels.map(label => ({
                 left: label.getBoundingClientRect().left - box.left,
                 width: label.scrollWidth,
                 degree: label.querySelector<HTMLElement>('.an-adeg')?.offsetWidth ?? 0,
             }));
-            const plan = planLabels(names, bar.clientWidth);
+            return { bar, labels, names, plan: planLabels(names, bar.clientWidth) };
+        });
+        for (const { bar, labels, names, plan } of plans) {
             if (plan.fit < 1) bar.style.setProperty('--glabel-fit', String(plan.fit));
             bar.classList.toggle('labels-two', plan.two);
             bar.classList.toggle('labels-nodeg', !plan.degrees);
