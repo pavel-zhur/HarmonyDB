@@ -6,6 +6,7 @@ using System.Text.Json;
 using HarmonyDB.Analyses.Api;
 using HarmonyDB.Analyses.Api.Models;
 using HarmonyDB.Analyses.Api.Services;
+using HarmonyDB.Common.Representations.OneShelf;
 using HarmonyDB.Index.Api;
 using HarmonyDB.Source.Api.Client.V2;
 using HarmonyDB.Source.Api.Model.V2;
@@ -218,6 +219,27 @@ public sealed class AnalysesTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, (await _write.DeleteAsync($"analyses/{put.Id}")).StatusCode);
         Assert.Equal(ItemState.NotOpen, (await _index.GetHeaders(Guest, [put.Id])).Headers.Single().State);
     }
+
+    [DatabaseFact]
+    public async Task ASheetsWordsKeepUntilWhenTheyAreSung()
+    {
+        // "Superman" sung in syllables, each until its end, then a word until the next
+        const string children = """[{"nodeText":{"text":"Su","time":10,"end":10.2}},{"nodeText":{"text":"per","time":10.2,"end":10.5}},{"nodeText":{"text":"man","time":10.5,"end":11}},{"nodeText":{"text":" flies","time":11.5}}]""";
+        var put = await PutAsync("song-6", WithSheet(children));
+
+        var sheet = (await _index.GetContent(Guest, put.Id, [ContentKind.Sheet], null)).Content!.Sheet!;
+        Assert.Equal(children, JsonSerializer.Serialize(sheet.Root.Children, SourceV2Json.Options));
+
+        // an end without its time, or before it, is not a sheet that can be drawn
+        foreach (var refused in new[] { """[{"nodeText":{"text":"la","end":1}}]""", """[{"nodeText":{"text":"la","time":2,"end":1}}]""" })
+            await AssertError(await _write.PutAsync("analyses", Json(new PutAnalysisRequest { Key = "song-7", Title = "x", Artists = ["Artist"], Content = WithSheet(refused) })), HttpStatusCode.BadRequest, AnalysesErrorCodes.BadSheet);
+    }
+
+    private static Content WithSheet(string children) => new()
+    {
+        Timeline = new() { Duration = 10, Keys = [], Bars = [], Chords = [], Sections = [] },
+        Sheet = new() { Root = new NodeHtml { Name = "pre", Children = JsonSerializer.Deserialize<List<NodeChild>>(children, SourceV2Json.Options)! } },
+    };
 
     private static Content WithFiles(bool stems) => new()
     {

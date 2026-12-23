@@ -124,6 +124,12 @@ export class NodeHtml extends NodeCollectionBase {
 
     private createFinal(representationSettings: RepresentationSettings, create5DoubleLines = true, create234 = true): NodeHtml {
         let final = this.deepClone() as NodeHtml;
+
+        // checked before the lines are made, which let go of the times of texts that are only spaces
+        for (const { element } of final.traverseAll()) {
+            if (element instanceof NodeText) element.checkEnd();
+        }
+
         final.fix1_ExtractChordNotes(representationSettings);
 
         if (create234) {
@@ -212,7 +218,7 @@ export class NodeHtml extends NodeCollectionBase {
                 const text = child.nodeText;
                 const previous = newChildren.length > 0 ? newChildren[newChildren.length - 1]!.nodeText : null;
                 if (text !== null && text.time === null && previous !== null) {
-                    newChildren[newChildren.length - 1] = new NodeText(previous.text + text.text, previous.time).asChild();
+                    newChildren[newChildren.length - 1] = new NodeText(previous.text + text.text, previous.time, previous.end).asChild();
                 } else {
                     newChildren.push(child);
                 }

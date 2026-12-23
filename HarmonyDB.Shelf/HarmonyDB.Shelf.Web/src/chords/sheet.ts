@@ -27,7 +27,7 @@ function child(value: ApiNodeChild): NodeChild {
         }).asChild();
     }
 
-    if (value.nodeText) return new NodeText(value.nodeText.text, value.nodeText.time ?? null).asChild();
+    if (value.nodeText) return new NodeText(value.nodeText.text, value.nodeText.time ?? null, value.nodeText.end ?? null).asChild();
 
     if (value.nodeNote) {
         const alteration = value.nodeNote.note.alteration === 'flat' ? NoteAlteration.Flat : value.nodeNote.note.alteration === 'sharp' ? NoteAlteration.Sharp : null;

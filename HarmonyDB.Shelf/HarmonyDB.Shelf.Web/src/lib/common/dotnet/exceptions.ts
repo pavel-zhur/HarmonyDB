@@ -8,6 +8,13 @@ export class ArgumentException extends Error {
     }
 }
 
+export class ArgumentNullException extends ArgumentException {
+    constructor(paramName?: string) {
+        super(`Value cannot be null.${paramName ? ` (Parameter '${paramName}')` : ''}`);
+        this.name = 'ArgumentNullException';
+    }
+}
+
 export class ArgumentOutOfRangeException extends ArgumentException {
     constructor(paramName?: string, message?: string) {
         super(message ?? `Specified argument was out of the range of valid values.${paramName ? ` (Parameter '${paramName}')` : ''}`);

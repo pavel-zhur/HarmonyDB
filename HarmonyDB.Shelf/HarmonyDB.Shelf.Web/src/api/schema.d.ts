@@ -2774,6 +2774,8 @@ export interface components {
             text: string;
             /** Format: double */
             time?: number | null;
+            /** Format: double */
+            end?: number | null;
         };
         Note: {
             /** Format: int32 */
