@@ -158,6 +158,7 @@ export function LeadView({ piece, lyrics, zoom }: { piece: Piece; lyrics: Lyrics
                 <Seg value={writing} options={[['slashes', t('analysis.lead.slashes')], ['notes', t('analysis.lead.notes')]]} onChange={choose} />
             )}
             {unwritable && <p className="ls-message">{t('analysis.lead.noNotes')}</p>}
+            {font === 'loading' && <p className="loading">{t('common.loading')}</p>}
             {font === 'failed' && <p className="ls-message">{t('analysis.lead.fontFailed')}</p>}
             <div className="ls-sheet" ref={box} onClick={(e: MouseEvent<HTMLDivElement>) => press(e.target)} onKeyDown={onKey} />
         </div>
