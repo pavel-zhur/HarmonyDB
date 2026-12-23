@@ -140,5 +140,6 @@ public static class Slim
         score = content.Score is { } s ? new { musicXmlCharacters = s.MusicXml.Length } : null,
         chart = content.Chart is { } c ? new { bandChartParts = c.BandChart?.Parts.Count, iReal = c.IReal != null } : null,
         recording = content.Recording is { } r ? new { seconds = Math.Round(r.Duration), stems = r.Stems.Select(x => x.Stem).ToList() } : null,
+        commentary = content.Commentary is { } m ? new { languages = m.Texts.Select(x => x.Language).ToList() } : null,
     };
 }

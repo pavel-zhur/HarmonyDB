@@ -2101,7 +2101,7 @@ export interface components {
             drawing?: components["schemas"]["IllustrationDrawing"];
         };
         /** @enum {string} */
-        ChordsKind: "sheet" | "timeline" | "lyrics" | "notes" | "score" | "chart" | "recording";
+        ChordsKind: "sheet" | "timeline" | "lyrics" | "notes" | "score" | "chart" | "recording" | "commentary";
         ChordsLabel: {
             id: string;
             source: components["schemas"]["ChordsSource"];
@@ -3306,6 +3306,13 @@ export interface components {
         };
         /** @enum {string} */
         SourceV2ChordSymbolKind: "chord" | "noChord" | "stop";
+        SourceV2Commentary: {
+            texts: components["schemas"]["SourceV2CommentaryText"][];
+        };
+        SourceV2CommentaryText: {
+            language: string;
+            markdown: string;
+        };
         SourceV2Content: {
             sheet?: components["schemas"]["SourceV2SheetContent"];
             timeline?: components["schemas"]["SourceV2Timeline"];
@@ -3314,6 +3321,7 @@ export interface components {
             score?: components["schemas"]["SourceV2Score"];
             chart?: components["schemas"]["SourceV2Chart"];
             recording?: components["schemas"]["SourceV2Recording"];
+            commentary?: components["schemas"]["SourceV2Commentary"];
         };
         SourceV2DrumHit: {
             /** Format: double */

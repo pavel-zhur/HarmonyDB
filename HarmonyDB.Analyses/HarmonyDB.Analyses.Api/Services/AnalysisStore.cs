@@ -30,6 +30,8 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
     [GeneratedRegex("^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$")]
     private static partial Regex LanguageTag();
 
+    private static bool IsLanguage(string? language) => language is { Length: <= 35 } && LanguageTag().IsMatch(language);
+
     /// <summary>
     /// The id of a client's analysis: made of the client's name and its key, so the same analysis put again is found.
     /// </summary>
@@ -47,7 +49,7 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
             || request.Artists == null || request.Artists.Any(string.IsNullOrWhiteSpace) || request.Content == null
             || request.OrderedBy is { Length: 0 or > 200 }
             || request.MadeBy is { Length: 0 or > 200 }
-            || request.Language is { } language && (language.Length > 35 || !LanguageTag().IsMatch(language))
+            || request.Language != null && !IsLanguage(request.Language)
             || request.MadeFrom is { } madeFrom && (string.IsNullOrWhiteSpace(madeFrom.Service) || madeFrom.Service != madeFrom.Service.ToLowerInvariant() || string.IsNullOrWhiteSpace(madeFrom.Id)))
             throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.BadRequest);
 
@@ -67,6 +69,12 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
                 throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.BadSheet);
             }
         }
+
+        if (content.Commentary is { } commentary
+            && (commentary.Texts is not { Count: > 0 } texts
+                || texts.Any(x => string.IsNullOrWhiteSpace(x?.Markdown) || !IsLanguage(x.Language))
+                || texts.Select(x => x.Language).Distinct(StringComparer.Ordinal).Count() != texts.Count))
+            throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.BadCommentary);
 
         // the files the content names, with the kind that names them and their content types
         var files = new Dictionary<string, (string Kind, string ContentType)>(StringComparer.Ordinal);
@@ -134,6 +142,7 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
                 [ContentKind.Score] = content.Score,
                 [ContentKind.Chart] = content.Chart,
                 [ContentKind.Recording] = content.Recording,
+                [ContentKind.Commentary] = content.Commentary,
             };
 
             foreach (var (kind, value) in kinds)

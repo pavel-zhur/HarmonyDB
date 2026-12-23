@@ -104,10 +104,13 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     const settings = useMemo(() => settingsOf(shown), [shown]);
     // a piece without words opens on its bars
     const [view, setView] = useState<View>(sheet ? 'text' : 'grid');
+    const offered = useMemo(() => views.filter(one => (one === 'text' ? sheet : one === 'commentary' ? chords.told : true)), [sheet, chords]);
+    // the language what is told of the song is read in; null: the page's
+    const [told, setTold] = useState<string | null>(null);
     // the view last chosen, and how the chords were shown, for any song (the server does not know them: the page comes as text)
     useEffect(() => {
         const kept = keptChoice();
-        if (kept.view && views.includes(kept.view) && (sheet || kept.view !== 'text')) setView(kept.view);
+        if (kept.view && offered.includes(kept.view)) setView(kept.view);
         setShown(shown => ({ ...shown, ...kept.shown }));
     }, []);
     const show = (next: Shown) => {
@@ -143,19 +146,19 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
             <div className="song-top" ref={mark} />
             <div className="song-above"><div className="song-bar" ref={bar} data-stays-above>
                 <div className="song-tabs" role="tablist" aria-label={t('views')}>
-                    {views.filter(one => sheet || one !== 'text').map(one => (
+                    {offered.map(one => (
                         <button type="button" key={one} role="tab" aria-selected={one === view} aria-label={t(`view_${one}`)} title={t(`view_${one}`)}
                             onClick={() => open(one)}><Sign of={one} /><span className="named">{t(`view_${one}`)}</span></button>
                     ))}
                 </div>
                 <Tools shown={shown} onShow={show} tonality={chords.key} chords={() => sheet?.asChords(settings) ?? []}
-                    title={`${artists} – ${song.title}`} material={{ song, chords, sheet, shown, view, draw, work }} />
+                    title={`${artists} – ${song.title}`} material={{ song, chords, sheet, shown, view, told, draw, work }} />
             </div></div>
 
             <section className={`song-view song-${seen}`} ref={box} style={{ '--zoom': zoom } as React.CSSProperties}>
                 {seen === 'text'
                     ? sheet && <Sheet sheet={sheet} settings={settings} onPlay={play} />
-                    : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
+                    : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} told={told} onTold={setTold} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
             </section>
 
             {work && <work.Following view={view} box={box} />}

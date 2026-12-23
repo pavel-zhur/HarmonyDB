@@ -106,6 +106,9 @@ public static class AnalysesErrorCodes
     /// <summary>400: the sheet is not one that can be read and drawn.</summary>
     public const string BadSheet = "bad_sheet";
 
+    /// <summary>400: the commentary has no text, a text is empty or of no language, or two are of one language.</summary>
+    public const string BadCommentary = "bad_commentary";
+
     /// <summary>400: a sound is both a track and a file, or neither.</summary>
     public const string BadAudio = "bad_audio";
 

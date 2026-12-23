@@ -10,16 +10,20 @@ import { queryClient } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src
 import { chordsMedia } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/data/media';
 import { player } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/player/controller';
 import { AnalysisPlayer } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/player/AnalysisPlayer';
-import { AnalysisView, hasView, useViewSound, type ViewName } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/AnalysisView';
+import { AnalysisView, hasView, useViewSound } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/AnalysisView';
 import { analysisQuery } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/data/analysis';
 import { movedScore } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/moved';
 import { scorePartNames } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/partNames';
+import { pieceOf } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/piece';
 import { useAnalysisPiece } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/useAnalysisPiece';
 import { useFollowLit } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/follow';
 import { Toaster } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Toaster';
 import type { NoteAlteration } from '../shelf.ts';
 import { language } from '../words.ts';
+import { Commentary, commentaryQuery, toldIn } from './Commentary.tsx';
+import { chordsJson, chordsScore, type About } from './chordFiles.ts';
 import { midi } from './midi.ts';
+import type { View as Seen } from './views.ts';
 
 await i18n.changeLanguage(language);
 
@@ -54,17 +58,29 @@ export function Player({ chordsId, title, artists, tone, wanted }: { chordsId: s
 }
 
 /** The open view sounds in the last one's place, and what sounds is kept in sight. */
-export function Following({ view, box }: { view: ViewName; box: RefObject<HTMLElement | null> }) {
+export function Following({ view, box }: { view: Seen; box: RefObject<HTMLElement | null> }) {
+    return view === 'commentary' ? <Sounding view="text" /> : <Followed view={view} box={box} />;
+}
+
+/** (what is told is read at the reader's own pace: the page stays where it is, and sounds as the text with chords) */
+function Sounding({ view }: { view: Exclude<Seen, 'commentary'> }) {
     useViewSound(view);
-    useFollowLit(box, view);
     return null;
 }
 
-export function View({ name, chordsId, zoom, tone, waiting, failed }: { name: Exclude<ViewName, 'text'>; chordsId: string; zoom: number; tone: number; waiting: ReactNode; failed: ReactNode }) {
-    return <Shelf><Read name={name} chordsId={chordsId} zoom={zoom} tone={tone} waiting={waiting} failed={failed} /></Shelf>;
+function Followed({ view, box }: { view: Exclude<Seen, 'commentary'>; box: RefObject<HTMLElement | null> }) {
+    useFollowLit(box, view);
+    return <Sounding view={view} />;
 }
 
-function Read({ name, chordsId, zoom, tone, waiting, failed }: Parameters<typeof View>[0]) {
+/** `told`: the language chosen for what is told of the song; null: the page's. */
+export function View({ name, told, onTold, ...rest }: {
+    name: Exclude<Seen, 'text'>; chordsId: string; zoom: number; tone: number; told: string | null; onTold: (language: string) => void; waiting: ReactNode; failed: ReactNode;
+}) {
+    return <Shelf>{name === 'commentary' ? <Commentary {...rest} chosen={told} onChoose={onTold} /> : <Read name={name} {...rest} />}</Shelf>;
+}
+
+function Read({ name, chordsId, zoom, tone, waiting, failed }: { name: Exclude<Seen, 'text' | 'commentary'>; chordsId: string; zoom: number; tone: number; waiting: ReactNode; failed: ReactNode }) {
     const { analysis, piece } = useAnalysisPiece(chordsId);
     if (analysis.isError) return failed;
     if (!analysis.data || !piece) return waiting;
@@ -75,13 +91,20 @@ function Read({ name, chordsId, zoom, tone, waiting, failed }: Parameters<typeof
 export const files = (chordsId: string) => chordsMedia(chordsId);
 
 /** What of the analysis can be saved (Download.tsx). */
-export async function material(chordsId: string) {
-    const analysis = await queryClient.fetchQuery(analysisQuery(chordsId)), { content } = analysis, score = content?.score, times = score?.times;
+export async function material(chordsId: string, about: About, told: boolean) {
+    const [analysis, commentary] = await Promise.all([queryClient.fetchQuery(analysisQuery(chordsId)), told ? queryClient.fetchQuery(commentaryQuery(chordsId)) : null]);
+    const texts = commentary?.content?.commentary?.texts, timeline = analysis.content?.timeline, { content } = analysis, score = content?.score, times = score?.times;
     return {
         has: hasView(analysis, null),
         words: content?.lyrics?.lines.some(line => line.start != null) ? content.lyrics : null,
         ireal: content?.chart?.iReal ?? null,
         musicXml: (tone: number, alteration: NoteAlteration | null) => movedScore(score!.musicXml, tone, alteration),
+        chords: timeline ? {
+            json: (tone: number, alteration: NoteAlteration | null) => chordsJson(timeline, about, tone, alteration),
+            musicXml: (tone: number, alteration: NoteAlteration | null) => movedScore(chordsScore(pieceOf(timeline), about).musicXml, tone, alteration),
+            midi: (tone: number) => midi(chordsScore(pieceOf(timeline), about), ['Chords'], tone),
+        } : null,
+        told: texts ? (language: string | null) => toldIn(texts, language).markdown : null,
         midi: score && times ? (tone: number) => midi({ ...score, times }, scorePartNames(score.musicXml, name => name), tone) : null,
     };
 }

@@ -31,8 +31,11 @@ function namedScore(xml: string, names: readonly string[]): string {
     return new XMLSerializer().serializeToString(doc);
 }
 
-/** `tone`: semitones from the recording's key it is written in. */
-export default function ScoreView({ score, zoom, tone }: { score: Score; zoom: number; tone: number }) {
+/**
+ * `tone`: semitones from the recording's key it is written in. `excerpt`: it is a few bars standing in a text, the first of
+ * this number: no parts to choose from, and nothing said of its times.
+ */
+export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score; zoom: number; tone: number; excerpt?: number }) {
     const { t } = useTranslation();
     const host = useRef<HTMLDivElement>(null);
     const osmd = useRef<OpenSheetMusicDisplay | null>(null);
@@ -57,7 +60,7 @@ export default function ScoreView({ score, zoom, tone }: { score: Score; zoom: n
         engraver.setOptions({
             defaultColorMusic: ink, defaultColorNotehead: ink, defaultColorStem: ink, defaultColorRest: ink, defaultColorLabel: ink, defaultColorTitle: ink,
         });
-        if (paper) engraver.setCustomPageFormat(PAPER.width, PAPER.height);
+        if (paper && excerpt === undefined) engraver.setCustomPageFormat(PAPER.width, PAPER.height);
         else engraver.setPageFormat('Endless');
         engraver.Zoom = (paper || el.clientWidth < 600 ? 0.62 : 0.9) * zoom;
         engraver.render();
@@ -73,7 +76,7 @@ export default function ScoreView({ score, zoom, tone }: { score: Score; zoom: n
             const bottom = Math.max(...drawn.map(m => m!.PositionAndShape.AbsolutePosition.y)) + 4;
             return { left: first.AbsolutePosition.x * unit, top: (top - 2) * unit, width: first.Size.width * unit, height: (bottom - top + 4) * unit };
         }));
-    }, [hidden, zoom, paper]);
+    }, [hidden, zoom, paper, excerpt]);
 
     useEffect(() => {
         const el = host.current;
@@ -160,18 +163,18 @@ export default function ScoreView({ score, zoom, tone }: { score: Score; zoom: n
 
     return (
         <div className="an-scorev">
-            {names.length > 1 && (
+            {names.length > 1 && excerpt === undefined && (
                 <div className="chips">
                     {names.map((name, i) => <button type="button" key={i} className={hidden.has(i) ? 'chip' : 'chip on'} aria-pressed={!hidden.has(i)} onClick={() => toggle(i)}>{name}</button>)}
                 </div>
             )}
-            {!times && <p className="muted small">{t('analysis.scoreNoTimes')}</p>}
+            {!times && excerpt === undefined && <p className="muted small">{t('analysis.scoreNoTimes')}</p>}
             {state === 'loading' && <p className="loading">{t('common.loading')}</p>}
             {state === 'failed' && <p className="failed">{t('analysis.scoreFailed')}</p>}
             <div className="an-scorebox">
                 <div ref={host} className="an-scorehost" />
                 {times && boxes.map((box, i) => (i < times.bars.length && box.width > 0 ? (
-                    <div key={i} ref={el => { marks.current[i] = el; }} className="an-smeasure" role="button" tabIndex={-1} title={t('analysis.barN', { n: i + 1 })}
+                    <div key={i} ref={el => { marks.current[i] = el; }} className="an-smeasure" role="button" tabIndex={-1} title={t('analysis.barN', { n: i + (excerpt ?? 1) })}
                         style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
                         onClick={() => analysisPlayer.playFrom(times.bars[i]!.beats[0]!)} />
                 ) : null))}

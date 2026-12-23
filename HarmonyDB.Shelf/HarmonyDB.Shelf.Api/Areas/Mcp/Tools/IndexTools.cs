@@ -57,7 +57,7 @@ public static class IndexTools
 
         new("get_chords",
             "Open chords by chordsId. Default kind 'sheet': the song as text with chords, optionally transposed. " + SheetFormat +
-            " Other kinds an item may have (see its kinds): timeline, lyrics, notes, score, chart, recording — answered " +
+            " Other kinds an item may have (see its kinds): timeline, lyrics, notes, score, chart, recording, commentary — answered " +
             "with a short summary and a link (url, valid minutes) to the full JSON. state notOpen: not open to this person. " +
             "A sheet its source does not vouch for comes without its text: unstableMessage (the source's words) and the " +
             "address of its page instead.",
@@ -65,7 +65,7 @@ public static class IndexTools
             async (
                 ClaimsPrincipal user, ChordsReader reader, McpFiles files,
                 string chordsId,
-                [Description("sheet (default), timeline, lyrics, notes, score, chart, recording.")] ChordsKind? kind = null,
+                [Description("sheet (default), timeline, lyrics, notes, score, chart, recording, commentary.")] ChordsKind? kind = null,
                 [Description("Sheet only: semitones -11..11.")] int? transpose = null,
                 CancellationToken cancellationToken = default) =>
             {

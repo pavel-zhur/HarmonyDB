@@ -10,9 +10,9 @@ const OVERLAP = 8;
 /** A page ends as much above what the next begins with, px: a frame's line stands half over its edge. */
 const EDGE = 1;
 /** What a page does not end in the middle of. */
-const WHOLE = '.page-head, .an-grow, .an-irr, .an-bpart, .an-trow, .ls-sys, .an-scorehost svg, .sheet .chords-line';
+const WHOLE = '.page-head, .an-grow, .an-irr, .an-bpart, .an-trow, .ls-sys, .an-scorehost svg, .sheet .chords-line, .told :is(h2, h3, h4, p, li:not(:has(li)), .told-line, tr, pre, .frets)';
 /** What stands over another and does not end a page: a part's name, a change of the key. */
-const HEADS = '.an-grow.head, .sheet .chords-line:not(:has(.chord)):has(b)';
+const HEADS = '.an-grow.head, .sheet .chords-line:not(:has(.chord)):has(b), .told :is(h2, h3, h4)';
 
 const dataUrl = (blob: Blob) => new Promise<string>((done, failed) => {
     const reader = new FileReader();

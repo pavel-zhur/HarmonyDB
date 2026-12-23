@@ -21,4 +21,6 @@ public record Content
     public Chart? Chart { get; init; }
 
     public Recording? Recording { get; init; }
+
+    public Commentary? Commentary { get; init; }
 }

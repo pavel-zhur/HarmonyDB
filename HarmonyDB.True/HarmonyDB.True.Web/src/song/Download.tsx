@@ -12,12 +12,12 @@ import type * as Work from './work.tsx';
 import type { View } from './views.ts';
 import { zip } from './zip.ts';
 
-export interface Material { song: Song; chords: Chords; sheet: NodeHtml | null; shown: Shown; view: View; draw: (view: View | null) => void; work: typeof Work | null }
-type Format = 'pdf' | 'png' | 'txt' | 'cho' | 'html' | 'musicxml' | 'mid' | 'lrc' | 'flac';
-type What = View | 'words' | 'tracks';
+export interface Material { song: Song; chords: Chords; sheet: NodeHtml | null; shown: Shown; view: View; told: string | null; draw: (view: View | null) => void; work: typeof Work | null }
+type Format = 'pdf' | 'png' | 'txt' | 'cho' | 'html' | 'musicxml' | 'mid' | 'lrc' | 'flac' | 'json' | 'md';
+type What = View | 'words' | 'chordFiles' | 'tracks';
 type File = { name: string; bytes: Uint8Array<ArrayBuffer> };
 
-const NAMES: Record<Format, string> = { pdf: 'PDF', png: 'PNG', txt: 'TXT', cho: 'ChordPro', html: 'iReal Pro', musicxml: 'MusicXML', mid: 'MIDI', lrc: 'LRC', flac: 'FLAC' };
+const NAMES: Record<Format, string> = { pdf: 'PDF', png: 'PNG', txt: 'TXT', cho: 'ChordPro', html: 'iReal Pro', musicxml: 'MusicXML', mid: 'MIDI', lrc: 'LRC', flac: 'FLAC', json: 'JSON', md: 'Markdown' };
 const TYPES: Partial<Record<Format, string>> = { pdf: 'application/pdf', png: 'image/png' };
 
 const DRAWN_MS = 100, STILL = 4, LONGEST = 200;
@@ -63,7 +63,7 @@ function save(blob: Blob, name: string): void {
     setTimeout(() => URL.revokeObjectURL(address), 60_000);
 }
 
-export function Download({ song, chords, sheet, shown, view, draw, work, onClose }: Material & { onClose: () => void }) {
+export function Download({ song, chords, sheet, shown, view, told, draw, work, onClose }: Material & { onClose: () => void }) {
     const { t } = useTranslation();
     const [there, setThere] = useState<Awaited<ReturnType<typeof Work.material>> | null>(null);
     const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set([`${view}.pdf`]));
@@ -72,11 +72,11 @@ export function Download({ song, chords, sheet, shown, view, draw, work, onClose
     const left = useRef<AbortController>();
 
     useEffect(() => {
-        work?.material(chords.id).then(setThere, (error: unknown) => {
+        work?.material(chords.id, { title: song.title, artists: song.artists, madeBy: chords.madeBy, link: location.origin + location.pathname }, chords.told).then(setThere, (error: unknown) => {
             console.error(error);
             setFailed(true);
         });
-    }, [work, chords.id]);
+    }, [work, song, chords]);
     useEffect(() => () => left.current?.abort(), []);
 
     const rows: [What, Format[]][] = !there ? [] : ([
@@ -88,6 +88,8 @@ export function Download({ song, chords, sheet, shown, view, draw, work, onClose
         ['ireal', ['pdf', 'png', ...there.ireal ? ['html' as const] : []]],
         ['band', there.has.band ? ['pdf', 'png'] : []],
         ['score', there.has.score ? ['pdf', 'png', 'musicxml', ...there.midi ? ['mid' as const] : []] : []],
+        ['commentary', there.told ? ['pdf', 'png', 'md'] : []],
+        ['chordFiles', there.chords ? ['json', 'musicxml', 'mid'] : []],
         ['tracks', ['flac']],
     ] satisfies [What, Format[]][]).filter(([, formats]) => formats.length > 0);
     const all = rows.flatMap(([what, formats]) => formats.map(format => `${what}.${format}`));
@@ -101,7 +103,7 @@ export function Download({ song, chords, sheet, shown, view, draw, work, onClose
 
     const artists = song.artists.join(', ');
     const title = `${artists} – ${song.title}`.replace(/[\\/:*?"<>|]/g, '');
-    const label = (what: What) => t(what === 'words' ? 'timedWords' : what === 'tracks' ? 'tracks' : `view_${what}`);
+    const label = (what: What) => t(what === 'words' ? 'timedWords' : what === 'tracks' || what === 'chordFiles' ? what : `view_${what}`);
 
     const make = async (signal: AbortSignal): Promise<File[]> => {
         const files: File[] = [], wanted = (what: What, format: Format) => chosen.has(`${what}.${format}`);
@@ -120,6 +122,10 @@ export function Download({ song, chords, sheet, shown, view, draw, work, onClose
         if (wanted('words', 'lrc')) add('words', 'lrc', lrc(there!.words!, song.title, artists));
         if (wanted('ireal', 'html')) add('ireal', 'html', irealFile(there!.ireal!, title));
         if (wanted('score', 'musicxml')) add('score', 'musicxml', there!.musicXml(shown.tone, shown.alteration));
+        if (wanted('commentary', 'md')) add('commentary', 'md', there!.told!(told));
+        if (wanted('chordFiles', 'json')) add('chordFiles', 'json', there!.chords!.json(shown.tone, shown.alteration));
+        if (wanted('chordFiles', 'musicxml')) add('chordFiles', 'musicxml', there!.chords!.musicXml(shown.tone, shown.alteration));
+        if (wanted('chordFiles', 'mid')) add('chordFiles', 'mid', there!.chords!.midi(shown.tone));
         if (wanted('score', 'mid')) add('score', 'mid', there!.midi!(shown.tone));
 
         const drawings = rows.filter(([what]) => wanted(what, 'pdf') || wanted(what, 'png')).map(([what]) => what as View);

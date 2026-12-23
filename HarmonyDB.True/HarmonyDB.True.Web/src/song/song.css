@@ -168,6 +168,15 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     .song-tabs button:hover { color: var(--chord); }
     .tool:not(.on):hover { background: var(--surface2); }
 }
+@media (max-width: 68rem) {
+    .song-tabs {
+        gap: 0;
+        padding-inline: calc(var(--edge) - 0.45rem);
+    }
+    .song-tabs button {
+        padding: 0 0.45rem;
+    }
+}
 /* a phone: the names under the pictures, four in a row; scrolled past, the pictures alone, a row of each kind */
 @media (max-width: 44rem) {
     .song-bar :is(.song-tabs, .tools) {
@@ -369,6 +378,111 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 }
 .song-text .sheet span[data-time] {
     cursor: pointer;
+}
+
+/* what is told of the song: the page's face for reading, a column as wide as is read well */
+.told-in {
+    margin-bottom: 1.4rem;
+}
+.told {
+    max-width: calc(42rem * max(1, var(--zoom, 1)));
+    font-family: var(--said);
+    font-size: calc(1.12rem * var(--zoom, 1));
+    line-height: 1.55;
+    overflow-wrap: break-word;
+}
+.told > :first-child {
+    margin-top: 0;
+}
+.told :is(h2, h3, h4, h5, h6) {
+    margin: 1.6em 0 0.5em;
+    line-height: 1.25;
+    font-size: 1.1em;
+}
+.told h2 {
+    font-size: 1.55em;
+}
+.told h3 {
+    font-size: 1.3em;
+}
+.told :is(p, ul, ol, pre, blockquote, .told-table, .frets, .an-scorev) {
+    margin: 0 0 0.9em;
+}
+.told :is(ul, ol) {
+    padding-left: 1.3em;
+}
+.told li {
+    margin-bottom: 0.35em;
+}
+.told li > :is(ul, ol) {
+    margin: 0.35em 0 0;
+}
+.told li::marker {
+    color: var(--quiet);
+}
+.told a {
+    color: var(--chord);
+}
+.told code {
+    font-family: var(--plain);
+    font-size: 0.92em;
+}
+.told pre {
+    overflow-x: auto;
+}
+.told blockquote {
+    padding-left: 1em;
+    border-left: 2px solid var(--rule);
+    color: var(--quiet);
+}
+.told-table {
+    overflow-x: auto;
+}
+.told table {
+    border-collapse: collapse;
+    font-size: 0.94em;
+}
+.told :is(th, td) {
+    padding: 0.4em 1.1em 0.4em 0;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+}
+/* (the bars' numbers, "25–34", on one line) */
+.told td:first-child {
+    min-width: 3.4em;
+}
+.frets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.2rem;
+}
+.fret figcaption {
+    padding-left: 12px;
+    text-align: center;
+    font: 650 0.95rem var(--plain);
+    color: var(--chord);
+}
+.fret svg {
+    display: block;
+    fill: none;
+    stroke: var(--quiet);
+}
+.fret .nut {
+    stroke: var(--ink);
+    stroke-width: 3;
+}
+.fret .open {
+    stroke: var(--ink);
+}
+.fret .finger {
+    fill: var(--ink);
+    stroke: none;
+}
+.fret text {
+    fill: var(--quiet);
+    stroke: none;
+    font: 600 12px var(--plain);
 }
 
 /* the player stands over the strip about cookies */

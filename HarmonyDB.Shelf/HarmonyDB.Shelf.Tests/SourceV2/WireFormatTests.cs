@@ -22,6 +22,7 @@ public sealed class WireFormatTests
         { "score", new Score { MusicXml = "<score-partwise/>", Times = new() { End = 4, Bars = [new() { Beats = [0, 1, 2, 3], TimeSignature = "4/4" }] } } },
         { "chart", Chart() },
         { "recording", Recording() },
+        { "commentary", new Commentary { Texts = [new() { Language = "en", Markdown = "# Song" }, new() { Language = "ru", Markdown = "# Песня" }] } },
     };
 
     [Theory]
@@ -65,6 +66,7 @@ public sealed class WireFormatTests
         "score" => new() { Score = (Score)content },
         "chart" => new() { Chart = (Chart)content },
         "recording" => new() { Recording = (Recording)content },
+        "commentary" => new() { Commentary = (Commentary)content },
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 

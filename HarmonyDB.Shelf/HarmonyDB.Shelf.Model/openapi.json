@@ -6792,7 +6792,8 @@
           "notes",
           "score",
           "chart",
-          "recording"
+          "recording",
+          "commentary"
         ],
         "type": "string"
       },
@@ -11360,6 +11361,37 @@
         ],
         "type": "string"
       },
+      "SourceV2Commentary": {
+        "required": [
+          "texts"
+        ],
+        "type": "object",
+        "properties": {
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2CommentaryText"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2CommentaryText": {
+        "required": [
+          "language",
+          "markdown"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "markdown": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "SourceV2Content": {
         "type": "object",
         "properties": {
@@ -11383,6 +11415,9 @@
           },
           "recording": {
             "$ref": "#/components/schemas/SourceV2Recording"
+          },
+          "commentary": {
+            "$ref": "#/components/schemas/SourceV2Commentary"
           }
         },
         "additionalProperties": false
