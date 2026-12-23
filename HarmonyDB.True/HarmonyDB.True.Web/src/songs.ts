@@ -27,6 +27,8 @@ export interface Chords {
     meter: string | null;
     beatsPerMinute: number | null;
     sheet: Schemas['NodeHtml'] | null;
+    /** Whether there is something told about the song (song/Commentary.tsx). */
+    told: boolean;
 }
 
 /** Each song's name in its address, by its id; of an artist's songs named alike the later ones get a number. */
@@ -74,6 +76,7 @@ async function chordsOf(songId: string): Promise<Chords | null> {
         meter: facts?.timeSignature ?? null,
         beatsPerMinute: facts?.bpm ?? null,
         sheet: chords.content?.sheet?.root ?? null,
+        told: chords.header?.kinds.includes('commentary') ?? false,
     };
 }
 

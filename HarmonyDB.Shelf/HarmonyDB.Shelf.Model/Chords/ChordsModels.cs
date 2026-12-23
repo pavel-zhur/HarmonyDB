@@ -44,6 +44,9 @@ public enum ChordsKind
 
     /// <summary>The recording the material was made from, and its separate instruments.</summary>
     Recording,
+
+    /// <summary>What is told about the song and its analysis (Markdown, in one language or several).</summary>
+    Commentary,
 }
 
 /// <summary>

@@ -235,6 +235,24 @@ public sealed class AnalysesTests : IAsyncLifetime
             await AssertError(await _write.PutAsync("analyses", Json(new PutAnalysisRequest { Key = "song-7", Title = "x", Artists = ["Artist"], Content = WithSheet(refused) })), HttpStatusCode.BadRequest, AnalysesErrorCodes.BadSheet);
     }
 
+    [DatabaseFact]
+    public async Task WhatIsToldAboutTheSongIsHadInEachLanguageOnce()
+    {
+        static Content Told(params (string Language, string Markdown)[] texts)
+            => WithFiles(stems: false) with { Commentary = new() { Texts = texts.Select(x => new CommentaryText { Language = x.Language, Markdown = x.Markdown }).ToList() } };
+
+        var put = await PutAsync("song-8", Told(("en", "# Notes"), ("ru", "# Заметки")));
+        Assert.Contains(ContentKind.Commentary, (await HeaderAsync(put.Id)).Kinds);
+        var told = (await _index.GetContent(Guest, put.Id, [ContentKind.Commentary], null)).Content!.Commentary!;
+        Assert.Equal([("en", "# Notes"), ("ru", "# Заметки")], told.Texts.Select(x => (x.Language, x.Markdown)));
+
+        foreach (var refused in new[] { Told(), Told(("en", " ")), Told(("English", "x")), Told(("en", "x"), ("en", "y")) })
+            await AssertError(await _write.PutAsync("analyses", Json(new PutAnalysisRequest { Key = "song-9", Title = "x", Content = refused })), HttpStatusCode.BadRequest, AnalysesErrorCodes.BadCommentary);
+
+        await PutAsync("song-8", WithFiles(stems: false));
+        Assert.DoesNotContain(ContentKind.Commentary, (await HeaderAsync(put.Id)).Kinds);
+    }
+
     private static Content WithSheet(string children) => new()
     {
         Timeline = new() { Duration = 10, Keys = [], Bars = [], Chords = [], Sections = [] },
