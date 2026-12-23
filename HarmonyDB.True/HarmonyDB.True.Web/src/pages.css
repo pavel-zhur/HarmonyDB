@@ -203,6 +203,12 @@
     gap: 0.75rem;
     max-width: 32rem;
 }
+.requests-ask h1 {
+    max-width: none;
+    font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+    line-height: 1.15;
+    letter-spacing: normal;
+}
 .requests-text {
     font-size: 1.1rem;
     color: var(--quiet);
@@ -293,7 +299,9 @@
     gap: 0.6rem;
     margin-top: 0.5rem;
 }
-.requests-notify h3 {
+.requests-notify h2 {
+    font-family: inherit;
+    line-height: inherit;
     font-size: 1.1rem;
     font-weight: 650;
 }
@@ -321,7 +329,9 @@
     flex-direction: column;
     gap: 0.75rem;
 }
-.requests-list h3 {
+.requests-list h2 {
+    font-family: inherit;
+    line-height: inherit;
     font-size: 0.95rem;
     font-weight: 650;
     color: var(--quiet);
@@ -369,7 +379,7 @@
     font-size: 0.9rem;
     color: var(--quiet);
 }
-.requests-list h3 i {
+.requests-list h2 i {
     font-style: normal;
     font-variant-numeric: tabular-nums;
     color: var(--chord);

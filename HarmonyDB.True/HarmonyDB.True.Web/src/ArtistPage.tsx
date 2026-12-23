@@ -19,6 +19,7 @@ export function ArtistPage() {
 
     useHead(name ? t('artistHead', { artist: name }) : t('noArtist'), {
         description: name && t('artistSays', { artist: name, songs: theirs.map(song => song.title).join(', ') }),
+        about: name ? { is: 'artist', name } : null,
         missing: !name,
     });
 
