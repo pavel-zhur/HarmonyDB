@@ -7,7 +7,6 @@ import type { components, paths } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf
 import '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/chords.css';
 
 export { sheetFromApi } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/sheet';
-export { keepApart } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/apart';
 export { SheetLight, followTime } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/time';
 export { ChordsViewProvider } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/view';
 export { CircleOfFifths } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/CircleOfFifths';

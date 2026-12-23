@@ -156,7 +156,7 @@ function sheetLine(line: SheetLine, size: number, left: number, top: number, sou
             }
             x += wide(part.text, faces, size);
         } else if (part.is === 'chord') {
-            // over the words none lies on the one before it (as chords/apart.ts keeps them)
+            // over the words none lies on the one before it
             const at = part.over ? Math.max(x, over) : x, end = at + chordWide(part.name, size);
             drawn += chord(part.name, size, at, part.over ? y - size * 1.25 : y, part === sounding?.chord);
             right = Math.max(right, end);

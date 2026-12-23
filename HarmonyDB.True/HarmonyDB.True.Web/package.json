@@ -9,6 +9,7 @@
     "build": "npm run typecheck && vite build && vite build --ssr"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.2.8",
     "@fontsource-variable/onest": "5.3.2",
     "@fontsource-variable/piazzolla": "5.3.1",
     "@fontsource/onest": "5.3.2",
