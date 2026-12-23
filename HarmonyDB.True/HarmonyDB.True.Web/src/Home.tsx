@@ -855,8 +855,7 @@ export function Home() {
                                     <svg className="pic" viewBox="0 0 340 268" role="img" aria-label={t('playerPicture')}>
                                         <path className="f-k" d="M8 12l15 9-15 9z" />
                                         <path className="l-r4" d="M40 21H272" />
-                                        <path className="l-c4" d="M128 21H206" />
-                                        <path className="l-c1" d="M128 11V31M206 11V31" />
+                                        <path className="l-c4" d="M40 21H158" />
                                         <circle className="f-k" cx="158" cy="21" r="5.5" />
                                         <text x="332" y="25" textAnchor="end">
                                             85 %

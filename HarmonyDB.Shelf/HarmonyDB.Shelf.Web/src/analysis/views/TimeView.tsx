@@ -1,8 +1,7 @@
 // The chords on the time line: the sections in a band on top, the bar numbers, the waveform with the bar lines, a block
-// per chord, where the key, the meter or the tempo changes, the loop and the place that sounds.
+// per chord, where the key, the meter or the tempo changes, and the place that sounds.
 //
-// A tap goes there and plays; with the mouse, a drag over the waveform makes a loop (from beat to beat); with a finger,
-// holding still for a moment and then dragging does. Two fingers, or Ctrl and the wheel, zoom. While the music plays the
+// A tap goes there and plays. Two fingers, or Ctrl and the wheel, zoom. While the music plays the
 // view follows it, unless it was just scrolled by hand.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -18,7 +17,6 @@ import { useChordsView } from '../../chords/view';
 const MIN_ZOOM = 8, MAX_ZOOM = 300, DEFAULT_ZOOM = 40;    // px a second
 const SECTIONS_H = 22, RULER_H = 18, WAVE_H = 84, GAP = 6, CHORDS_H = 46;
 const HOLD_MS = 2500;       // after a scroll by hand, the view does not follow for this long
-const PRESS_MS = 450, SLOP = 8, DRAG_PX = 4;
 const zoomKey = 'shelf.analysis.zoom';
 
 function storedZoom(): number {
@@ -28,20 +26,6 @@ function storedZoom(): number {
     } catch {
         return DEFAULT_ZOOM;
     }
-}
-
-/** The nearest beat to a time. */
-function snap(piece: Piece, t: number): number {
-    let best = t, gap = Infinity;
-    for (const beat of piece.beats) {
-        const d = Math.abs(beat.t - t);
-        if (d < gap) {
-            gap = d;
-            best = beat.t;
-        }
-    }
-    for (const bar of piece.bars) if (Math.abs(bar.end - t) < gap) { gap = Math.abs(bar.end - t); best = bar.end; }
-    return best;
 }
 
 /** A name wider than its block is written smaller, its degree left out, a slash chord on two lines (analysis/fit.ts); measured at its own size. */
@@ -74,7 +58,6 @@ export function TimeView({ piece }: { piece: Piece }) {
     const sectionEls = useRef<(HTMLButtonElement | null)[]>([]);
     const lit = useRef({ chord: -1, section: -1, last: -1 });
     const holdUntil = useRef(0);
-    const [drawn, setDrawn] = useState<{ start: number; end: number } | null>(null);
     const width = Math.ceil(piece.duration * pps);
     const top = piece.sections.length ? SECTIONS_H : 0;
 
@@ -151,56 +134,10 @@ export function TimeView({ piece }: { piece: Piece }) {
     }, [piece, pps]);
     useAnalysisClock(onTime);
 
-    // ---- pointers: a tap goes there; a drag (the mouse) or a hold and drag (a finger) makes a loop --------------
+    /** The time under a point of the screen. */
     const timeAt = (clientX: number) => {
         const box = scroller.current!;
         return Math.max(0, Math.min(piece.duration, (clientX - box.getBoundingClientRect().left + box.scrollLeft) / pps));
-    };
-    const press = useRef<{ x: number; y: number; t: number; drawing: boolean; moved: boolean; timer: ReturnType<typeof setTimeout> | null; id: number; touch: boolean } | null>(null);
-
-    const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-        if (e.button !== 0) return;
-        holdUntil.current = performance.now() + HOLD_MS;
-        const touch = e.pointerType === 'touch';
-        const p = { x: e.clientX, y: e.clientY, t: snap(piece, timeAt(e.clientX)), drawing: !touch, moved: false, timer: null as ReturnType<typeof setTimeout> | null, id: e.pointerId, touch };
-        press.current = p;
-        if (!touch) e.currentTarget.setPointerCapture(e.pointerId);
-        else p.timer = setTimeout(() => {
-            if (press.current !== p || p.moved) return;
-            p.drawing = true;
-            setDrawn({ start: p.t, end: p.t });
-            navigator.vibrate?.(12);
-        }, PRESS_MS);
-    };
-    const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-        const p = press.current;
-        if (!p || p.id !== e.pointerId) return;
-        const far = Math.hypot(e.clientX - p.x, e.clientY - p.y);
-        if (!p.drawing) {
-            if (far > SLOP) {
-                p.moved = true;
-                if (p.timer) clearTimeout(p.timer);
-            }
-            return;
-        }
-        if (far < DRAG_PX && !p.moved) return;
-        p.moved = true;
-        const at = snap(piece, timeAt(e.clientX));
-        setDrawn({ start: Math.min(p.t, at), end: Math.max(p.t, at) });
-    };
-    const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-        const p = press.current;
-        if (!p || p.id !== e.pointerId) return;
-        press.current = null;
-        if (p.timer) clearTimeout(p.timer);
-        setDrawn(null);
-        if (p.drawing && p.moved) {
-            const at = snap(piece, timeAt(e.clientX));
-            const start = Math.min(p.t, at), end = Math.max(p.t, at);
-            if (end - start >= 0.1) analysisPlayer.setLoop(start, end);
-            return;
-        }
-        if (!p.moved && e.type === 'pointerup') analysisPlayer.playFrom(timeAt(e.clientX));
     };
 
     // two fingers zoom; Ctrl and the wheel too
@@ -240,7 +177,6 @@ export function TimeView({ piece }: { piece: Piece }) {
         };
     }, [pps, zoom]);
 
-    const loop = drawn ?? state.loop;
     const every = (() => {
         const barPx = piece.bars.length ? piece.duration / piece.bars.length * pps : 0;
         return barPx >= 26 ? 1 : barPx >= 13 ? 2 : barPx >= 7 ? 4 : 8;
@@ -258,14 +194,13 @@ export function TimeView({ piece }: { piece: Piece }) {
             </div>
             <div className="an-tlv" ref={scroller} onScroll={() => draw()} role="group" aria-label={t('analysis.views.time')}>
                 <div className="an-tlin" style={{ width, height: top + RULER_H + WAVE_H + GAP + CHORDS_H }}
-                    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-                    onContextMenu={e => { if (press.current?.touch) e.preventDefault(); }}>
+                    onPointerDown={() => { holdUntil.current = performance.now() + HOLD_MS; }} onClick={e => analysisPlayer.playFrom(timeAt(e.clientX))}>
                     {top > 0 && (
                         <div className="an-tsec">
                             {piece.sections.map((s, i) => (
                                 <button type="button" key={i} ref={el => { sectionEls.current[i] = el; }} className={`an-sk an-sk-${s.label ?? 'other'}`}
                                     style={{ left: s.start * pps, width: Math.max(2, (s.end - s.start) * pps - 2) }} title={s.name}
-                                    onPointerDown={e => e.stopPropagation()} onClick={() => analysisPlayer.playFrom(s.start)}>{s.name}</button>
+                                    onClick={e => { e.stopPropagation(); analysisPlayer.playFrom(s.start); }}>{s.name}</button>
                             ))}
                         </div>
                     )}
@@ -284,12 +219,11 @@ export function TimeView({ piece }: { piece: Piece }) {
                             </div>
                         );
                     })}
-                    {loop && <div className={drawn ? 'an-tloop drawing' : 'an-tloop'} style={{ left: loop.start * pps, width: (loop.end - loop.start) * pps, top: top + RULER_H, height: WAVE_H }} />}
                     <div className="an-tchords" style={{ top: top + RULER_H + WAVE_H + GAP, height: CHORDS_H }}>
                         {piece.chords.map((c, i) => (
                             <button type="button" key={i} ref={el => { chordEls.current[i] = el; }} className={c.name ? 'an-tch' : 'an-tch nc'}
                                 style={{ left: c.start * pps, width: Math.max(2, (c.end - c.start) * pps - 2) }}
-                                title={c.name ?? ''} onPointerDown={e => e.stopPropagation()} onClick={() => analysisPlayer.playFrom(c.start)}>
+                                title={c.name ?? ''} onClick={e => { e.stopPropagation(); analysisPlayer.playFrom(c.start); }}>
                                 {c.name ? <ChordLabel name={c.name} degree={c.degree} /> : c.kind === 'stop' ? '‖' : 'N.C.'}
                             </button>
                         ))}

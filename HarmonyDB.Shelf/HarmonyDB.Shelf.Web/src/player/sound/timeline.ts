@@ -5,14 +5,13 @@
 // a scheduled sound that follows the timeline is in step with what is heard, whatever delay the tempo's stretcher adds
 // inside.
 
-export type EntryKind = 'rest' | 'play' | 'pause' | 'seek' | 'change' | 'loop' | 'end';
+export type EntryKind = 'rest' | 'play' | 'pause' | 'seek' | 'change' | 'end';
 
-export interface Wrap {
-    /** the sources started for the wrap (null: an end that fades the music out) */
-    group: SourceGroup | null;
-    old: SourceGroup[];
-    xStart: number;
-    xEnd: number;
+/** The music's fading out at its end: which sources, from which frame to which. */
+export interface Fade {
+    groups: SourceGroup[];
+    from: number;
+    to: number;
 }
 
 /** Sources started together, on one deck. */
@@ -30,10 +29,10 @@ export interface Entry {
     t: number;
     pos: number;
     rate: number;
-    /** the sound is not continuous across `t` (start, pause, seek, loop wrap, end) */
+    /** the sound is not continuous across `t` (start, pause, seek, end) */
     cut: boolean;
     kind: EntryKind;
-    wrap?: Wrap;
+    fade?: Fade;
     announced?: boolean;
 }
 

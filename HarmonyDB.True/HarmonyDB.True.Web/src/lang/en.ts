@@ -210,7 +210,7 @@ const en = {
     anyChords: 'Any chords.',
     listen: 'Listening and looking',
     listenText: 'A mixer, export, free.',
-    playerPicture: 'A drawing of the player: the recording plays in a loop at 85 percent of its tempo; volume sliders of the recognised chords and of six instruments, the guitar switched off; the metronome on; the key and the capo can be changed.',
+    playerPicture: 'A drawing of the player: the recording plays at 85 percent of its tempo; volume sliders of the recognised chords and of six instruments, the guitar switched off; the metronome on; the key and the capo can be changed.',
     stemVoice: 'Voice',
     stemDrums: 'Drums',
     stemBass: 'Bass',

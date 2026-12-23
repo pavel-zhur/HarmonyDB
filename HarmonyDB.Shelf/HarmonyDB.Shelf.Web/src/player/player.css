@@ -1,4 +1,4 @@
-/* The player at the bottom of a song's page (the mock-up's first style): the track of time with the loop, a row of
+/* The player at the bottom of a song's page (the mock-up's first style): the track of time, a row of
    play, what plays, the time and its buttons; its menus; the clip. */
 
 .pl-bar { position: sticky; bottom: 0; z-index: 4; margin-top: 16px; background: color-mix(in srgb, var(--bg) 93%, transparent);
@@ -6,7 +6,6 @@
 .pl-track { position: relative; height: 14px; cursor: pointer; touch-action: none; }
 .pl-track::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--line); border-radius: 2px; }
 .pl-track i { position: absolute; left: 0; top: 6px; height: 2px; width: 0; background: var(--accent); border-radius: 2px; }
-.pl-track .lp { position: absolute; top: 2px; height: 10px; background: color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 3px; }
 /* the song's sections */
 .pl-parts { display: flex; height: 26px; margin-bottom: 4px; overflow-x: auto; scrollbar-width: none; }
 .pl-parts > * { flex: 0 0 0; min-width: 0; }
@@ -59,7 +58,6 @@
 .pl-vol input { flex: 1; min-width: 0; accent-color: var(--accent); }
 .pl-vol button { flex: none; width: 42px; text-align: right; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .pl-mxr.sub .pl-mxn { padding-left: 12px; color: var(--muted); }
-.pl-mxr .pl-mxwide { grid-column: 3 / 5; }
 .pl-mxseg { margin: 0 0 4px; }
 .pl-note { padding: 4px 0 2px; }
 

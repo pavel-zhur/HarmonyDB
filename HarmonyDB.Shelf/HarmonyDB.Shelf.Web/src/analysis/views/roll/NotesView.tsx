@@ -1,7 +1,7 @@
 // The notes heard in each part, as a piano roll: pitch upwards with a keyboard at the left edge, time to the right over
 // the bars and beats, the sections and the chords along the top, a colour a part, the drums in a lane of their own along
 // the bottom. The parts are switched on and off; the place that sounds is followed while the music plays; a tap plays
-// from there, a drag makes a loop; the notes are given as a MIDI file too.
+// from there; the notes are given as a MIDI file too.
 //
 // A note is named in the key of its bar; the keyboard's names are in the key heard at the playhead.
 
@@ -12,9 +12,7 @@ import { chordsMedia } from '../../../data/media';
 import { toast } from '../../../app/toasts';
 import { errorText } from '../../../api/errors';
 import { Icon } from '../../../kit/Icon';
-import { usePlayer } from '../../../player/controller';
 import { analysisPlayer, useAnalysisClock } from '../../clock';
-import { MIN_LOOP_SECONDS } from '../../../player/sound/types';
 import { barAt, type Chord, type Piece } from '../../piece';
 import { useChordText } from '../../marks';
 import { movedKey } from '../../moved';
@@ -58,7 +56,6 @@ function storedRow(): number | null {
 /** `tone`: how far the notes are moved from the recording's key, semitones. */
 export function NotesView({ notes, tone, piece, chordsId, share }: { notes: Notes; tone: number; piece: Piece; chordsId: string; share?: string | null }) {
     const { t } = useTranslation();
-    const state = usePlayer();
     const chordName = useChordText();
     const partName = usePartName();
     const { alteration } = useChordsView();
@@ -88,10 +85,6 @@ export function NotesView({ notes, tone, piece, chordsId, share }: { notes: Note
         chords: t('analysis.roll.chords'),
         noChord: t('analysis.roll.noChord'),
         sections: t('analysis.roll.sections'),
-        loopStart: t('analysis.roll.loopStart'),
-        loopEnd: t('analysis.roll.loopEnd'),
-        loopStartTitle: t('analysis.roll.loopStartTitle'),
-        loopEndTitle: t('analysis.roll.loopEndTitle'),
     }), [t]);
 
     // what the roll calls is read when it calls: the newest of each
@@ -112,9 +105,7 @@ export function NotesView({ notes, tone, piece, chordsId, share }: { notes: Note
             onSeek: time => analysisPlayer.playFrom(time),
             onChord: chord => analysisPlayer.playFrom(chord.start),
             onSection: section => analysisPlayer.playFrom(section.start),
-            onLoop: (start, end) => analysisPlayer.setLoop(start, end),
             onZoom: ({ pps, row }) => saveZoom(pps, row),
-            minLoop: MIN_LOOP_SECONDS,
             texts,
         });
         roll.current = made;
@@ -143,7 +134,6 @@ export function NotesView({ notes, tone, piece, chordsId, share }: { notes: Note
 
     useEffect(() => roll.current!.setTexts(texts), [texts]);
     useEffect(() => roll.current!.refresh(), [chordText]);
-    useEffect(() => roll.current!.setLoop(state.loop), [state.loop]);
 
     const redraw = useCallback(() => {
         const r = roll.current;

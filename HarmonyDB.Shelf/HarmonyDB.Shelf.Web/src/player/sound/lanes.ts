@@ -21,7 +21,7 @@ export interface LaneEvent {
 
 /**
  * (from, to) → the events with `from <= time < to` (song seconds). `joins`: the music begins at `from` (play, a place
- * gone to, the loop's start): what began before it and still sounds there is given too, at the time `from`.
+ * gone to): what began before it and still sounds there is given too, at the time `from`.
  */
 export type LaneProvider = (from: number, to: number, joins: boolean) => Iterable<LaneEvent>;
 

@@ -29,8 +29,6 @@
 .an-tkey { position: absolute; border-left: 1.5px dashed var(--here); pointer-events: none; }
 .an-tkey span { position: absolute; top: 2px; left: 4px; font: 600 10.5px var(--sans); color: var(--here); white-space: nowrap; background: color-mix(in srgb, var(--bg) 80%, transparent); padding: 0 3px; border-radius: 3px; }
 .an-tkey.first { border-left-color: transparent; }
-.an-tloop { position: absolute; background: color-mix(in srgb, var(--accent) 16%, transparent); border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); pointer-events: none; }
-.an-tloop.drawing { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .an-tchords { position: absolute; left: 0; right: 0; }
 .an-tch { position: absolute; top: 0; height: 44px; border-radius: 6px; background: var(--surface2); font: 600 14px var(--mono); text-align: left; padding: 0 6px; overflow: hidden; white-space: nowrap; color: var(--ink); }
 .an-tch.nc { color: var(--muted); font-weight: 500; }

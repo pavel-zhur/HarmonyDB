@@ -1,12 +1,12 @@
 // The roll itself: pitch upwards, time to the right. A keyboard at the left edge, the sections, the bar numbers and the
 // chords along the top, the notes of the parts shown in their colours, the drums in a lane of their own along the
-// bottom — a row for each kind of drum that occurs, named at the left, a mark for each hit — the loop and the playhead.
+// bottom — a row for each kind of drum that occurs, named at the left, a mark for each hit — and the playhead.
 // It knows nothing of the app: it is given what to show and tells what the person did.
 //
 //   const roll = createRoll(element, options)
 //   roll.setSong({ data, length, bars, beats, chords }), roll.setSections(sections), roll.setShown(ids)
 //   roll.setZoom(pps), roll.setRow(px | null: fitted), roll.zoom, roll.row (wanted), roll.rowShown
-//   roll.setTime(t, playing), roll.setLoop({ start, end } | null)
+//   roll.setTime(t, playing)
 //   roll.setTexts(texts), roll.redraw() (the colours changed, or the size), roll.refresh() (the names changed)
 //   roll.destroy()
 //
@@ -31,7 +31,6 @@ const RULER_H = 20, CHORDS_H = 26, SECTIONS_H = 22;
 const KEYS_W = 48;
 const RANGE_MARGIN = 2;                             // semitones of air above and below what is played
 const HOLD_MS = 2500;                               // after a scroll by hand, the roll does not follow for this long
-const DRAG_PX = 5, PRESS_MS = 380, PRESS_SLOP = 10; // a drag; a finger held still this long draws a loop
 // The parts heard in the recording's separate instruments: the lines a musician follows lie on top.
 const STEM_ORDER = ['drums', 'other', 'piano', 'guitar', 'bass', 'vocals'];
 // A drum's row, px; lower where the drum lane would take more than this share of the roll — never lower than the least.
@@ -92,10 +91,6 @@ export interface RollTexts {
     chords: string;
     noChord: string;
     sections: string;
-    loopStart: string;
-    loopEnd: string;
-    loopStartTitle: string;
-    loopEndTitle: string;
 }
 
 export interface RollOptions {
@@ -105,9 +100,7 @@ export interface RollOptions {
     onSeek: (t: number) => void;
     onChord: (chord: Chord) => void;
     onSection: (section: Section) => void;
-    onLoop: (start: number, end: number) => void;
     onZoom: (zoom: { pps: number; row: number | null }) => void;
-    minLoop: number;
     texts: RollTexts;
 }
 
@@ -128,11 +121,10 @@ interface Palette {
     head: string; muted: string; border: string;
     keyWhite: string; keyBlack: string; keyText: string;
     chordBg: string; chordText: string; chordActiveBg: string; chordActiveText: string;
-    playhead: string; loop: string; loopSoft: string;
+    playhead: string;
     sans: string; mono: string;
 }
 
-interface Region { start: number; end: number | null }
 interface Marked { lane: Lane | DrumLane; index: number }
 interface At { x: number; y: number; t: number; pitch: number; drum: number; zone: 'keys' | 'sections' | 'ruler' | 'chords' | 'drums' | 'roll' }
 
@@ -146,7 +138,6 @@ export interface Roll {
     readonly row: number | null;
     readonly rowShown: number;
     setTime(t: number, playing: boolean): void;
-    setLoop(loop: { start: number; end: number } | null): void;
     setTexts(texts: RollTexts): void;
     redraw(): void;
     refresh(): void;
@@ -154,7 +145,7 @@ export interface Roll {
 }
 
 export function createRoll(element: HTMLElement, options: RollOptions): Roll {
-    const { noteName, chordText, onSeek, onChord, onSection, onLoop, onZoom, minLoop } = options;
+    const { noteName, chordText, onSeek, onChord, onSection, onZoom } = options;
     let texts = options.texts;
     let data: RollNotes | null = null, length = 0, bars: Bar[] = [], beats: number[] = [], chords: Chord[] = [];
     let shown = new Set<string>();
@@ -162,7 +153,7 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
     let sections: Section[] = [], sectionEls: HTMLButtonElement[] = [], activeSection = -1;
     let vw = 0, vh = 0, ratio = 1, keysW = KEYS_W, topH = 0, headH = RULER_H;
     let drumsH = 0, drumRow = DRUM_ROW;
-    let time = 0, playing = false, loop: Region | null = null, draft: Region | null = null;
+    let time = 0, playing = false;
     let hover: Marked | null = null, pinned: Marked | null = null, pinTimer: ReturnType<typeof setTimeout> | undefined;
     let holdUntil = 0, baseQueued = false, overQueued = false, destroyed = false, centred = false;
     let palette: Palette | null = null, activeChord = -1;
@@ -171,15 +162,6 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
     const base = document.createElement('canvas'), over = document.createElement('canvas');
     base.className = 'rl-canvas';
     over.className = 'rl-canvas rl-over';
-    const handles = [0, 1].map(() => {
-        const el = document.createElement('div');
-        el.className = 'rl-handle';
-        el.setAttribute('role', 'slider');
-        el.tabIndex = 0;
-        el.hidden = true;
-        return el;
-    });
-    handles[1]!.classList.add('rl-handle-end');
     const tip = document.createElement('div');
     tip.className = 'rl-tip';
     tip.hidden = true;
@@ -214,7 +196,7 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
     });
     const stage = document.createElement('div');
     stage.className = 'rl-stage';
-    stage.append(base, over, sectionsEl, strip, ...handles, tip);
+    stage.append(base, over, sectionsEl, strip, tip);
     const track = document.createElement('div');
     track.className = 'rl-track';
     track.append(stage);
@@ -225,10 +207,6 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
     function applyTexts() {
         sectionsEl.setAttribute('aria-label', texts.sections);
         strip.setAttribute('aria-label', texts.chords);
-        handles[0]!.setAttribute('aria-label', texts.loopStart);
-        handles[0]!.title = texts.loopStartTitle;
-        handles[1]!.setAttribute('aria-label', texts.loopEnd);
-        handles[1]!.title = texts.loopEndTitle;
         strip.removeAttribute('aria-valuetext');
     }
     applyTexts();
@@ -266,7 +244,7 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
             head: v('--surface2'), muted: css(muted), border: shade(0.35),
             keyWhite: css(surface), keyBlack: shade(0.55), keyText: css(muted),
             chordBg: v('--surface2'), chordText: css(ink), chordActiveBg: css(accent), chordActiveText: v('--on-accent'),
-            playhead: css(accent), loop: css(accent), loopSoft: css(accent, 0.16),
+            playhead: css(accent),
             sans: v('--sans'), mono: v('--mono'),
         };
         widths.clear();
@@ -335,7 +313,6 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
         strip.style.left = `${keysW}px`;
         strip.style.top = `${topH + RULER_H}px`;
         strip.setAttribute('aria-valuemax', String(chords.length));
-        for (const handle of handles) handle.style.top = `${topH}px`;
         const r = range();
         low = r.low;
         high = r.high;
@@ -439,14 +416,6 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
             for (let t = Math.ceil(from / step) * step; t <= to; t += step) ctx.fillRect(px(timeX(t)), hy, line, H - hy);
         }
 
-        // the loop
-        const region = draft ?? loop;
-        if (region && region.end !== null) {
-            const x0 = px(timeX(region.start)), x1 = px(timeX(region.end));
-            ctx.fillStyle = pal.loopSoft;
-            ctx.fillRect(x0, hy, x1 - x0, H - hy);
-        }
-
         // the notes, above the drum lane; the drums' hits in it
         if (drumsH) drumHits(ctx, from, to);
         ctx.save();
@@ -525,17 +494,10 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
             }
         }
         ctx.restore();
-        ctx.fillStyle = pal.loop;
-        if (region && region.end !== null) {
-            for (const t of [region.start, region.end]) ctx.fillRect(px(timeX(t)) - Math.round(ratio), hy, Math.max(2, Math.round(2 * ratio)), H - hy);
-        } else if (region) {
-            ctx.fillRect(px(timeX(region.start)) - Math.round(ratio), hy, Math.max(2, Math.round(2 * ratio)), H - hy);
-        }
         ctx.restore();
 
-        drawHead(ctx, W, kx, hy, from, to, region);
+        drawHead(ctx, W, kx, hy, from, to);
         drawKeys(ctx, base, null);
-        placeHandles();
         placeSections();
     }
 
@@ -629,7 +591,7 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
         return lo;
     }
 
-    function drawHead(ctx: CanvasRenderingContext2D, W: number, kx: number, hy: number, from: number, to: number, region: Region | null) {
+    function drawHead(ctx: CanvasRenderingContext2D, W: number, kx: number, hy: number, from: number, to: number) {
         const pal = colours();
         ctx.save();
         ctx.beginPath();
@@ -670,12 +632,6 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
         if (topH) {
             ctx.fillStyle = pal.border;
             ctx.fillRect(kx, r0 - line, W - kx, line);
-        }
-        if (region) {
-            // the loop's place in the ruler
-            ctx.fillStyle = pal.loop;
-            const x0 = px(timeX(region.start)), x1 = region.end === null ? x0 + px(2) : px(timeX(region.end));
-            ctx.fillRect(x0, ry - px(3), x1 - x0, px(3));
         }
         for (let i = Math.max(0, lowerBy(chords, from) - 1); i < chords.length && chords[i]!.start <= to; i++) drawChord(ctx, i, false);
         ctx.fillStyle = pal.border;
@@ -897,22 +853,6 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
         return -1;
     }
 
-    // ---- the loop's handles: real elements, so that they can be dragged and reached from the keyboard
-    function placeHandles() {
-        const region = draft ?? loop;
-        handles.forEach((el, n) => {
-            const t = region && region.end !== null ? (n === 0 ? region.start : region.end) : null;
-            const x = t === null ? -1 : timeX(t);
-            el.hidden = t === null || x < keysW - 1 || x > vw;
-            if (t === null || el.hidden) return;
-            el.style.transform = `translateX(${Math.round(x)}px)`;
-            el.setAttribute('aria-valuemin', '0');
-            el.setAttribute('aria-valuemax', String(Math.round(length)));
-            el.setAttribute('aria-valuenow', String(Math.round(t * 10) / 10));
-            el.setAttribute('aria-valuetext', clock(t));
-        });
-    }
-
     function clock(t: number): string {
         t = Math.max(0, Math.floor(t * 10) / 10);
         const m = Math.floor(t / 60), s = t - 60 * m;
@@ -1002,71 +942,16 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
         tip.style.top = `${at.y - h - 10 >= headH ? at.y - h - 10 : Math.min(vh - h - 4, at.y + 16)}px`;
     }
 
-    // ---- pointer: a click plays from there, a drag (mouse or pen) makes a loop, the loop's handles -----
-    /** The beat nearest to t — or the start or the end, when that is nearer; with Alt, t itself. */
-    function snap(t: number, alt: boolean): number {
-        if (alt || !beats.length) return t;
-        const i = lower(beats, t);
-        let best = t, distance = Infinity;
-        for (const b of [beats[i - 1], beats[i], 0, length]) {
-            if (b === undefined) continue;
-            const d = Math.abs(b - t);
-            if (d < distance) {
-                distance = d;
-                best = b;
-            }
-        }
-        return best;
-    }
-    /** The beat after `from` (way > 0) or before it. */
-    const beatBeside = (from: number, way: number): number | undefined => (way > 0 ? beats[lower(beats, from + 0.001)] : beats[lower(beats, from - 0.001) - 1]);
-
-    let dragged = false, lastPointer = 'mouse';
-    function dragLoop(event: PointerEvent, fixed: number) {
-        const target = event.currentTarget as HTMLElement, startX = event.clientX;
-        let region: { start: number; end: number } | null = null, moved = false;
-        dragged = false;
-        const move = (e: PointerEvent) => {
-            if (!moved && Math.abs(e.clientX - startX) < DRAG_PX) return;
-            if (!moved) {
-                target.setPointerCapture(e.pointerId);
-                showTip(null);
-                hover = null;
-            }
-            moved = true;
-            dragged = true;
-            const t = snap(locate(e).t, e.altKey);
-            region = { start: Math.min(fixed, t), end: Math.max(fixed, t) };
-            draft = region;
-            queueBase();
-        };
-        const up = (e: PointerEvent) => {
-            target.removeEventListener('pointermove', move);
-            target.removeEventListener('pointerup', up);
-            target.removeEventListener('pointercancel', up);
-            draft = null;
-            if (region && e.type === 'pointerup' && region.end - region.start >= minLoop) onLoop(region.start, region.end);
-            queueBase();
-        };
-        target.addEventListener('pointermove', move);
-        target.addEventListener('pointerup', up);
-        target.addEventListener('pointercancel', up);
-    }
+    // ---- pointer: a click plays from there ------------------------------------------------------------
+    let lastPointer = 'mouse';
 
     function onPointerDown(event: PointerEvent) {
         hold();
         lastPointer = event.pointerType;
-        dragged = false;
-        if (event.button !== 0 || event.target !== over || event.pointerType === 'touch') return;      // fingers have their own ways, below
-        const at = locate(event);
-        if (at.zone === 'roll' || at.zone === 'drums' || at.zone === 'ruler') dragLoop(event, snap(at.t, event.altKey));
     }
 
     function onClick(event: MouseEvent) {
-        if (event.target !== over || dragged) {
-            dragged = false;
-            return;
-        }
+        if (event.target !== over) return;
         const at = locate(event);
         if (at.zone === 'chords') {
             const i = chordAt(at.t);
@@ -1114,29 +999,6 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
         if (!pinned) showTip(null);
     }
 
-    handles.forEach((el, n) => {
-        el.addEventListener('pointerdown', event => {
-            if (event.button !== 0 || !loop || loop.end === null) return;
-            event.preventDefault();
-            event.stopPropagation();
-            hold();
-            el.setPointerCapture(event.pointerId);
-            dragLoop(event, n === 0 ? loop.end : loop.start);
-        });
-        // the arrows move the end by a beat (with Alt, by a tenth of a second)
-        el.addEventListener('keydown', event => {
-            const way = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
-            if (!way || !loop || loop.end === null) return;
-            event.preventDefault();
-            event.stopPropagation();
-            const at = n === 0 ? loop.start : loop.end;
-            const next = !event.altKey && beats.length ? beatBeside(at, way) : at + way * 0.1;
-            if (next === undefined) return;
-            const [a, b] = n === 0 ? [next, loop.end] : [loop.start, next];
-            if (b - a >= minLoop && a >= 0 && b <= length) onLoop(a, b);
-        });
-    });
-
     // ---- scrolling and zooming ----------------------------------------------------------------------
     const hold = () => { holdUntil = performance.now() + HOLD_MS; };
 
@@ -1177,95 +1039,39 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
         }
     }
 
-    // Fingers. One: a tap plays from there (the click above); a drag scrolls (the browser does that); held still for a
-    // moment and then dragged, it draws a loop from beat to beat. Two: spread sideways to zoom the time, up and down
+    // Fingers. One: a tap plays from there (the click above); a drag scrolls (the browser does that). Two: spread sideways to zoom the time, up and down
     // to zoom the pitch.
     let pinch: { sideways: boolean; span: number; pps: number; row: number } | null = null;
-    let finger: { x: number; y: number; moved: boolean; drawing: boolean; fixed: number; region: { start: number; end: number } | null; timer: ReturnType<typeof setTimeout> | undefined } | null = null;
-    function endFinger() {
-        if (!finger) return;
-        clearTimeout(finger.timer);
-        finger = null;
-    }
     function fingers(event: TouchEvent) {
         const a = event.touches[0]!, b = event.touches[1]!, rect = stage.getBoundingClientRect(), z = zoomOf();
         return { dx: Math.abs(a.clientX - b.clientX), dy: Math.abs(a.clientY - b.clientY), x: ((a.clientX + b.clientX) / 2 - rect.left) / z, y: ((a.clientY + b.clientY) / 2 - rect.top) / z };
     }
     function onTouchStart(event: TouchEvent) {
         hold();
-        if (event.touches.length === 2) {
-            if (finger?.drawing) {
-                draft = null;
-                queueBase();
-            }
-            endFinger();
-            const f = fingers(event);
-            pinch = { sideways: f.dx >= f.dy, span: Math.max(24, f.dx >= f.dy ? f.dx : f.dy), pps, row };
+        if (event.touches.length !== 2) {
+            pinch = null;
             return;
         }
-        pinch = null;
-        endFinger();
-        const touch = event.touches[0];
-        if (!touch || event.touches.length !== 1 || event.target !== over) return;
-        const at = locate(touch);
-        if (at.zone !== 'roll' && at.zone !== 'drums' && at.zone !== 'ruler') return;
-        const mine: NonNullable<typeof finger> = { x: touch.clientX, y: touch.clientY, moved: false, drawing: false, fixed: 0, region: null, timer: undefined };
-        finger = mine;
-        mine.timer = setTimeout(() => {
-            if (finger !== mine || mine.moved) return;
-            mine.drawing = true;
-            mine.fixed = snap(at.t, false);
-            draft = { start: mine.fixed, end: null };
-            queueBase();
-            navigator.vibrate?.(12);
-        }, PRESS_MS);
+        const f = fingers(event);
+        pinch = { sideways: f.dx >= f.dy, span: Math.max(24, f.dx >= f.dy ? f.dx : f.dy), pps, row };
     }
     function onTouchMove(event: TouchEvent) {
-        if (pinch && event.touches.length === 2) {
-            if (event.cancelable) event.preventDefault();
-            const f = fingers(event);
-            const changed = pinch.sideways ? setZoom(pinch.pps * Math.max(24, f.dx) / pinch.span, f.x) : setRow(pinch.row * Math.max(24, f.dy) / pinch.span, f.y);
-            if (changed) onZoom({ pps, row: rowWanted });
-            return;
-        }
-        const touch = event.touches[0];
-        if (!finger || !touch || event.touches.length !== 1) return;
-        if (!finger.drawing) {
-            if (Math.hypot(touch.clientX - finger.x, touch.clientY - finger.y) > PRESS_SLOP) {
-                finger.moved = true;
-                clearTimeout(finger.timer);
-            }
-            return;
-        }
-        if (event.cancelable) event.preventDefault();       // the finger draws; the roll stays where it is
-        const t = snap(locate(touch).t, false);
-        finger.region = { start: Math.min(finger.fixed, t), end: Math.max(finger.fixed, t) };
-        draft = finger.region.end - finger.region.start >= minLoop ? finger.region : { start: finger.fixed, end: null };
-        queueBase();
+        if (!pinch || event.touches.length !== 2) return;
+        if (event.cancelable) event.preventDefault();
+        const f = fingers(event);
+        const changed = pinch.sideways ? setZoom(pinch.pps * Math.max(24, f.dx) / pinch.span, f.x) : setRow(pinch.row * Math.max(24, f.dy) / pinch.span, f.y);
+        if (changed) onZoom({ pps, row: rowWanted });
     }
     function onTouchEnd(event: TouchEvent) {
-        if (pinch) {
-            if (event.touches.length < 2) pinch = null;
-            return;
-        }
-        if (!finger || event.touches.length) return;
-        const done = finger;
-        endFinger();
-        if (!done.drawing) return;
-        if (event.cancelable) event.preventDefault();       // no click follows a loop drawn
-        draft = null;
-        if (event.type === 'touchend' && done.region && done.region.end - done.region.start >= minLoop) onLoop(done.region.start, done.region.end);
-        queueBase();
+        if (event.touches.length < 2) pinch = null;
     }
-    const onContextMenu = (event: Event) => { if (finger) event.preventDefault(); };      // a held finger is the roll's, not the menu's
 
     element.addEventListener('scroll', queueBase, { passive: true });
     element.addEventListener('wheel', onWheel, { passive: false });
     element.addEventListener('touchstart', onTouchStart, { passive: true });
     element.addEventListener('touchmove', onTouchMove, { passive: false });
-    element.addEventListener('touchend', onTouchEnd, { passive: false });
+    element.addEventListener('touchend', onTouchEnd, { passive: true });
     element.addEventListener('touchcancel', onTouchEnd, { passive: true });
-    over.addEventListener('contextmenu', onContextMenu);
     stage.addEventListener('pointerdown', onPointerDown);
     stage.addEventListener('pointermove', onPointerMove);
     stage.addEventListener('pointerleave', onPointerLeave);
@@ -1329,10 +1135,6 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
             if ((playing && performance.now() > holdUntil) || (!playing && jumped)) bringIntoSight(t);
             queueOver();
         },
-        setLoop(value) {
-            loop = value;
-            queueBase();
-        },
         setTexts(value) {
             texts = value;
             applyTexts();
@@ -1347,7 +1149,6 @@ export function createRoll(element: HTMLElement, options: RollOptions): Roll {
         destroy() {
             destroyed = true;
             clearTimeout(pinTimer);
-            endFinger();
             element.removeEventListener('scroll', queueBase);
             element.removeEventListener('wheel', onWheel);
             element.removeEventListener('touchstart', onTouchStart);

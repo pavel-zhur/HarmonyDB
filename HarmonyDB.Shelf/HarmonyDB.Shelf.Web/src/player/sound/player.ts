@@ -1,4 +1,4 @@
-// The sound of an analysis: its recording or its separate instruments, a transport, the tempo, a loop, a
+// The sound of an analysis: its recording or its separate instruments, a transport, the tempo, a
 // mixer, scheduled sounds (the metronome, the chords) — all on one clock, the AudioContext's.
 //
 // How it keeps time
@@ -17,19 +17,19 @@
 //     (beside()), so the lanes sound with it; loaded, the recording goes on from where the stream is (takeOver()), and
 //     what the lanes sound is not touched.
 //   - Nothing is driven by the screen's refresh. A worker timer wakes the scheduler, which looks a little ahead: it
-//     commits the next loop wrap or the song's end, and asks the lanes for the sounds that fall in the stretch ahead.
+//     commits the song's end, and asks the lanes for the sounds that fall in the stretch ahead.
 //
 // Times inside: `frame` is a count of context sample frames ("source time": when a source plays something); the
 // timeline's `t` is in seconds, when it is heard. heard = source + latency.
 
-import { Timeline, type Entry, type EntryKind, type SourceGroup } from './timeline';
+import { Timeline, type EntryKind, type SourceGroup } from './timeline';
 import { Graph, type ChannelStrip, type Route } from './mixer';
 import { Lane } from './lanes';
 import { createShifter, disposeShifter, shifterRatio, type Shifter } from './shifter';
 import TickWorker from './tickWorker.ts?worker';
-import { MAX_SEMITONES, MAX_TEMPO, MIN_LOOP_SECONDS, MIN_TEMPO, PlayerError, type Stem } from './types';
+import { MAX_SEMITONES, MAX_TEMPO, MIN_TEMPO, PlayerError, type Stem } from './types';
 
-export { MIN_TEMPO, MAX_TEMPO, MIN_LOOP_SECONDS, PlayerError, type PlayerErrorCode, type Stem } from './types';
+export { MIN_TEMPO, MAX_TEMPO, PlayerError, type PlayerErrorCode, type Stem } from './types';
 
 const QUANTUM = 128;                // frames per render block
 const FADE = 2 * QUANTUM;           // frames: every start, stop and cut is faded over this (5.8 ms at 44.1 kHz)
@@ -39,10 +39,9 @@ const START_ATTEMPTS = 3;
 const NO_GESTURE_MS = 1000;         // how long play() waits for a context the browser may be holding back
 const OUTPUT_START_MS = 10000;      // how long it waits for the audio output to open once sound is allowed
 const ANCHOR_SECONDS = 2;           // how long a reading of the context clock is trusted to be carried forward
-const PLAN_AHEAD = 0.5;             // seconds: loop wraps and the end are committed this far ahead
+const PLAN_AHEAD = 0.5;             // seconds: the end is committed this far ahead
 const LANE_AHEAD = 0.3;             // seconds: scheduled sounds are placed this far ahead
 const TICK_MS = 25;
-const LOOP_CROSSFADE = 0.01;        // seconds
 const ROUTE_FADE = 8 * QUANTUM;     // frames: when the way out changes, the old stream fades over this under the new one
 const PRIME_DELAY_MS = 60;          // after the last change while paused, the stretcher is made ready this much later
 const STREAM_DRIFT = 0.04;          // seconds: a stream this far from where the timeline has it is followed anew
@@ -61,7 +60,7 @@ interface Primed {
 }
 
 
-type PlayerEvent = 'play' | 'pause' | 'seek' | 'ended' | 'loop' | 'load' | 'change' | 'error';
+type PlayerEvent = 'play' | 'pause' | 'seek' | 'ended' | 'load' | 'change' | 'error';
 
 export class Player extends EventTarget {
     /** Makes a player with its own AudioContext, at the rate of the files. */
@@ -84,7 +83,6 @@ export class Player extends EventTarget {
     private stemsPlay = false;
     private currentTempo = 1;
     private currentSemitones = 0;
-    private currentLoop: { start: number; end: number; pause: boolean } | null = null;
     private playing = false;
     /** the timeline follows a stream that plays outside */
     private streaming = false;
@@ -101,7 +99,6 @@ export class Player extends EventTarget {
     private primeTimer: ReturnType<typeof setTimeout> | null = null;
     private idleTimer: ReturnType<typeof setTimeout> | null = null;
     private suspendedForIdleness = false;
-    private sent: { pos: number; until: number } | null = null;     // the last seek while playing
     private anchor: { offset: number; wall: number } | null = null; // the best recent reading of the context clock
     private lastOutputTime = 0;
     readonly lanes = new Map<string, Lane>();
@@ -142,7 +139,7 @@ export class Player extends EventTarget {
         return this.context.decodeAudioData(data);
     }
 
-    /** Loads a recording, replacing the one before. Playback stops, the position returns to 0, the loop is cleared; the tempo and the lanes stay. */
+    /** Loads a recording, replacing the one before. Playback stops, the position returns to 0; the tempo and the lanes stay. */
     async load(track: AudioBuffer): Promise<void> {
         this.check(track, 'the recording');
         await this.clear();
@@ -200,7 +197,6 @@ export class Player extends EventTarget {
         this.track = null;
         this.stems = null;
         this.stemsPlay = false;
-        this.currentLoop = null;
         if (!this.streaming) this.timeline = new Timeline();
     }
 
@@ -242,11 +238,11 @@ export class Player extends EventTarget {
     // ---- transport ------------------------------------------------------------------------------------
 
     /**
-     * Starts playing from the current position (from the start, or the loop's start, if at the end). The browser lets
+     * Starts playing from the current position (from the start, if at the end). The browser lets
      * sound begin only after a tap or a key: call this from one. Rejects with PlayerError 'gesture-required' if it does
-     * not. `at`: a context time to start at (a count-in before it), when that is later than the soonest possible.
+     * not.
      */
-    async play(at: number | null = null): Promise<void> {
+    async play(): Promise<void> {
         if (this.playing) return;
         if (!this.track) throw new PlayerError('no-song', 'nothing is loaded');
         await this.resume();
@@ -259,26 +255,14 @@ export class Player extends EventTarget {
         }
         const primed = this.primedFor(posFrames);
         this.playing = true;
-        if (primed && at === null) this.startPrimed(primed);
+        if (primed) this.startPrimed(primed);
         else {
             this.unprime();
-            let frame = this.opFrame(true);
-            if (at !== null) frame = Math.max(frame, this.gridFrame(at - this.latencyOf(this.wantedRoute()) / this.sampleRate));
-            this.start(frame, posFrames);
+            this.start(this.opFrame(true), posFrames);
         }
         this.setTicking(true);
         this.tick();
         this.emit('play');
-    }
-
-    /**
-     * The context time a song position will be heard at, as playing now goes on (before any loop wrap), or null at
-     * rest. For sounds made outside the player that must meet the music — a count-in.
-     */
-    heardAt(position: number): number | null {
-        if (!this.playing) return null;
-        const e = [...this.timeline.entries].reverse().find(x => x.kind === 'play');
-        return e && e.rate > 0 ? e.t + (position - e.pos) / e.rate : null;
     }
 
     /** The context time the sound of a start decided now would be heard at, at the soonest. */
@@ -350,13 +334,10 @@ export class Player extends EventTarget {
         this.emit('pause');
     }
 
-    /** Where play() would start from, in frames: the resting place, or the start (the loop's) when resting at the end. */
+    /** Where play() would start from, in frames: the resting place, or the start when resting at the end. */
     private startFrames(): number {
-        let pos = this.timeline.last.pos;
-        const loop = this.currentLoop;
-        if (pos >= this.duration - 1e-6) pos = loop ? loop.start : 0;
-        else if (loop?.pause && pos >= loop.end - 1e-6) pos = loop.start;
-        return Math.round(pos * this.sampleRate);
+        const { pos } = this.timeline.last;
+        return pos >= this.duration - 1e-6 ? 0 : Math.round(pos * this.sampleRate);
     }
 
     /**
@@ -382,7 +363,6 @@ export class Player extends EventTarget {
                 return;
             }
             this.start(frame + FADE, posFrames);
-            this.sent = { until: this.timeline.last.t, pos };
             this.tick();
         }
         this.emit('seek');
@@ -393,45 +373,12 @@ export class Player extends EventTarget {
         return this.positionAt(this.outputTime());
     }
 
-    /** Where the transport is, at once: after seek() the place sought, after pause() the place it rests at. */
-    get transportPosition(): number {
-        if (!this.playing) return Math.min(this.duration, this.timeline.last.pos);
-        const now = this.context.currentTime;
-        if (this.sent !== null && now < this.sent.until) return this.sent.pos;
-        return this.positionAt(now);
-    }
-
     positionAt(contextTime: number): number {
         return Math.min(this.duration, this.timeline.positionAt(contextTime));
     }
 
     get isPlaying(): boolean {
         return this.playing;
-    }
-
-    get loop(): { start: number; end: number } | null {
-        return this.currentLoop ? { start: this.currentLoop.start, end: this.currentLoop.end } : null;
-    }
-
-    /**
-     * Sets the loop: reaching `end` goes on from `start`, cross-faded, without a gap. `pause`: reaching `end` stops
-     * there instead, as the song's end does ('ended'); play() then goes on from `start` (a count-in is put between).
-     */
-    setLoop(start: number, end: number, pause = false): void {
-        if (!this.track) throw new PlayerError('no-song', 'nothing is loaded');
-        if (!(start >= 0 && end <= this.duration + 1e-9 && end - start >= MIN_LOOP_SECONDS))
-            throw new RangeError(`loop ${start}…${end} must lie inside 0…${this.duration} and be at least ${MIN_LOOP_SECONDS} s long`);
-        const rate = this.sampleRate;
-        this.currentLoop = { start: Math.round(start * rate) / rate, end: Math.round(Math.min(end, this.duration) * rate) / rate, pause };
-        this.replan();
-        this.emit('change');
-    }
-
-    clearLoop(): void {
-        if (!this.currentLoop) return;
-        this.currentLoop = null;
-        this.replan();
-        this.emit('change');
     }
 
     // ---- tempo and key ----------------------------------------------------------------------------------------
@@ -638,7 +585,7 @@ export class Player extends EventTarget {
         const soon = this.gridFrame(this.contextNow() + LEAD);
         let frame = Math.max(soon, this.busyUntil, cut ? 0 : this.holdUntil);
         for (const e of this.timeline.entries) {
-            if (e.wrap && e.wrap.xStart <= frame && frame < e.wrap.xEnd) frame = Math.ceil(e.wrap.xEnd / QUANTUM) * QUANTUM;
+            if (e.fade && e.fade.from <= frame && frame < e.fade.to) frame = Math.ceil(e.fade.to / QUANTUM) * QUANTUM;
         }
         this.busyUntil = Math.max(this.busyUntil, Math.min(frame, soon));
         return frame;
@@ -823,20 +770,13 @@ export class Player extends EventTarget {
     private truncate(t: number): void {
         const removed = this.timeline.truncateAfter(t);
         for (const e of removed) {
-            if (!e.wrap) continue;
-            if (e.wrap.group) this.killGroup(e.wrap.group);
-            for (const group of e.wrap.old) {
-                for (const gain of group.gains) gain.gain.cancelScheduledValues(this.justBefore(e.wrap.xStart));
+            if (!e.fade) continue;
+            for (const group of e.fade.groups) {
+                for (const gain of group.gains) gain.gain.cancelScheduledValues(this.justBefore(e.fade.from));
                 group.endFrame = null;
             }
         }
         if (removed.length > 0) for (const lane of this.lanes.values()) lane.truncate(t, this.timeline);
-    }
-
-    /** The loop changed: what was committed under the old one is withdrawn; the scheduler plans again. */
-    private replan(): void {
-        if (!this.playing) return;
-        this.truncate((this.opFrame() + this.latencyFrames) / this.sampleRate);
     }
 
     /** The instruments were switched while playing: the other set takes over at the same position, cross-faded. */
@@ -1037,7 +977,6 @@ export class Player extends EventTarget {
         for (const e of this.timeline.entries) {
             if (e.announced || e.t > rendered) continue;
             e.announced = true;
-            if (e.kind === 'loop') this.emit('loop', { time: e.t, position: e.pos });
             if (e.kind === 'end' && this.playing) {
                 this.playing = false;
                 this.schedulePrime();
@@ -1064,51 +1003,16 @@ export class Player extends EventTarget {
         if (!this.playing && !this.streaming && this.groups.length === 0 && voices === 0) this.setTicking(false);
     }
 
-    /** Commits the loop wrap, the loop's stop or the end of the song once it is near. */
+    /** Commits the end of the song once it is near. */
     private plan(now: number): void {
-        const sr = this.sampleRate;
-        for (let i = 0; i < 16; i++) {
-            const last = this.timeline.last;
-            if (last.rate === 0) return;
-            const loop = this.currentLoop, duration = this.duration;
-            const inLoop = loop !== null && last.pos < loop.end - 1e-9 && loop.end <= duration;
-            const wraps = inLoop && !loop.pause;
-            const target = inLoop ? loop.end : duration;
-            const heard = last.t + Math.max(0, target - last.pos) / last.rate;
-            if (heard - this.latencyFrames / sr - LOOP_CROSSFADE / 2 > now + PLAN_AHEAD) return;
-            if (wraps) {
-                if (!this.commitWrap(heard, now)) return;            // the page was held up; the next tick tries again
-            } else {
-                const end: Entry = { t: heard, pos: target, rate: 0, cut: true, kind: 'end' };
-                // the song (or a pausing loop) ends faded, like every stop
-                const stop = Math.round(heard * sr) - this.latencyFrames, old = this.groups.filter(g => g.endFrame === null);
-                for (const group of old) this.fadeOut(group, stop - FADE, FADE);
-                end.wrap = { group: null, old, xStart: stop - FADE, xEnd: stop };
-                this.timeline.append(end);
-                for (const lane of this.lanes.values()) lane.cutAt(heard);
-                return;
-            }
-        }
-    }
-
-    private commitWrap(heard: number, now: number): boolean {
-        const sr = this.sampleRate, last = this.timeline.last, rate = last.rate, loop = this.currentLoop!;
-        const half = Math.round(LOOP_CROSSFADE * sr / 2);
-        // if the scheduler was held up past the moment, the wrap happens as soon as it can
-        const wrapFrame = Math.max(Math.round(heard * sr) - this.latencyFrames, this.gridFrame(now + LEAD) + half, this.busyUntil + half);
-        const startFrames = Math.round(loop.start * sr);
-        const lead = Math.min(half, Math.floor(startFrames / rate));       // frames of lead-in before the loop's start
-        const old = this.groups.filter(g => g.endFrame === null);
-        const group = this.startGroup(wrapFrame - lead, startFrames - lead * rate, rate, this.deck);
-        if (!this.inTime(wrapFrame - half)) {
-            this.killGroup(group);
-            return false;
-        }
-        this.openGroup(group, wrapFrame - lead, wrapFrame + half);
-        for (const g of old) this.fadeOut(g, wrapFrame - half, 2 * half);
-        const t = (wrapFrame + this.latencyFrames) / sr;
-        this.timeline.append({ t, pos: startFrames / sr, rate, cut: true, kind: 'loop', wrap: { group, old, xStart: wrapFrame - half, xEnd: wrapFrame + half } });
-        for (const lane of this.lanes.values()) lane.cutAt(t);
-        return true;
+        const sr = this.sampleRate, last = this.timeline.last, pos = this.duration;
+        if (last.rate === 0) return;
+        const heard = last.t + Math.max(0, pos - last.pos) / last.rate;
+        if (heard - this.latencyFrames / sr > now + PLAN_AHEAD) return;
+        // it ends faded, like every stop
+        const stop = Math.round(heard * sr) - this.latencyFrames, groups = this.groups.filter(g => g.endFrame === null);
+        for (const group of groups) this.fadeOut(group, stop - FADE, FADE);
+        this.timeline.append({ t: heard, pos, rate: 0, cut: true, kind: 'end', fade: { groups, from: stop - FADE, to: stop } });
+        for (const lane of this.lanes.values()) lane.cutAt(heard);
     }
 }
