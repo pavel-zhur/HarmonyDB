@@ -6,16 +6,15 @@
 //
 // (Loaded with the song's page by SongPlayer.tsx.)
 
-import { useCallback, useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useEffect } from 'react';
 import { useSongRecordings } from '../data/recordings';
 import type { TrackRoute } from '../data/media';
-import { useAnalysisPiece } from '../analysis/useAnalysisPiece';
 import { sheetTime } from '../chords/time';
 import { chooseAnalysis, useChosenRecording, usePlaysAnalysis } from '../screens/recordings/choice';
-import { analysisPlayer, keepPlace, offerAnalysis, takePending } from '../analysis/clock';
+import { analysisPlayer, offerAnalysis } from '../analysis/clock';
+import { AnalysisPlayer } from './AnalysisPlayer';
 import { ClipBox, PlayerBar } from './PlayerBar';
-import { player, useClock, usePlayer, type PlayerSource } from './controller';
+import { player } from './controller';
 
 type SongPath = { playlistId: string; songId: string; share?: string | null };
 
@@ -23,52 +22,10 @@ export function SongPlayerBody({ song, analysisId, analysisShare, boundTracks = 
     const playsAnalysis = usePlaysAnalysis(song);
     // a timed chord's "play from here", in the analysis's sheet: whichever recording plays now
     useEffect(() => (analysisId ? sheetTime.onPlayFrom(seconds => analysisPlayer.playFrom(seconds)) : undefined), [analysisId]);
+    // what was asked for and has not begun is not wanted once the page is left
+    useEffect(() => () => player.forgetWanted(), []);
     if (analysisId && (!song || playsAnalysis)) return <AnalysisPlayer chordsId={analysisId} share={analysisShare ?? null} />;
     return song ? <RecordingPlayer song={song} analysisOpen={!!analysisId} boundTracks={boundTracks} /> : null;
-}
-
-function AnalysisPlayer({ chordsId, share }: { chordsId: string; share: string | null }) {
-    const { t } = useTranslation();
-    const { analysis, piece } = useAnalysisPiece(chordsId, share);
-    const header = analysis.data?.header;
-    const source: PlayerSource | null = header && analysis.data?.content?.recording
-        ? { kind: 'analysis', chordsId, share, title: header.title ?? '', subtitle: [header.artists.join(', '), t('player.analysisRecording')].filter(Boolean).join(' · ') }
-        : null;
-
-    const started = useRef(false);
-    // The sheet follows the music once it has been played: it is told the time at every frame and lights by its own
-    // times what sounds (chords/time.ts), and a tap on it goes there (playing on, or resting there while paused). Before
-    // the first play, and after the end, the sheet is told nothing: a tap on a chord sounds the chord and shows its
-    // fingerings.
-    useEffect(() => {
-        const stop = sheetTime.onSeek(seconds => player.seek(seconds));
-        return () => {
-            // another recording chosen (or the page left): where this one was, to go on from there when it comes back
-            const source = player.getState().source;
-            if (source?.kind === 'analysis' && source.chordsId === chordsId) keepPlace(chordsId, player.position());
-            stop();
-            sheetTime.show(null);
-            started.current = false;
-        };
-    }, [chordsId]);
-    const follow = useCallback((position: number, playing: boolean) => {
-        if (!piece || player.getState().status !== 'ready') return;
-        if (playing) started.current = true;
-        else if (started.current && position >= player.getState().duration - 0.05) {
-            started.current = false;
-            sheetTime.show(null);
-        }
-        if (started.current) sheetTime.show(position);
-    }, [piece]);
-    useClock(follow);
-
-    // a tap in the analysis made while another recording played: done once the analysis's recording is open
-    const state = usePlayer();
-    useEffect(() => {
-        if (state.status === 'ready' && state.source?.kind === 'analysis') takePending()?.();
-    }, [state.status, state.source]);
-
-    return <PlayerBar source={source} piece={piece} />;
 }
 
 function RecordingPlayer({ song, analysisOpen, boundTracks }: { song: SongPath; analysisOpen: boolean; boundTracks: boolean }) {

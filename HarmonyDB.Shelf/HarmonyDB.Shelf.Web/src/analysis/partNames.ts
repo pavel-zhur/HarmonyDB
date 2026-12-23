@@ -5,6 +5,7 @@
 //   const partName = usePartName();
 //   partName({ name: 'Electric Guitar', program: 27 })   → "Electric Guitar" / "Гитара"
 //   numberRepeats(names)                                   → the same names told apart by a number
+//   scorePartNames(xml, partName)                          → a score's parts, as its part list has them
 
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -45,4 +46,14 @@ export function numberRepeats(names: readonly string[]): string[] {
         seen.set(name, n);
         return `${name} ${n}`;
     });
+}
+
+/** The names of a score's parts. A part's General MIDI program is in its <midi-instrument> (1–128 there). */
+export function scorePartNames(xml: string, partName: (part: PartIdentity) => string): string[] {
+    const list = xml.slice(xml.indexOf('<part-list'), xml.indexOf('</part-list>') + '</part-list>'.length);
+    const parts = [...new DOMParser().parseFromString(list, 'application/xml').querySelectorAll('score-part')];
+    return numberRepeats(parts.map((part, i) => {
+        const program = Number(part.querySelector('midi-instrument > midi-program')?.textContent);
+        return partName({ name: part.querySelector('part-name')?.textContent?.trim() || `${i + 1}`, program: program >= 1 && program <= 128 ? program - 1 : null });
+    }));
 }

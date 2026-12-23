@@ -33,7 +33,7 @@ function slotsOf(bars: Bar[]): Slot[][][] {
     })));
 }
 
-export function GridView({ piece }: { piece: Piece }) {
+export function GridView({ piece, zoom }: { piece: Piece; zoom: number }) {
     const { t } = useTranslation();
     const changeWords = useChangeWords();
     const box = useRef<HTMLDivElement>(null);
@@ -45,7 +45,7 @@ export function GridView({ piece }: { piece: Piece }) {
         observer.observe(el);
         return () => observer.disconnect();
     }, []);
-    const n = perRow(width || 600);
+    const n = perRow((width || 600) / zoom);
     const slots = useMemo(() => slotsOf(piece.bars), [piece]);
 
     // rows: a section's start and a change begin a row; a row holds n bars
@@ -124,11 +124,11 @@ export function GridView({ piece }: { piece: Piece }) {
             bar.classList.toggle('labels-two', plan.two);
             bar.classList.toggle('labels-nodeg', !plan.degrees);
             labels.forEach((label, i) => {
-                const dx = plan.lefts[i]! - names[i]!.left, up = plan.two && i % 2 === 0 ? -18 : 0;
+                const dx = plan.lefts[i]! - names[i]!.left, up = plan.two && i % 2 === 0 ? -18 * zoom : 0;
                 if (dx || up) label.style.transform = `translate(${dx}px, ${up}px)`;
             });
         }
-    }, [rows, slots, view, width]);
+    }, [rows, slots, view, width, zoom]);
 
     if (!piece.bars.length) return <p className="empty">{t('analysis.noBars')}</p>;
     return (

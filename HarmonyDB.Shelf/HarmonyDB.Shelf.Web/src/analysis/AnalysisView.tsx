@@ -1,0 +1,86 @@
+// One view of an analysis, by its name: the chords on the time line, the grid of bars, the lead sheet, iReal Pro, the band
+// chart, the score, the notes. (The text with chords is the page's own: it is there before the analysis.) An open view
+// tells the player what it sounds as.
+//
+//   <AnalysisView name="grid" analysis={…} piece={…} chordsId={…} zoom={1.2} />    zoom: how large it is drawn, 1 by default;
+//                                                                         the time line and the notes have a zoom of their own
+//                                                                         tone={1}: semitones from the recording's key, for
+//                                                                         the score and the notes (the names of the chords
+//                                                                         are as the chords' view says: chords/view.tsx)
+//   hasView(analysis, piece)     which views the analysis has something for
+
+import { Component, lazy, Suspense, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { useAnalysis } from '../data/analysis';
+import { player, usePlayer, type ViewRow } from '../player/controller';
+import type { Piece } from './piece';
+import { movedNotes } from './moved';
+import { TimeView } from './views/TimeView';
+import { GridView } from './views/GridView';
+import { IRealView } from './views/IRealView';
+import { BandView } from './views/BandView';
+import './analysis.css';
+
+// the larger views (the score's engraver, the lead sheet with its music font, the notes) are loaded when their tab is
+// opened
+const ScoreView = lazy(() => import('./views/ScoreView'));
+const LeadView = lazy(() => import('./views/lead/LeadView').then(m => ({ default: m.LeadView })));
+const NotesView = lazy(() => import('./views/roll/NotesView').then(m => ({ default: m.NotesView })));
+
+/** A view that fails (the score's engraver not loaded, a drawing that breaks): a line in its place, not the page gone. */
+class ViewBoundary extends Component<{ failed: ReactNode; children: ReactNode }, { failed: boolean }> {
+    override state = { failed: false };
+
+    static getDerivedStateFromError() {
+        return { failed: true };
+    }
+
+    override render() {
+        return this.state.failed ? this.props.failed : this.props.children;
+    }
+}
+
+export const viewNames = ['text', 'time', 'grid', 'lead', 'ireal', 'band', 'score', 'notes'] as const;
+export type ViewName = typeof viewNames[number];
+type Analysis = NonNullable<ReturnType<typeof useAnalysis>['data']>;
+
+export function hasView(analysis: Analysis | null, piece: Piece | null): Record<ViewName, boolean> {
+    const content = analysis?.content, bars = !!piece?.bars.length;
+    return {
+        text: true, time: !!piece, grid: bars, lead: bars, ireal: bars,
+        band: !!content?.chart?.bandChart?.parts.length, score: !!content?.score, notes: !!content?.notes?.parts.length,
+    };
+}
+
+/** What each view sounds as, when the views' sound is on. */
+const rows: Partial<Record<ViewName, ViewRow>> = { score: 'score', notes: 'notes' };
+
+/** The open view, told to the player as it is opened (or once its sound can be): it sounds, in place of the last one. */
+export function useViewSound(name: ViewName): void {
+    const { voices } = usePlayer();
+    const row = rows[name] ?? 'chords', can = row === 'chords' || voices[row];
+    useEffect(() => { if (can) player.setView(row); }, [name, row, can]);
+}
+
+export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1, tone = 0 }: {
+    name: Exclude<ViewName, 'text'>; analysis: Analysis; piece: Piece; chordsId: string; share?: string | null; zoom?: number; tone?: number;
+}) {
+    const { t } = useTranslation();
+    const { content, header } = analysis;
+    const notes = useMemo(() => content?.notes && movedNotes(content.notes, tone), [content, tone]);
+    return (
+        <ViewBoundary key={name} failed={<p className="failed">{t('analysis.viewFailed')}</p>}>
+            <Suspense fallback={<p className="loading">{t('common.loading')}</p>}>
+                <div className="an-view" style={{ '--z': zoom } as CSSProperties}>
+                    {name === 'time' && <TimeView piece={piece} />}
+                    {name === 'grid' && <GridView piece={piece} zoom={zoom} />}
+                    {name === 'lead' && <LeadView piece={piece} lyrics={content?.lyrics ?? null} zoom={zoom} />}
+                    {name === 'ireal' && <IRealView piece={piece} link={content?.chart?.iReal ?? null} title={header?.title ?? ''} artists={header?.artists ?? []} zoom={zoom} />}
+                    {name === 'band' && content?.chart?.bandChart && <BandView chart={content.chart.bandChart} zoom={zoom} />}
+                    {name === 'score' && content?.score && <ScoreView score={content.score} zoom={zoom} tone={tone} />}
+                    {name === 'notes' && notes && <NotesView notes={notes} tone={tone} piece={piece} chordsId={chordsId} share={share} />}
+                </div>
+            </Suspense>
+        </ViewBoundary>
+    );
+}

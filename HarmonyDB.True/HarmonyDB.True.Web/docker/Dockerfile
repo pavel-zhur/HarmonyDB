@@ -1,8 +1,8 @@
 # True's web, two images of one build (docker/docker-compose.yml): "pages", the server that makes the pages
 # (true-pages: server/server.ts), and "web", nginx with the site's files, which passes the pages on to it and the API to
 # shelf-api as a guest's (true-web). Context: HarmonyDB.True/HarmonyDB.True.Web; the build context
-# "shelf-web" is the shelf's web (HarmonyDB.Shelf/HarmonyDB.Shelf.Web). From it come the chord sheet's drawing, which
-# the app takes by its place in the repository (src/shelf.ts), and its web servers' setting of the proxies in front.
+# "shelf-web" is the shelf's web (HarmonyDB.Shelf/HarmonyDB.Shelf.Web). From it come the chord sheet's drawing, the
+# views and the player, which the app takes by their place in the repository (src/shelf.ts, src/song/), and its web servers' setting of the proxies in front.
 
 FROM node:22.23.3-slim AS build
 # the two folders as they stand in the repository: the app reaches the shelf's files by that path
@@ -10,9 +10,7 @@ WORKDIR /repository/HarmonyDB.True/HarmonyDB.True.Web
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-COPY --from=shelf-web src/lib /repository/HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/lib
-COPY --from=shelf-web src/chords/sheet.ts src/chords/chords.css /repository/HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/
-COPY --from=shelf-web src/api/schema.d.ts /repository/HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/api/schema.d.ts
+COPY --from=shelf-web src /repository/HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src
 RUN npm run build
 
 FROM node:22.23.3-slim AS pages

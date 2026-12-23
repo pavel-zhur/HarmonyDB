@@ -4,8 +4,8 @@
 // How it keeps time
 //   - The music is AudioBufferSourceNodes. All sources of one start share the same start time and offset, so the
 //     instruments are locked to the sample. The tempo is their playbackRate.
-//   - When the tempo is not 1, the music goes through the stretcher (it puts the pitch back), which delays it by a
-//     fixed amount. The sources then simply run that much ahead of what is heard.
+//   - When the tempo is not 1, or the music is transposed, it goes through the stretcher (it puts the pitch where it
+//     should be; a second one, beside it, keeps the pitch of what has no key), which delays it by a fixed amount. The sources then simply run that much ahead of what is heard.
 //   - The music has two ways out — untouched, or through the stretcher — and two decks (mixer.ts). To change the way
 //     out while playing, the new stream starts on the other deck, ahead by its delay, and takes over with a cross-fade
 //     when it is heard: no stop.
@@ -13,6 +13,9 @@
 //     still, so that play() sounds at once.
 //   - `Timeline` records what is heard when. Views read the position from it; scheduled sounds are placed by it; so
 //     both stay with the music at any tempo.
+//   - Until the recording is loaded it may be streamed outside (an audio element). The timeline then follows the stream
+//     (beside()), so the lanes sound with it; loaded, the recording goes on from where the stream is (takeOver()), and
+//     what the lanes sound is not touched.
 //   - Nothing is driven by the screen's refresh. A worker timer wakes the scheduler, which looks a little ahead: it
 //     commits the next loop wrap or the song's end, and asks the lanes for the sounds that fall in the stretch ahead.
 //
@@ -24,7 +27,7 @@ import { Graph, type ChannelStrip, type Route } from './mixer';
 import { Lane } from './lanes';
 import { createShifter, disposeShifter, shifterRatio, type Shifter } from './shifter';
 import TickWorker from './tickWorker.ts?worker';
-import { MAX_TEMPO, MIN_LOOP_SECONDS, MIN_TEMPO, PlayerError, type Stem } from './types';
+import { MAX_SEMITONES, MAX_TEMPO, MIN_LOOP_SECONDS, MIN_TEMPO, PlayerError, type Stem } from './types';
 
 export { MIN_TEMPO, MAX_TEMPO, MIN_LOOP_SECONDS, PlayerError, type PlayerErrorCode, type Stem } from './types';
 
@@ -42,6 +45,8 @@ const TICK_MS = 25;
 const LOOP_CROSSFADE = 0.01;        // seconds
 const ROUTE_FADE = 8 * QUANTUM;     // frames: when the way out changes, the old stream fades over this under the new one
 const PRIME_DELAY_MS = 60;          // after the last change while paused, the stretcher is made ready this much later
+const STREAM_DRIFT = 0.04;          // seconds: a stream this far from where the timeline has it is followed anew
+const STREAM_JUMP = 0.25;           // seconds: this far, it has gone to another place
 const IDLE_SUSPEND_SECONDS = 30;    // with nothing playing for this long, the audio output is let go
 
 
@@ -64,8 +69,8 @@ export class Player extends EventTarget {
         const context = new AudioContext({ sampleRate, latencyHint: 'interactive' });
         try {
             const player = new Player(context);
-            const shifter = await createShifter(context, error => player.raise(new PlayerError('underrun', error.message)));
-            player.build(shifter);
+            const shifter = () => createShifter(context, error => player.raise(new PlayerError('underrun', error.message)));
+            player.build(await Promise.all([shifter(), shifter()]));
             return player;
         } catch (error) {
             await context.close();
@@ -78,8 +83,11 @@ export class Player extends EventTarget {
     stems: Stem[] | null = null;
     private stemsPlay = false;
     private currentTempo = 1;
+    private currentSemitones = 0;
     private currentLoop: { start: number; end: number; pause: boolean } | null = null;
     private playing = false;
+    /** the timeline follows a stream that plays outside */
+    private streaming = false;
 
     private timeline = new Timeline();
     private groups: SourceGroup[] = [];
@@ -100,7 +108,8 @@ export class Player extends EventTarget {
     private disposed = false;
     private readonly ticker: Worker;
     private ticking = false;
-    private shifter!: Shifter;
+    /** the one that moves the pitch; the one that keeps it: run and emptied together */
+    private shifters!: readonly [Shifter, Shifter];
     private graph!: Graph;
 
     private constructor(readonly context: AudioContext) {
@@ -113,15 +122,15 @@ export class Player extends EventTarget {
     }
 
     private readonly onStateChange = () => {
-        if (this.context.state === 'running' && !this.playing) {
+        if (this.context.state === 'running' && !this.playing && !this.streaming) {
             if (this.primed === null) this.schedulePrime();
             this.armIdle();
         }
     };
 
-    private build(shifter: Shifter): void {
-        this.shifter = shifter;
-        this.graph = new Graph(this.context, shifter);
+    private build(shifters: [Shifter, Shifter]): void {
+        this.shifters = shifters;
+        this.graph = new Graph(this.context, shifters);
         this.graph.active = name => this.sources().some(source => source.name === name);
         this.graph.onMusicChange = () => this.schedulePrime();
     }
@@ -136,7 +145,7 @@ export class Player extends EventTarget {
     /** Loads a recording, replacing the one before. Playback stops, the position returns to 0, the loop is cleared; the tempo and the lanes stay. */
     async load(track: AudioBuffer): Promise<void> {
         this.check(track, 'the recording');
-        await this.unload();
+        await this.clear();
         this.track = track;
         this.graph.addStrip('track', 'music');
         this.graph.updateAudibility();
@@ -159,8 +168,8 @@ export class Player extends EventTarget {
             names.add(s.name);
         }
         if (this.stems) for (const s of this.stems) this.graph.removeStrip(s.name);
-        this.stems = stems.map(s => ({ name: s.name, buffer: s.buffer }));
-        for (const s of stems) this.graph.addStrip(s.name, 'music');
+        this.stems = stems.map(s => ({ ...s }));
+        for (const s of stems) this.graph.addStrip(s.name, 'music', s.unpitched);
         this.graph.updateAudibility();
         this.schedulePrime();
         this.emit('load');
@@ -177,6 +186,11 @@ export class Player extends EventTarget {
 
     /** Stops and forgets the recording and its instruments. */
     async unload(): Promise<void> {
+        this.beside(null);
+        await this.clear();
+    }
+
+    private async clear(): Promise<void> {
         if (this.playing) this.pause();
         this.unprime();
         await this.settled();
@@ -187,7 +201,7 @@ export class Player extends EventTarget {
         this.stems = null;
         this.stemsPlay = false;
         this.currentLoop = null;
-        this.timeline = new Timeline();
+        if (!this.streaming) this.timeline = new Timeline();
     }
 
     private check(buffer: AudioBuffer, what: string): void {
@@ -270,6 +284,60 @@ export class Player extends EventTarget {
     /** The context time the sound of a start decided now would be heard at, at the soonest. */
     soonestStart(): number {
         return (this.gridFrame(this.contextNow() + LEAD) + this.latencyOf(this.wantedRoute())) / this.sampleRate;
+    }
+
+    /**
+     * Opens the audio output ahead of play(), which then need not wait for it. The browser allows it only once the page
+     * has had a tap or a key; before that nothing is done.
+     */
+    wake(): void {
+        if (this.disposed || this.context.state === 'running' || !navigator.userActivation?.hasBeenActive) return;
+        this.suspendedForIdleness = false;
+        this.context.resume().then(null, (error: Error) => this.raise(error));
+    }
+
+    /**
+     * A stream plays the recording outside, and `position` of it is heard now: the lanes sound with it. Called again and
+     * again while it plays; null: it stands.
+     */
+    beside(position: number | null, rate = 1): void {
+        if (position === null) {
+            if (!this.streaming) return;
+            this.streaming = false;
+            const t = this.contextNow() + SAFE, pos = this.timeline.positionAt(t);
+            this.truncate(t);
+            this.timeline.append({ t, pos, rate: 0, cut: true, kind: 'pause' });
+            for (const lane of this.lanes.values()) lane.cutAt(t);
+            this.armIdle();
+            return;
+        }
+        if (this.context.state !== 'running') return;
+        const t = this.contextNow() + SAFE, pos = position + (t - this.outputTime()) * rate;
+        const away = this.streaming ? Math.abs(this.timeline.positionAt(t) - pos) : Infinity;
+        if (away < STREAM_DRIFT && this.timeline.last.rate === rate) return;
+        const cut = away > STREAM_JUMP;
+        this.truncate(t);
+        this.timeline.append({ t, pos, rate, cut, kind: cut ? 'play' : 'change' });
+        if (cut) for (const lane of this.lanes.values()) lane.cutAt(t);
+        else for (const lane of this.lanes.values()) lane.truncate(t, this.timeline);
+        this.streaming = true;
+        this.disarmIdle();
+        this.setTicking(true);
+        this.tick();
+    }
+
+    /** The loaded recording goes on in place of the stream followed, at the context time `at`, from where the stream will be. */
+    takeOver(at: number): void {
+        if (!this.streaming || !this.track) throw new PlayerError('no-song', 'no stream to take over from');
+        const sr = this.sampleRate, latency = this.latencyOf(this.wantedRoute()), rate = this.currentTempo;
+        const frame = Math.max(this.opFrame(true), this.gridFrame(at - latency / sr));
+        const begins = this.timeline.positionAt((frame + latency) / sr) * sr;
+        const posFrames = Math.min(Math.round(this.duration * sr), Math.round(begins + this.preRoll(begins, rate) * rate));
+        this.streaming = false;
+        this.playing = true;
+        this.start(frame, posFrames, false);
+        this.tick();
+        this.emit('play');
     }
 
     pause(): void {
@@ -366,7 +434,7 @@ export class Player extends EventTarget {
         this.emit('change');
     }
 
-    // ---- tempo ----------------------------------------------------------------------------------------
+    // ---- tempo and key ----------------------------------------------------------------------------------------
 
     /** Speed, 0.5…1.5; the pitch does not change. */
     get tempo(): number {
@@ -381,6 +449,19 @@ export class Player extends EventTarget {
         this.emit('change');
     }
 
+    /** How far the music is transposed, −12…12; the speed does not change. */
+    get semitones(): number {
+        return this.currentSemitones;
+    }
+
+    set semitones(value: number) {
+        if (!(Math.abs(value) <= MAX_SEMITONES)) throw new RangeError(`semitones must be within ±${MAX_SEMITONES}, got ${value}`);
+        if (value === this.currentSemitones) return;
+        this.currentSemitones = value;
+        this.applyTempo();
+        this.emit('change');
+    }
+
     // ---- mixer ----------------------------------------------------------------------------------------
 
     /** The mixer channel of the recording ('track'), of an instrument (its name) or of a lane (its name). */
@@ -388,6 +469,11 @@ export class Player extends EventTarget {
         const strip = this.graph.strips.get(name);
         if (!strip) throw new RangeError(`no channel "${name}"`);
         return strip;
+    }
+
+    /** The loudness of all of it, 0…4. */
+    set master(value: number) {
+        this.graph.master.gain.setTargetAtTime(value, this.context.currentTime, 0.012);
     }
 
     hasChannel(name: string): boolean {
@@ -423,7 +509,7 @@ export class Player extends EventTarget {
         for (const lane of this.lanes.values()) lane.dispose();
         this.lanes.clear();
         this.context.removeEventListener('statechange', this.onStateChange);
-        disposeShifter(this.shifter);
+        for (const shifter of this.shifters) disposeShifter(shifter);
         this.graph.dispose();
         await this.context.close();
     }
@@ -446,7 +532,7 @@ export class Player extends EventTarget {
      * for ever, so that case is given a second and then named. Once the page has had one the output is merely slow to
      * open at times; it is waited for.
      */
-    private async resume(): Promise<void> {
+    async resume(): Promise<void> {
         const context = this.context;
         this.suspendedForIdleness = false;
         if (context.state === 'running') return;
@@ -466,30 +552,39 @@ export class Player extends EventTarget {
         }
     }
 
-    /** The way out the music should take: untouched at tempo 1, else through the stretcher. */
+    /** The way out the music should take: untouched at tempo 1 in its own key, else through the stretcher. */
     private wantedRoute(): Route {
-        return this.currentTempo !== 1 ? 'stretch' : 'dry';
+        return this.currentTempo !== 1 || this.currentSemitones !== 0 ? 'stretch' : 'dry';
     }
 
     private latencyOf(route: Route): number {
-        return route === 'dry' ? 0 : this.shifter.latencyFrames;
+        return route === 'dry' ? 0 : this.shifters[0].latencyFrames;
     }
 
     /** Opens one of a deck's ways out and closes the other, from just before `frame`. */
     private setSends(deck: number, route: Route, frame: number): void {
         const at = this.justBefore(frame);
         const sends = this.graph.decks[deck]!.sends;
-        sends.dry.gain.setValueAtTime(route === 'dry' ? 1 : 0, at);
-        sends.stretch.gain.setValueAtTime(route === 'stretch' ? 1 : 0, at);
+        for (const send of sends.dry) send.gain.setValueAtTime(route === 'dry' ? 1 : 0, at);
+        for (const send of sends.stretch) send.gain.setValueAtTime(route === 'stretch' ? 1 : 0, at);
+    }
+
+    /** What the stretchers make of the pitch from a context time on: undo the tempo; the first transposes too. */
+    private setRatios(at: number): void {
+        const [moved, kept] = this.shifters;
+        moved.ratio.setValueAtTime(shifterRatio(this.currentTempo, this.currentSemitones), at);
+        kept.ratio.setValueAtTime(shifterRatio(this.currentTempo, 0), at);
     }
 
     /** Makes the stretcher empty, running and at the present ratio, from `frame`. `open`: whether its output is let through. */
     private readyShifter(frame: number, open: boolean): void {
-        const shifter = this.shifter, at = this.justBefore(frame);
-        shifter.run.cancelScheduledValues(at);          // a feeding ahead that was dropped may have left "stand still" for later
-        shifter.epoch.setValueAtTime(++this.epoch, at);
-        shifter.ratio.setValueAtTime(shifterRatio(this.currentTempo, 0), at);
-        shifter.run.setValueAtTime(1, at);
+        const at = this.justBefore(frame), epoch = ++this.epoch;
+        this.setRatios(at);
+        for (const shifter of this.shifters) {
+            shifter.run.cancelScheduledValues(at);      // a feeding ahead that was dropped may have left "stand still" for later
+            shifter.epoch.setValueAtTime(epoch, at);
+            shifter.run.setValueAtTime(1, at);
+        }
         // (set on the frame itself, not just before it: a cut may be fading this gate out up to this very frame)
         this.graph.gate.gain.setValueAtTime(open ? 1 : 0, frame / this.sampleRate);
     }
@@ -628,9 +723,10 @@ export class Player extends EventTarget {
 
     /**
      * Begins playing from `posFrames`: the sources start at `frame` — or, if the page is held up past it, at the next
-     * moment that can be met — a fade's length before the place, which itself sounds at full level.
+     * moment that can be met — a fade's length before the place, which itself sounds at full level. `cut`: the lanes
+     * begin there too; else they go on as they sound.
      */
-    private start(frame: number, posFrames: number): void {
+    private start(frame: number, posFrames: number, cut = true): void {
         const sr = this.sampleRate, tempo = this.currentTempo;
         const route = this.wantedRoute(), deck = 1 - this.deck;
         const pre = this.preRoll(posFrames, tempo);
@@ -652,7 +748,7 @@ export class Player extends EventTarget {
         this.route = route;
         this.deck = deck;
         this.latencyFrames = this.latencyOf(route);
-        this.timeline.append({ t: (frame + pre + this.latencyFrames) / sr, pos: posFrames / sr, rate: tempo, cut: true, kind: 'play' });
+        this.timeline.append({ t: (frame + pre + this.latencyFrames) / sr, pos: posFrames / sr, rate: tempo, cut, kind: 'play' });
         this.busyUntil = frame + FADE;
     }
 
@@ -663,11 +759,11 @@ export class Player extends EventTarget {
 
     /** Begins playing through a stretcher that was fed ahead (prime()): what was fed is heard at once. */
     private startPrimed(primed: Primed): void {
-        const sr = this.sampleRate, shifter = this.shifter;
+        const sr = this.sampleRate;
         let frame = Math.max(this.opFrame(true), primed.readyFrame);
         for (let attempt = 1; ; attempt++) {
             const at = this.justBefore(frame);
-            shifter.run.setValueAtTime(1, at);
+            for (const shifter of this.shifters) shifter.run.setValueAtTime(1, at);
             this.graph.gate.gain.setValueAtTime(1, at);
             const group = this.startGroup(frame, primed.nextFrames, primed.tempo, primed.deck);
             if (this.inTime(frame)) {
@@ -675,7 +771,7 @@ export class Player extends EventTarget {
                 break;
             }
             this.killGroup(group);
-            shifter.run.cancelScheduledValues(at);
+            for (const shifter of this.shifters) shifter.run.cancelScheduledValues(at);
             this.graph.gate.gain.cancelScheduledValues(at);
             if (attempt === START_ATTEMPTS) {
                 this.playing = false;
@@ -687,7 +783,7 @@ export class Player extends EventTarget {
         this.primed = null;
         this.route = 'stretch';
         this.deck = primed.deck;
-        this.latencyFrames = shifter.latencyFrames;
+        this.latencyFrames = this.latencyOf('stretch');
         this.timeline.append({ t: (frame + primed.pre) / sr, pos: primed.posFrames / sr, rate: primed.tempo, cut: true, kind: 'play' });
         this.busyUntil = frame + FADE;
     }
@@ -697,7 +793,7 @@ export class Player extends EventTarget {
         const sr = this.sampleRate, t = frame / sr, end = (frame + FADE) / sr, graph = this.graph;
         this.truncate(t);
         // whatever was arranged for later is withdrawn
-        for (const deck of graph.decks) for (const send of Object.values(deck.sends)) send.gain.cancelScheduledValues(t);
+        for (const deck of graph.decks) for (const send of [...deck.sends.dry, ...deck.sends.stretch]) send.gain.cancelScheduledValues(t);
         for (const group of [...this.groups]) {
             if (group.startFrame >= frame) {
                 this.killGroup(group);
@@ -710,12 +806,13 @@ export class Player extends EventTarget {
             if (group.endFrame === null) this.fadeOut(group, frame, FADE);
         }
         // the stretcher still holds its delay's worth of the old sound: fade what comes out, then empty it
-        const shifter = this.shifter, gate = graph.gate.gain;
-        for (const param of [gate, shifter.ratio, shifter.run, shifter.epoch]) param.cancelScheduledValues(t);
+        const gate = graph.gate.gain;
+        for (const param of [gate, ...this.shifters.flatMap(shifter => [shifter.ratio, shifter.run, shifter.epoch])]) param.cancelScheduledValues(t);
         gate.setValueAtTime(1, t);
         gate.linearRampToValueAtTime(0, end);
         gate.setValueAtTime(1, end);
-        shifter.epoch.setValueAtTime(++this.epoch, this.justBefore(frame + FADE));
+        this.epoch++;
+        for (const shifter of this.shifters) shifter.epoch.setValueAtTime(this.epoch, this.justBefore(frame + FADE));
         this.timeline.append({ t, pos, rate: 0, cut: true, kind });
         for (const lane of this.lanes.values()) lane.cutAt(t);
         this.busyUntil = frame + FADE;
@@ -791,7 +888,7 @@ export class Player extends EventTarget {
             if (group.endFrame !== null && group.endFrame <= frame) continue;
             for (const source of group.sources) source.playbackRate.setValueAtTime(this.currentTempo, at);
         }
-        this.shifter.ratio.setValueAtTime(shifterRatio(this.currentTempo, 0), at);
+        this.setRatios(at);
         this.timeline.append({ t: heard, pos: this.timeline.positionAt(heard), rate: this.currentTempo, cut: false, kind: 'change' });
         for (const lane of this.lanes.values()) lane.truncate(heard, this.timeline);
     }
@@ -837,7 +934,7 @@ export class Player extends EventTarget {
 
     /** Something play() depends on changed while paused: what the stretcher was fed is dropped, and it is fed again shortly. */
     private schedulePrime(): void {
-        if (this.playing || this.disposed) return;
+        if (this.playing || this.streaming || this.disposed) return;
         this.unprime();
         if (this.primeTimer !== null) clearTimeout(this.primeTimer);
         this.primeTimer = setTimeout(() => {
@@ -864,7 +961,7 @@ export class Player extends EventTarget {
      * and then holds it still. play() lets it run again and the music is heard at once instead of a delay later.
      */
     private prime(): void {
-        if (this.playing || this.disposed || !this.track) return;
+        if (this.playing || this.streaming || this.disposed || !this.track) return;
         if (this.wantedRoute() === 'dry') return;
         const context = this.context;
         if (context.state !== 'running') {
@@ -876,14 +973,14 @@ export class Player extends EventTarget {
             return;
         }
         this.disarmIdle();
-        const sr = this.sampleRate, shifter = this.shifter, latency = shifter.latencyFrames;
+        const sr = this.sampleRate, latency = this.latencyOf('stretch');
         const posFrames = this.startFrames(), deck = 1 - this.deck, tempo = this.currentTempo;
         // it runs for a whole number of blocks; the music starts inside the first so that exactly its delay's worth goes in
         const blocks = Math.ceil(latency / QUANTUM) * QUANTUM;
         const from = this.opFrame(true), until = from + blocks, musicFrom = until - latency;
         this.setSends(deck, 'stretch', from);
         this.readyShifter(from, false);
-        shifter.run.setValueAtTime(0, this.justBefore(until));
+        for (const shifter of this.shifters) shifter.run.setValueAtTime(0, this.justBefore(until));
         const pre = this.preRoll(posFrames, tempo);
         const group = this.startGroup(musicFrom, posFrames - pre * tempo, tempo, deck);
         if (!this.inTime(from)) {
@@ -903,7 +1000,7 @@ export class Player extends EventTarget {
 
     private armIdle(): void {
         this.disarmIdle();
-        if (this.playing || this.disposed) return;
+        if (this.playing || this.streaming || this.disposed) return;
         this.idleTimer = setTimeout(() => {
             this.idleTimer = null;
             if (this.playing || this.context.state !== 'running') return;
@@ -964,7 +1061,7 @@ export class Player extends EventTarget {
             if (group.endFrame !== null && rendered * sr > group.endFrame + QUANTUM) this.killGroup(group);
         }
         this.timeline.prune(rendered - 1);
-        if (!this.playing && this.groups.length === 0 && voices === 0) this.setTicking(false);
+        if (!this.playing && !this.streaming && this.groups.length === 0 && voices === 0) this.setTicking(false);
     }
 
     /** Commits the loop wrap, the loop's stop or the end of the song once it is near. */

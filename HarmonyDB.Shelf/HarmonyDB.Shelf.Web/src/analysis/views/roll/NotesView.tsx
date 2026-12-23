@@ -17,6 +17,8 @@ import { analysisPlayer, useAnalysisClock } from '../../clock';
 import { MIN_LOOP_SECONDS } from '../../../player/sound/types';
 import { barAt, type Chord, type Piece } from '../../piece';
 import { useChordText } from '../../marks';
+import { movedKey } from '../../moved';
+import { useChordsView } from '../../../chords/view';
 import { useRedraw } from '../../redraw';
 import { readNotes, LANE_COLOURS } from './lanes';
 import { numberRepeats, usePartName } from '../../partNames';
@@ -53,11 +55,13 @@ function storedRow(): number | null {
     return value !== null && value >= MIN_ROW && value <= MAX_ROW ? value : null;
 }
 
-export function NotesView({ notes, piece, chordsId, share }: { notes: Notes; piece: Piece; chordsId: string; share?: string | null }) {
+/** `tone`: how far the notes are moved from the recording's key, semitones. */
+export function NotesView({ notes, tone, piece, chordsId, share }: { notes: Notes; tone: number; piece: Piece; chordsId: string; share?: string | null }) {
     const { t } = useTranslation();
     const state = usePlayer();
     const chordName = useChordText();
     const partName = usePartName();
+    const { alteration } = useChordsView();
     const data = useMemo(() => {
         const read = readNotes(notes);
         const names = numberRepeats(read.lanes.map(lane => partName(lane)));
@@ -72,8 +76,9 @@ export function NotesView({ notes, piece, chordsId, share }: { notes: Notes; pie
     /** The key of the bar at a time; none before the first bar or after the last. */
     const keyAt = useCallback((time: number) => {
         const bar = barAt(piece, time);
-        return bar >= 0 ? piece.bars[bar]!.key : null;
-    }, [piece]);
+        const key = bar >= 0 ? piece.bars[bar]!.key : null;
+        return key && tone ? movedKey(key, tone, alteration) : key;
+    }, [piece, tone, alteration]);
     const chordText = useCallback((chord: Chord) => (chord.name ? chordName(chord.name) : chord.kind === 'stop' ? '‖' : 'N.C.'), [chordName]);
     const texts = useMemo((): RollTexts => ({
         drum: id => t(`analysis.roll.drum.${id}`),

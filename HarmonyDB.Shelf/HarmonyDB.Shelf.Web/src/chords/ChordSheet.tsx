@@ -14,6 +14,7 @@ import { analysisQuery } from '../data/analysis';
 import { timelineChordAt } from '../analysis/sheetChord';
 import { forgetPlayedChord, playChord } from './sound';
 import { SheetLight, followTime, playsFrom, seek } from './time';
+import { keepApart } from './apart';
 import './chords.css';
 
 export function ChordSheet({ sheet, settings, onChord, analysis }: {
@@ -39,6 +40,8 @@ export function ChordSheet({ sheet, settings, onChord, analysis }: {
             lit.set(null);
         };
     }, [html]);
+
+    useEffect(() => keepApart(box.current!), [html]);
 
     // the fingerings of a chord tapped here do not outlive the sheet (another view, other chords, another page)
     useEffect(() => forgetPlayedChord, []);

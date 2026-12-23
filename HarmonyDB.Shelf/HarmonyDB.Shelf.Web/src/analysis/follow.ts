@@ -14,7 +14,7 @@ const HOLD_MS = 2500;
 /** A change of place further than this is a jump (a tap, a seek), followed at once. */
 const JUMP_SECONDS = 1;
 /** What the views light as what sounds: the text's line, a bar. */
-const LIT = '.chords-line.lnow, .an-gbar.now, .ls-barbg.now, .an-irb.now, .an-smeasure.now';
+const LIT = '.chords-line.lnow, .an-gbar.now, .ls-barbg.now, .an-irb.now, .an-bbar.now, .an-smeasure.now';
 /** Room kept free above the player for its "to top" button, and below the top edge. */
 const ROOM_BELOW = 56, ROOM_ABOVE = 12;
 
@@ -38,7 +38,9 @@ function freeBand(scroller: Element): { top: number; bottom: number } {
         const r = bar.getBoundingClientRect();
         if (r.height && r.top < bottom && r.bottom > box.top) bottom = Math.min(bottom, r.top);
     }
-    return { top: box.top + ROOM_ABOVE, bottom: bottom - ROOM_BELOW };
+    // and what the page keeps at its top (True: the views to choose from)
+    const above = document.querySelector('[data-stays-above]')?.getBoundingClientRect();
+    return { top: Math.max(box.top, above && above.top <= box.top + 1 ? above.bottom : box.top) + ROOM_ABOVE, bottom: bottom - ROOM_BELOW };
 }
 
 export function useFollowLit(body: RefObject<HTMLElement | null>): void {

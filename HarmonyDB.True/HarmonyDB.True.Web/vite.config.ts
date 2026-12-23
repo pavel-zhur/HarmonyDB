@@ -4,6 +4,13 @@ import { pages } from './build/pages.ts';
 
 export default defineConfig(({ isSsrBuild }) => ({
     plugins: [react(), pages()],
+    // the shelf's files lie outside this folder: they find their packages here, the same ones as the app
+    resolve: {
+        dedupe: [
+            'react', 'react-dom', 'react-router', 'i18next', 'react-i18next', '@tanstack/react-query', 'openapi-fetch', 'opensheetmusicdisplay',
+            '@soundtouchjs/core', 'qrcode-generator',
+        ],
+    },
     // the pages' server is whole in its files: it runs with no node_modules (docker/Dockerfile), and each language's copy
     // of the app has its own words (server/server.ts)
     ssr: { noExternal: true },
@@ -18,7 +25,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         fs: { allow: ['.', '../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src'] },
         // `npm run dev`: the stand's web server (docker/docker-compose.yml, true-web) answers the server's addresses
         proxy: {
-            '/api': 'http://localhost:14110',
+            '/api': process.env.TRUE_SITE ?? 'http://localhost:14110',
         },
     },
 }));

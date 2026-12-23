@@ -40,19 +40,19 @@ const GAP = 4;
  * its row's other bars give it room, and where they cannot, the chart scrolls) — no name is ever cut. A bar made wider
  * narrows the others of its row: they are fitted again, until none more needs it.
  */
-function fit(root: HTMLElement) {
+function fit(root: HTMLElement, zoom: number) {
     const bars = [...root.querySelectorAll<HTMLElement>('.an-ircells')];
     for (const row of bars) row.parentElement!.classList.remove('an-irtight');
     let fitting = bars;
     while (fitting.length) {
-        const tight = fitting.filter(row => !fitBar(row));
+        const tight = fitting.filter(row => !fitBar(row, zoom));
         for (const row of tight) row.parentElement!.classList.add('an-irtight');
         fitting = tight.length ? bars.filter(row => !row.parentElement!.classList.contains('an-irtight')) : [];
     }
 }
 
 /** A bar's chords drawn as wide as they fit in their cells: whether they all do. */
-function fitBar(row: HTMLElement): boolean {
+function fitBar(row: HTMLElement, zoom: number): boolean {
     if (!row.clientWidth) return true;
     const filled = [...row.children].filter((cell): cell is HTMLElement => !!cell.firstElementChild);
     const end = row.getBoundingClientRect().right + GAP;
@@ -60,8 +60,8 @@ function fitBar(row: HTMLElement): boolean {
     const draw = (cell: HTMLElement, step: typeof FITS[number]) => {
         cell.classList.toggle('an-irstack', step.stack);
         cell.classList.toggle('an-irqstack', step.qstack);
-        cell.style.setProperty('--ir-size', `${step.size}px`);
-        if (step.kind) cell.style.setProperty('--ir-kind', `${step.kind}px`);
+        cell.style.setProperty('--ir-size', `${step.size * zoom}px`);
+        if (step.kind) cell.style.setProperty('--ir-kind', `${step.kind * zoom}px`);
         else cell.style.removeProperty('--ir-kind');
     };
     filled.forEach((cell, i) => {
@@ -71,7 +71,7 @@ function fitBar(row: HTMLElement): boolean {
     return filled.every(fits);
 }
 
-export function IRealView({ piece, link, title, artists }: { piece: Piece; link: string | null; title: string; artists: string[] }) {
+export function IRealView({ piece, link, title, artists, zoom }: { piece: Piece; link: string | null; title: string; artists: string[]; zoom: number }) {
     const { t } = useTranslation();
     const changeWords = useChangeWords();
     const view = useChordsView();
@@ -84,16 +84,16 @@ export function IRealView({ piece, link, title, artists }: { piece: Piece; link:
     useLayoutEffect(() => {
         const el = root.current;
         if (!el) return;
-        fit(el);
+        fit(el, zoom);
         let width = el.clientWidth;
         const observer = new ResizeObserver(() => {
             if (el.clientWidth === width) return;
             width = el.clientWidth;
-            fit(el);
+            fit(el, zoom);
         });
         observer.observe(el);
         return () => observer.disconnect();
-    }, [rows, view]);
+    }, [rows, view, zoom]);
 
     const els = useRef<(HTMLButtonElement | null)[]>([]);
     const lit = useRef(-1);

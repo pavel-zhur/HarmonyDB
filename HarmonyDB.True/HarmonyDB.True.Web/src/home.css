@@ -28,19 +28,19 @@ main.map h1 {
 
 /* ---------- before the three blocks: what is made and what is being made, five of each ---------- */
 
-.now {
+.home-now {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
     gap: clamp(2rem, 5vw, 4rem);
     margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
     padding: 0 clamp(0rem, 4.5vw, 3.5rem);
 }
-.now section { display: flex; flex-direction: column; min-width: 0; }
-.now h2 { font-size: clamp(1.5rem, 4vw, 2rem); }
-.now h2 i { font-style: normal; font-variant-numeric: tabular-nums; color: var(--chord); }
-.now .when { margin-top: 0.2rem; font-size: 0.9rem; color: var(--quiet); }
-.now ul { margin: 0.9rem 0 1.1rem; }
-.now li {
+.home-now section { display: flex; flex-direction: column; min-width: 0; }
+.home-now h2 { font-size: clamp(1.5rem, 4vw, 2rem); }
+.home-now h2 i { font-style: normal; font-variant-numeric: tabular-nums; color: var(--chord); }
+.home-now .when { margin-top: 0.2rem; font-size: 0.9rem; color: var(--quiet); }
+.home-now ul { margin: 0.9rem 0 1.1rem; }
+.home-now li {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -48,15 +48,15 @@ main.map h1 {
     padding: 0.55rem 0;
     border-top: 1px solid var(--rule);
 }
-.now li:last-child { border-bottom: 1px solid var(--rule); }
-.now li b { font-family: var(--said); font-size: 1.2rem; font-weight: 500; }
-.now li span { font-size: 0.9rem; color: var(--quiet); }
-.now a { align-self: flex-start; font-weight: 600; color: var(--chord); text-decoration: none; }
-.now a:hover { text-decoration: underline; }
+.home-now li:last-child { border-bottom: 1px solid var(--rule); }
+.home-now li b { font-family: var(--said); font-size: 1.2rem; font-weight: 500; }
+.home-now li span { font-size: 0.9rem; color: var(--quiet); }
+.home-now a { align-self: flex-start; font-weight: 600; color: var(--chord); text-decoration: none; }
+.home-now a:hover { text-decoration: underline; }
 /* a heading and a song's name are links, drawn as what they are */
-.now li b a, .now h2 a { color: inherit; font: inherit; }
-.now li b a:hover, .now h2 a:hover { color: var(--chord); text-decoration: none; }
-.now .ask {
+.home-now li a, .home-now h2 a { color: inherit; font: inherit; }
+.home-now li a:hover, .home-now h2 a:hover { color: var(--chord); text-decoration: none; }
+.home-now .ask {
     display: flex;
     align-items: center;
     gap: 0.9rem;
@@ -65,10 +65,10 @@ main.map h1 {
     background: var(--ink);
     color: var(--page);
 }
-.now .ask .hands { flex: none; width: 2.7rem; height: 2.7rem; }
-.now .ask span { display: grid; gap: 0.1rem; }
-.now .ask small { font-size: 0.8rem; font-weight: 400; color: color-mix(in srgb, var(--page) 72%, var(--ink)); }
-.now .ask:hover { background: var(--chord); text-decoration: none; }
+.home-now .ask .hands { flex: none; width: 2.7rem; height: 2.7rem; }
+.home-now .ask span { display: grid; gap: 0.1rem; }
+.home-now .ask small { font-size: 0.8rem; font-weight: 400; color: color-mix(in srgb, var(--page) 72%, var(--ink)); }
+.home-now .ask:hover { background: var(--chord); text-decoration: none; }
 
 /* ---------- a block, and the arrow between two ---------- */
 

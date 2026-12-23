@@ -98,6 +98,25 @@ h1, h2, h3, p, ol, figure {
     white-space: nowrap;
 }
 
+/* ---------- a row that leads somewhere: its link takes the whole of it; the other links in it stand above ---------- */
+
+.row {
+    position: relative;
+}
+.row-link::after {
+    content: '';
+    position: absolute;
+    inset: 0 -0.75rem;
+    border-radius: 0.6rem;
+}
+.row-link:hover::after {
+    background: color-mix(in srgb, var(--chord) 8%, transparent);
+}
+.row a:not(.row-link) {
+    position: relative;
+    z-index: 1;
+}
+
 /* ---------- an artist's picture (a stand-in: initials on a colour) ---------- */
 
 .portrait {

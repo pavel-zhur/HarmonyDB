@@ -4,7 +4,7 @@
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useHead } from './head.ts';
-import { songsAddress } from './places.ts';
+import { artistAddress, songsAddress } from './places.ts';
 import { SongList } from './SongList.tsx';
 import { ago, mineFirst, useSongs, type Song } from './songs.ts';
 import { language } from './words.ts';
@@ -68,7 +68,7 @@ export function SongsPage() {
                 {Array.isArray(songs) && inParts(songs, order).map(([key, some]) => (
                     <section className="songs-part" key={key ?? ''}>
                         {order !== 'popular' && (
-                            <h2>{key === null ? t('order_none') : order === 'language' ? languageNames.of(key) : key} <i>{some.length}</i></h2>
+                            <h2>{key === null ? t('order_none') : order === 'language' ? languageNames.of(key) : <Link to={artistAddress(key)}>{key}</Link>} <i>{some.length}</i></h2>
                         )}
                         <SongList songs={some} />
                     </section>
