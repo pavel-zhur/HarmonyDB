@@ -3,6 +3,9 @@
 
 import type { NodeHtml, RepresentationSettings, Schemas } from '../shelf.ts';
 
+/** Our name at the end of the text, with the song's address. */
+const OURS = 'True Chords by HarmonyDB';
+
 type Piece = { text: string } | { chord: string };
 /** A line of the text; `title`: it is a part's name; `mark`: the key, the meter, the tempo. */
 interface Line { pieces: Piece[]; title: boolean; mark: boolean }
@@ -25,7 +28,7 @@ function linesOf(sheet: NodeHtml, settings: RepresentationSettings): Line[] {
 
 const wordsOf = (line: Line) => line.pieces.map(piece => ('text' in piece ? piece.text : '')).join('');
 
-export function plainText(sheet: NodeHtml, settings: RepresentationSettings, title: string, artists: string, about: string): string {
+export function plainText(sheet: NodeHtml, settings: RepresentationSettings, title: string, artists: string, about: string, link: string): string {
     const written = linesOf(sheet, settings).filter(line => !line.mark).flatMap(line => {
         let chords = '', words = '';
         for (const piece of line.pieces) {
@@ -39,17 +42,17 @@ export function plainText(sheet: NodeHtml, settings: RepresentationSettings, tit
         }
         return chords && words.trim() ? [chords, words.trimEnd()] : [(chords || words).trimEnd()];
     });
-    return `${title}\n${artists}\n${about}\n\n${written.join('\n').trim()}\n`;
+    return `${title}\n${artists}\n${about}\n\n${written.join('\n').trim()}\n\n${OURS}\n${link}\n`;
 }
 
-export function chordPro(sheet: NodeHtml, settings: RepresentationSettings, { title, artists, key, capo, meter, tempo }: {
-    title: string; artists: readonly string[]; key: string | null; capo: number; meter: string | null; tempo: number | null;
+export function chordPro(sheet: NodeHtml, settings: RepresentationSettings, { title, artists, key, capo, meter, tempo, link }: {
+    title: string; artists: readonly string[]; key: string | null; capo: number; meter: string | null; tempo: number | null; link: string;
 }): string {
     const about: [string, string | number | null][] = [['title', title], ...artists.map(artist => ['artist', artist] as [string, string]), ['key', key], ['capo', capo || null], ['time', meter], ['tempo', tempo && Math.round(tempo)]];
     const lines = linesOf(sheet, settings).filter(line => !line.mark).map(line => (line.title
         ? `{comment: ${wordsOf(line).trim()}}`
         : line.pieces.map(piece => ('text' in piece ? piece.text : `[${piece.chord}]`)).join('').trimEnd()));
-    return `${about.filter(([, value]) => value !== null).map(([name, value]) => `{${name}: ${value}}`).join('\n')}\n\n${lines.join('\n').trim()}\n`;
+    return `${about.filter(([, value]) => value !== null).map(([name, value]) => `{${name}: ${value}}`).join('\n')}\n\n${lines.join('\n').trim()}\n\n{comment: ${OURS}, ${link}}\n`;
 }
 
 export function lrc(words: Schemas['SourceV2Lyrics'], title: string, artists: string): string {

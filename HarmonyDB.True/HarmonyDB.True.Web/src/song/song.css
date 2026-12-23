@@ -379,6 +379,58 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 
 /* ---------- on paper: the song's name and the view that is open ---------- */
 
+/* our name: in the first page's head on the right, and in a line at the foot of the others (PaperName.tsx, pictures.ts) */
+.paper-name {
+    display: none;
+}
+:root[data-paper] .paper-name {
+    display: grid;
+    grid-template-columns: 13rem 84px;
+    gap: 0.25rem 0.7rem;
+    font-size: 0.72rem;
+    line-height: 1.3;
+    color: var(--quiet);
+}
+:root[data-paper] .paper-name .header-name {
+    display: flex;
+    align-self: end;
+    justify-content: flex-end;
+    margin: 0;
+    font-size: 1.2rem;
+    white-space: nowrap;
+}
+.paper-name .header-sign {
+    flex: none;
+}
+.paper-name .header-name small {
+    font-size: 0.68rem;
+}
+.paper-address {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.paper-name .qrcode {
+    grid-area: 1 / 2 / 3;
+}
+:root[data-paper] main.song .paper-name {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+:root[data-paper] .paper-foot .paper-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 20px;
+}
+:root[data-paper] .paper-foot .header-name {
+    align-self: center;
+    font-size: 0.95rem;
+}
+.paper-foot .qrcode {
+    display: none;
+}
+
 /* the page drawn at the width of A4 between its margins, to be printed or saved (Download.tsx) */
 :root[data-paper] :is(.header, .footer, .cookies, .page-arrow, .page-artists .portrait, .song-above, .pl-bar, .song .pl-wait, .toast, .pop, .song .chips, .song .seg, .an-smeasure, .an-irlink) {
     display: none !important;
@@ -401,8 +453,10 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     font-size: 1.6rem;
 }
 :root[data-paper] main.song .page-head {
+    position: relative;
+    min-height: 84px;
+    padding: 0 calc(13rem + 84px + 1.7rem) 0 0;
     gap: 0.2rem;
-    padding: 0;
 }
 :root[data-paper] .song-top {
     margin: 0;

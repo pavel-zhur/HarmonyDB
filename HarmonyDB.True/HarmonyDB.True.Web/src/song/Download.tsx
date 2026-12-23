@@ -110,12 +110,13 @@ export function Download({ song, chords, sheet, shown, view, draw, work, onClose
         });
 
         const { plainText, chordPro, lrc, irealFile } = await import('./texts.ts');
+        const link = location.origin + location.pathname;
         const settings = settingsOf(shown), key = chords.key && SheetKey.parse(chords.key).shown(settings).name;
         if (sheet && wanted('text', 'txt')) {
             const about = [key && `${t('key')} ${key}`, shown.capo > 0 && t('capoOn', { fret: shown.capo }), chords.meter, chords.beatsPerMinute && t('factTempo', { number: Math.round(chords.beatsPerMinute) })];
-            add('text', 'txt', plainText(sheet, settings, song.title, artists, about.filter(Boolean).join(', ')));
+            add('text', 'txt', plainText(sheet, settings, song.title, artists, about.filter(Boolean).join(', '), link));
         }
-        if (sheet && wanted('text', 'cho')) add('text', 'cho', chordPro(sheet, settings, { title: song.title, artists: song.artists, key, capo: shown.capo, meter: chords.meter, tempo: chords.beatsPerMinute }));
+        if (sheet && wanted('text', 'cho')) add('text', 'cho', chordPro(sheet, settings, { title: song.title, artists: song.artists, key, capo: shown.capo, meter: chords.meter, tempo: chords.beatsPerMinute, link }));
         if (wanted('words', 'lrc')) add('words', 'lrc', lrc(there!.words!, song.title, artists));
         if (wanted('ireal', 'html')) add('ireal', 'html', irealFile(there!.ireal!, title));
         if (wanted('score', 'musicxml')) add('score', 'musicxml', there!.musicXml(shown.tone, shown.alteration));

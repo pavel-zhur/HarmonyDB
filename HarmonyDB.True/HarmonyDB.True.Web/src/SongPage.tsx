@@ -14,6 +14,7 @@ import { countVisit, day, useChords, useSongs, type Chords, type Song } from './
 import { language } from './words.ts';
 import { Sheet } from './song/Sheet.tsx';
 import { Sign } from './song/signs.tsx';
+import { PaperName } from './song/PaperName.tsx';
 import { useStuck } from './song/stuck.ts';
 import { Tools, asRecorded, settingsOf, type Shown } from './song/Tools.tsx';
 import { views, type View } from './song/views.ts';
@@ -88,6 +89,7 @@ function Found({ song }: { song: Song }) {
                     {facts && <span>{facts}</span>}
                     <span>{chords?.madeBy ? t('workedOutBy', { who: chords.madeBy, when }) : t('workedOut', { when })}</span>
                 </p>
+                <PaperName />
             </header>
             {chords ? <Music key={song.id} song={song} chords={chords} /> : <p className="page-said">{t('noSheet')}</p>}
         </main>
