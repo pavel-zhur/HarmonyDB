@@ -85,7 +85,7 @@ export abstract class NodeCollectionBase extends NodeBase {
                 const split = node.text.split('\n');
 
                 // The text's time and its end go with its first words.
-                const timed = node.time !== null || node.end !== null ? split.findIndex(x => !isNullOrWhiteSpace(x)) : -1;
+                const timed = node.time !== null ? split.findIndex(x => !isNullOrWhiteSpace(x)) : -1;
                 const part = (text: string, i: number) => (i === timed ? new nodeTypes.NodeText(text, node.time, node.end) : new nodeTypes.NodeText(text));
 
                 newChildren.push(...split

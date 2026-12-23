@@ -71,8 +71,13 @@ describe('a text\'s end', () => {
     });
 
     it('is refused without its time or before it', () => {
-        assert.throws(() => sheet(text('la', null, 1)).asHtml(settings()));
-        assert.throws(() => sheet(text('la', 2, 1)).asHtml(settings()));
+        // any text, also one of spaces alone, whose time the lines let go of
+        for (const [value, time, end] of [['la', null, 1], ['la', 2, 1], [' ', null, 1], ['\n', 3, 2]] as const) {
+            const refused = sheet(text(value, time, end));
+            assert.throws(() => refused.asHtml(settings()));
+            assert.throws(() => refused.asLyrics());
+            assert.throws(() => refused.asOneShelf(settings()));
+        }
         assert.ok(sheet(text('la', 2, 2)).asHtml(settings()).includes('<span data-time=\'2\' data-end=\'2\'>la</span>'));
     });
 });

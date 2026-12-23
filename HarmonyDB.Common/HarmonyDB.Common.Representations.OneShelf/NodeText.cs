@@ -30,9 +30,6 @@ public class NodeText : NodeBase
     internal override void AppendHtmlTo(StringBuilder builder, RepresentationSettings representationSettings,
         TraversalContext traversalContext)
     {
-        if (End.HasValue && !(End >= Time))
-            throw new("A text's end may only stand with its time, and not before it.");
-
         if (traversalContext.IsInsideChord)
         {
             builder.Append(representationSettings.ChordSuperscripts ? Beautify(Text) : HttpUtility.HtmlEncode(Text));
@@ -48,6 +45,15 @@ public class NodeText : NodeBase
         }
 
         builder.Append(HttpUtility.HtmlEncode(Text));
+    }
+
+    /// <summary>
+    /// A text's end stands only with its time, and not before it.
+    /// </summary>
+    internal void CheckEnd()
+    {
+        if (End.HasValue && !(End >= Time))
+            throw new("A text's end may only stand with its time, and not before it.");
     }
 
     private string Beautify(string text) =>

@@ -61,6 +61,20 @@ describe('SheetLight', () => {
         assert.equal(at(3.4), null);
     });
 
+    it('lights a word whose end is its time never', () => {
+        const at = page(text('love ', 1), text('you', 3, 3));
+        assert.equal(at(2), 'love ');
+        assert.equal(at(3), null);
+        assert.equal(at(4), null);
+    });
+
+    it('lights the next word from its time, though the word before has not ended', () => {
+        const at = page(text('love', 1, 3.5), text(' '), text('you', 3, 4));
+        assert.equal(at(2), 'love');
+        assert.equal(at(3.2), 'you');
+        assert.equal(at(4), null);
+    });
+
     it('lights a word sung in syllables syllable by syllable, also under a chord', () => {
         const at = page(text('  '), chord('C', 10.2), text('\n'),
             text('Su', 10, 10.2), text('per', 10.2, 10.5), text('man', 10.5, 11), text(' '), text('flies', 11.5));

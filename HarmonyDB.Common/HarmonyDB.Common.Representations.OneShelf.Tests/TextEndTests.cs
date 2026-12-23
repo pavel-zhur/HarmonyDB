@@ -92,12 +92,20 @@ public class TextEndTests
             html);
     }
 
+    /// <summary>
+    /// Refused for any text, also one of spaces alone, whose time the lines let go of.
+    /// </summary>
     [Theory]
-    [InlineData(null, 1.0)]
-    [InlineData(2.0, 1.0)]
-    public void AnEndWithoutItsTimeOrBeforeItIsRefused(double? time, double end)
+    [InlineData("la", null, 1.0)]
+    [InlineData("la", 2.0, 1.0)]
+    [InlineData(" ", null, 1.0)]
+    [InlineData("\n", 3.0, 2.0)]
+    public void AnEndWithoutItsTimeOrBeforeItIsRefused(string text, double? time, double end)
     {
-        Assert.ThrowsAny<Exception>(() => Sheet(Text("la", time, end)).AsHtml(new()));
+        var sheet = Sheet(Text(text, time, end));
+        Assert.ThrowsAny<Exception>(() => sheet.AsHtml(new()));
+        Assert.ThrowsAny<Exception>(() => sheet.AsLyrics());
+        Assert.ThrowsAny<Exception>(() => sheet.AsOneShelf(new()));
     }
 
     [Fact]

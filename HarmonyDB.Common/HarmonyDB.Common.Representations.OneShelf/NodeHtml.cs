@@ -114,6 +114,11 @@ public class NodeHtml : NodeCollectionBase
     private NodeHtml CreateFinal(RepresentationSettings representationSettings, bool create5DoubleLines = true, bool create234 = true)
     {
         var final = (NodeHtml)DeepClone();
+
+        // checked before the lines are made, which let go of the times of texts that are only spaces
+        foreach (var text in final.TraverseAll().Select(x => x.element).OfType<NodeText>())
+            text.CheckEnd();
+
         final.Fix1_ExtractChordNotes(representationSettings);
 
         if (create234)

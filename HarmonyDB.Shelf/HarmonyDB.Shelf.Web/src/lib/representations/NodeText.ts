@@ -35,10 +35,6 @@ export class NodeText extends NodeBase {
 
     override appendHtmlTo(builder: StringBuilder, representationSettings: RepresentationSettings,
         traversalContext: TraversalContext): void {
-        if (this.end !== null && !(this.time !== null && this.end >= this.time)) {
-            throw new Error('A text\'s end may only stand with its time, and not before it.');
-        }
-
         if (traversalContext.isInsideChord) {
             builder.append(representationSettings.chordSuperscripts ? this.beautify(this.text) : htmlEncode(this.text));
             return;
@@ -53,6 +49,13 @@ export class NodeText extends NodeBase {
         }
 
         builder.append(htmlEncode(this.text));
+    }
+
+    /** internal: a text's end stands only with its time, and not before it. */
+    checkEnd(): void {
+        if (this.end !== null && !(this.time !== null && this.end >= this.time)) {
+            throw new Error('A text\'s end may only stand with its time, and not before it.');
+        }
     }
 
     private beautify(text: string): string {

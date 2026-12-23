@@ -16,7 +16,7 @@ export class SheetKey {
 
     constructor(tonic: string, isMinor: boolean) {
         // .NET's Regex.IsMatch: no text at all (JSON's null) is no argument
-        if (tonic === null) throw new ArgumentNullException('input');
+        if (tonic == null) throw new ArgumentNullException('input');
         if (!/^[A-G](#+|b+)?$/.test(tonic))
             throw new ArgumentOutOfRangeException('tonic');
 
