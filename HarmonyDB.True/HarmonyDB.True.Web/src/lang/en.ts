@@ -27,6 +27,7 @@ const en = {
 
     // the songs
     songs: 'Songs worked out',
+    songsSay: 'All the songs worked out: chords and lyrics, a score, playing along with the recording. By artist, by language, new and popular.',
     count: '{{number}} so far, the latest {{when}}',
     songsFailed: 'The list of songs could not be read. Try opening the page again.',
     search: 'A song or an artist',
@@ -67,6 +68,7 @@ const en = {
     degrees: 'Degrees',
     circle: 'Circle of fifths',
     share: 'Share',
+    plain: 'Chords and lyrics to copy',
     copy: 'Copy',
     copied: 'Copied',
     send: 'Send…',
@@ -89,8 +91,12 @@ const en = {
     downloadFailed: 'Could not download it. Please try again.',
     play: 'Play',
     playerLoading: 'Loading the recording…',
-    songHead: '{{song}}, {{artist}}: chords',
-    songSays: 'The chords of “{{song}}”, {{artist}}, exactly as they sound in the recording.',
+    songHead: '{{song}}, {{artist}}: chords and lyrics',
+    songHeadNoWords: '{{song}}, {{artist}}: chords',
+    songSays: 'The chords and lyrics of “{{song}}”, {{artist}}, exactly as in the recording.',
+    songSaysNoWords: 'The chords of “{{song}}”, {{artist}}, exactly as in the recording.',
+    songHasScore: 'With a score.',
+    songHasRecording: 'Play along with the recording.',
     artistHead: '{{artist}}: chords of the songs',
     artistSays: '{{artist}}, the chords exactly as they sound in the recordings: {{songs}}',
     noPage: 'There is no such page here.',
@@ -127,6 +133,8 @@ const en = {
     askedMore: 'Show {{number}} more',
 
     // the home page: how a song is worked out
+    homeHead: 'Chords of songs, exactly as in the recording',
+    homeSays: 'Chords and lyrics of songs, exactly as in the recording: the key, a score, playing along with the recording. Ask for a song of your own, free.',
     lead: 'The most exact machine analysis of a song there can be',
     take: 'Everything that can be taken from the recording is taken',
     takeText: 'Ten neural models and algorithms take the recording apart. These are all the ways and kinds of analysis the world has today, the very best among them. They repeat one another many times over.',

@@ -22,7 +22,8 @@ import smallLatin from '@fontsource/piazzolla/files/piazzolla-latin-500-italic.w
 import chordCyrillic from '@fontsource/onest/files/onest-cyrillic-600-normal.woff?inline';
 import nameLatin from '@fontsource/piazzolla/files/piazzolla-latin-600-italic.woff?inline';
 import { wordsOf } from '../src/html.ts';
-import type { LinePart, NamePart, Pictured, SheetLine, SitePictured } from '../src/pictured.ts';
+import type { Pictured, SitePictured } from '../src/pictured.ts';
+import type { LinePart, NamePart, SheetLine } from '../src/song/lines.ts';
 import { pictureSize } from './page.ts';
 
 const { width: WIDTH, height: HEIGHT } = pictureSize;

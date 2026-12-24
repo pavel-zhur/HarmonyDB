@@ -61,7 +61,7 @@ function Now() {
 
 export function Home() {
     const { t } = useTranslation();
-    useHead(t('lead'));
+    useHead(t('homeHead'), { description: t('homeSays') });
 
     return (
         <main className="map">
