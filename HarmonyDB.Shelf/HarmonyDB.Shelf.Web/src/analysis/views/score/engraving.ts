@@ -3,7 +3,7 @@
 //
 //   teachEngraver()               once, before a score is loaded: chord symbols read and written as the score writes
 //                                 them, no chord (N.C.) among them (symbols.ts); a symbol at its own time spaced and
-//                                 placed there
+//                                 placed there; a slur that goes on over a line's end takes its side from notes
 //   doubleSigns(osmd)             for an engraver, before it loads a score: two or three sharps or flats in a chord
 //                                 symbol written ##, bb, ###, bbb (symbols.ts)
 //   freeTime(osmd, xml)           after loading: a free time (<senza-misura/>) drawn with no time signature
@@ -15,11 +15,14 @@
 //   and spreads it across the measure from the first note to the end whatever the notes. Here the measure is made wide
 //   enough for each such symbol at its time, and the symbol is placed at its time among the notes of its column, not
 //   over the symbol before it (places.ts).
+// - A slur written with no side, cut by a line's end: OSMD takes the side of each piece from the stems at the piece's first
+//   and last places on the staff, and fails (the whole score is not drawn) when a lone symbol is there. Here it is given the
+//   places with notes only.
 // - A free time: OSMD's reader takes <senza-misura/> for 4/4 and draws it; the meter it makes there is kept, as the time
 //   in force, and not drawn.
 
 import * as OSMD from 'opensheetmusicdisplay';
-import type { GraphicalMeasure, MusicSystem, OpenSheetMusicDisplay, SourceMeasure, SourceStaffEntry } from 'opensheetmusicdisplay';
+import type { GraphicalMeasure, GraphicalStaffEntry, MusicSystem, OpenSheetMusicDisplay, SourceMeasure, SourceStaffEntry } from 'opensheetmusicdisplay';
 import { offsetPlace, placeSymbols, stopsOf, wideEnough, type StaffPlace, type SymbolAt } from './places';
 import { teachChordSymbols, writeDoubleSigns } from './symbols';
 
@@ -146,6 +149,12 @@ interface Calculator {
     calculateChordSymbolsXPositions(measure: GraphicalMeasure, index: number, system: MusicSystem): void;
 }
 
+/** What of OSMD's slur is used here (private in its typings). */
+interface Slur {
+    staffEntries: GraphicalStaffEntry[];
+    calculatePlacement(skyBottomLine: unknown, staffLine: unknown): void;
+}
+
 /** A measure's lone symbols' places: those with no note of their staff, inside the measure (none in a measure not laid out). */
 function loneEntries(measure: GraphicalMeasure) {
     if (!measure.parentSourceMeasure) return [];
@@ -212,5 +221,13 @@ export function teachEngraver(): void {
         symbols.forEach(({ entry, symbol }, i) => {
             if (lone.includes(entry)) symbol.PositionAndShape.RelativePosition.x = xs[i]!;
         });
+    };
+
+    const slur = OSMD.GraphicalSlur.prototype as unknown as Slur, side = slur.calculatePlacement;
+    slur.calculatePlacement = function (skyBottomLine, staffLine) {
+        const all = this.staffEntries;
+        this.staffEntries = all.filter(e => e.graphicalVoiceEntries.length);
+        side.call(this, skyBottomLine, staffLine);
+        this.staffEntries = all;
     };
 }
