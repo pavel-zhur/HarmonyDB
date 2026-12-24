@@ -33,6 +33,7 @@ const en = {
     notFound: 'There is no such song yet.',
     order: 'Order',
     order_popular: 'Popular',
+    order_new: 'New',
     order_artist: 'By artist',
     order_language: 'By language',
     order_none: 'The rest',

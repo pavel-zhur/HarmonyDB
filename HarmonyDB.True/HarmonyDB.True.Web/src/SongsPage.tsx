@@ -1,6 +1,6 @@
 // The songs worked out: the whole list, in the order the reader picks (it is in the address): the most opened, those in
-// the reader's language first; by artist; by language, the reader's first. What is looked for is in the address too: a song
-// opened from what is found leads back to it.
+// the reader's language first; the newest first; by artist; by language, the reader's first. What is looked for is
+// in the address too: a song opened from what is found leads back to it.
 
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -13,7 +13,7 @@ import { ago, mineFirst, useSongs, type Song } from './songs.ts';
 import { language } from './words.ts';
 import './pages.css';
 
-const orders = ['popular', 'artist', 'language'] as const;
+const orders = ['popular', 'new', 'artist', 'language'] as const;
 type Order = typeof orders[number];
 
 const inOrder = new Intl.Collator(language, { numeric: true });
@@ -31,6 +31,7 @@ function parts(songs: Song[], keyOf: (song: Song) => string | null, compare: (on
 
 function inParts(songs: Song[], order: Order): [string | null, Song[]][] {
     if (order === 'popular') return [[null, mineFirst(songs, language)]];
+    if (order === 'new') return [[null, [...songs].sort((one, other) => Date.parse(other.added) - Date.parse(one.added))]];
     if (order === 'artist') {
         const byTitle = [...songs].sort((one, other) => inOrder.compare(one.title, other.title));
         return parts(byTitle, song => song.artists[0] ?? null, inOrder.compare);
@@ -108,7 +109,7 @@ export function SongsPage() {
                 {Array.isArray(songs) && wanted && !seen.length && <p className="songs-none">{t('notFound')} <Link to={requestsAddress}>{t('menuAsk')}</Link></p>}
                 {seen.length > 0 && inParts(seen, order).map(([key, some]) => (
                     <section className="songs-part" key={key ?? ''}>
-                        {order !== 'popular' && (
+                        {(order === 'artist' || order === 'language') && (
                             <h2>{key === null ? t('order_none') : order === 'language' ? languageNames.of(key) : <Link to={artistAddress(key)}>{key}</Link>} <i>{some.length}</i></h2>
                         )}
                         <SongList songs={some} />
