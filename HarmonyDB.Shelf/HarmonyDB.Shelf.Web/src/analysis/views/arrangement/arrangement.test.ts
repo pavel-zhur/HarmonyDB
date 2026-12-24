@@ -8,7 +8,7 @@ import { layoutSheet } from '../lead/layout';
 import { musicOf } from '../lead/music';
 import { marksOf, syllablesOf } from '../lead/sung';
 import { layoutPage } from './layout';
-import { readPage, type Arrangement, type ChordItem, type Relation } from './read';
+import { readPage, type Arrangement, type ChordItem, type Fingering, type Relation } from './read';
 
 type Sung = [text: string, start: number, end: number, places?: [beat: number, relation: Relation][]];
 
@@ -45,6 +45,18 @@ describe('an arrangement', () => {
     it('has every chord and every syllable of the line on its page', () => {
         const rows = text(page(made(word, [[0, 'Am'], [1, 'G']])));
         for (const one of ['"Am"', '"G"', 'лю', 'бовь']) assert.ok(rows.includes(one), one);
+    });
+
+    it('tells a key as it sounds where the capo moves, and the chords behind the capo', () => {
+        const song = made([[['снег', 0, 1, [[0, 'together']]]], [['снег', 4, 5, [[4, 'together']]]]], [[0, 'Am'], [4, 'Bbm']]);
+        song.bars[0]!.keys[0]!.key = 'Am';
+        song.bars[1]!.keys.push({ beat: 1, key: 'Bbm' });
+        song.page[0]!.content.splice(1, 0, { change: place(4), style: [], unimportant: false, wordless: false, secondVoice: false } as never);
+        const fingering = { id: 'capo', name: 'Capo', capo: 0, capoChanges: [{ place: place(4), capo: 1 }], shapes: [] } as unknown as Fingering;
+        const items = readPage(song, song.variants[0]!, fingering).flatMap(line => (line.kind === 'sung' ? line.pieces.flatMap(piece => (piece.kind === 'syllable' ? piece.places.flatMap(one => one.items) : [piece])) : []));
+        const change = items.find(item => item.kind === 'change');
+        assert.deepEqual(change?.kind === 'change' && [change.key, change.behind, change.capo], ['Bbm', 0, 1]);
+        assert.deepEqual(items.flatMap(item => (item.kind === 'chord' ? [item.capo] : [])), [0, 1]);
     });
 
     it('gives the lead sheet its syllables: each with its chord\'s place, joined while the word goes on', () => {

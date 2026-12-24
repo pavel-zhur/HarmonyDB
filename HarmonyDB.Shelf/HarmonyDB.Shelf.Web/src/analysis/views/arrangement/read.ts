@@ -3,7 +3,7 @@
 //
 //   readPage(arrangement, variant, fingering) → Line[]
 //
-// `fingering`: the way the chords are taken, when one is chosen: every chord and key then says the fret its capo is on,
+// `fingering`: the way the chords are taken, when one is chosen: every chord then says the fret its capo is on,
 // and where the capo is moved in the song the page says so; else they are as they sound.
 
 import type { Schemas } from '../../../api/client';
@@ -44,7 +44,7 @@ export interface ChangeItem {
     gradual: Schemas['SourceV2TempoChangeKind'] | null;
     fade: boolean;
     capo: number | null;
-    /** the fret the capo is on there: the key is named behind it */
+    /** the fret the key is named behind; 0 where the capo moves in the song: the key is told as it sounds */
     behind: number;
     unimportant: boolean;
     time: number;
@@ -113,27 +113,19 @@ export function vowelAt(text: string): number {
     return Math.max(0, bare.findIndex(c => /[\p{L}\p{N}]/u.test(c)));
 }
 
-const PITCH: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-/** A key as it is played behind a capo: what tells it from another, whatever its name. */
-function played(key: string | null, capo: number): string | null {
-    if (!key) return null;
-    const minor = key.endsWith('m'), tonic = minor ? key.slice(0, -1) : key, signs = tonic.slice(1);
-    return `${(((PITCH[tonic[0]!]! + (signs.startsWith('b') ? -signs.length : signs.length) - capo) % 12) + 12) % 12}${minor ? 'm' : ''}`;
-}
-
 type Told = Omit<ChangeItem, 'kind' | 'unimportant' | 'time'>;
 const says = (change: Told) => change.key !== undefined || !!(change.meter || change.tempo || change.swing || change.gradual) || change.fade || change.capo !== null;
 
 /** What the bars say, by its place. */
-function changesOf(arrangement: Arrangement, capoAt: (place: Place) => number, moves: { place: Place; capo: number }[]): Map<string, Told> {
+function changesOf(arrangement: Arrangement, behind: number, moves: { place: Place; capo: number }[]): Map<string, Told> {
     const changes = new Map<string, Told>();
     const at = (place: Place): Told => {
         const id = idOf(place);
         let found = changes.get(id);
-        if (!found) changes.set(id, found = { key: undefined, meter: null, tempo: null, swing: null, gradual: null, fade: false, capo: null, behind: capoAt(place) });
+        if (!found) changes.set(id, found = { key: undefined, meter: null, tempo: null, swing: null, gradual: null, fade: false, capo: null, behind });
         return found;
     };
-    let meter: string | null = null, speed: number | null = null, swing: Told['swing'] = 'none', before: string | null | undefined;
+    let meter: string | null = null, speed: number | null = null, swing: Told['swing'] = 'none';
     const keys: { place: Place; key: string | null }[] = [];
     arrangement.bars.forEach((bar, b) => {
         const first: Place = { bar: b, beat: 1 };
@@ -147,18 +139,11 @@ function changesOf(arrangement: Arrangement, capoAt: (place: Place) => number, m
             speed = now;
         }
     });
-    // (behind a moved capo a key that sounds anew may be played as the one before: that is no change; and where the capo
-    // alone is moved, the key played changes)
-    const marks = [...keys, ...moves.map(move => ({ place: move.place, key: undefined }))].sort((a, b) => orderOf(a.place) - orderOf(b.place));
-    let sounds: string | null = null;
-    marks.forEach((mark, i) => {
-        if (mark.key !== undefined) sounds = mark.key;
-        const next = marks[i + 1];
-        if (next && Math.abs(orderOf(next.place) - orderOf(mark.place)) < SAME) return;
-        const now = played(sounds, capoAt(mark.place));
-        if (now !== before) at(mark.place).key = sounds;
-        before = now;
-    });
+    let before: string | null | undefined;
+    for (const { place, key } of keys) {
+        if (key !== before) at(place).key = key;
+        before = key;
+    }
     for (const stretch of arrangement.tempoChanges) at(stretch.from).gradual = stretch.kind;
     if (arrangement.fadeOut) at(arrangement.fadeOut.from).fade = true;
     for (const move of moves) at(move.place).capo = move.capo;
@@ -168,7 +153,7 @@ function changesOf(arrangement: Arrangement, capoAt: (place: Place) => number, m
 export function readPage(arrangement: Arrangement, variant: Variant, fingering: Fingering | null): Line[] {
     const moves = fingering?.capoChanges ?? [];
     const capoAt = (place: Place) => moves.filter(move => orderOf(move.place) <= orderOf(place) + SAME).pop()?.capo ?? fingering?.capo ?? 0;
-    const changes = changesOf(arrangement, capoAt, moves);
+    const changes = changesOf(arrangement, moves.length ? 0 : fingering?.capo ?? 0, moves);
     const time = (place: Place) => timeOf(arrangement, place);
     const things: { place: Place; item: ChordItem }[] = [
         ...variant.chords.map(c => ({ place: c.place, item: { kind: 'chord' as const, name: c.name, silent: false, degree: c.degree ?? null, notes: c.notes, unsure: c.unsure ?? null, time: time(c.place), capo: capoAt(c.place), still: false } })),
