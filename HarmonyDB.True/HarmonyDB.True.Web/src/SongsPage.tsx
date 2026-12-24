@@ -78,7 +78,7 @@ export function SongsPage() {
     const order = orders.find(one => one === parameters.get('by')) ?? 'popular';
     const wanted = parameters.get('q') ?? '';
     const seen = Array.isArray(songs) ? found(songs, wanted) : [];
-    useHead(t('songs'));
+    useHead(t('songs'), { description: t('songsSay') });
 
     const addressOf = (order: Order, wanted: string) => new URLSearchParams({ ...order !== 'popular' && { by: order }, ...wanted && { q: wanted } });
     const look = (wanted: string) => setParameters(addressOf(order, wanted), { replace: true, preventScrollReset: true });

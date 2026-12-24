@@ -393,6 +393,32 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     cursor: pointer;
 }
 
+/* the same as plain text, to be copied: a long line is moved sideways */
+.song-plain {
+    max-width: 46rem;
+    margin-top: 2.5rem;
+}
+.song-plain summary {
+    width: max-content;
+    max-width: 100%;
+    padding: 0.5rem 0;
+    font-weight: 600;
+    color: var(--quiet);
+    cursor: pointer;
+}
+@media (hover: hover) {
+    .song-plain summary:hover { color: var(--chord); }
+}
+.song-plain pre {
+    margin: 0.5rem 0 0;
+    padding: 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    border-radius: 0.6rem;
+    background: var(--page);
+    font: 0.9rem / 1.5 var(--mono);
+}
+
 /* what is told of the song: the page's face for reading, a column as wide as is read well */
 .told-in {
     margin-bottom: 1.4rem;
@@ -559,7 +585,7 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 }
 
 /* the page drawn at the width of A4 between its margins, to be printed or saved (Download.tsx) */
-:root[data-paper] :is(.header, .footer, .cookies, .page-arrow, .page-artists .portrait, .song-above, .pl-bar, .song .pl-wait, .toast, .pop, .song .chips, .song .seg, .an-smeasure, .an-irlink) {
+:root[data-paper] :is(.header, .footer, .cookies, .page-arrow, .page-artists .portrait, .song-above, .song-plain, .pl-bar, .song .pl-wait, .toast, .pop, .song .chips, .song .seg, .an-smeasure, .an-irlink) {
     display: none !important;
 }
 /* (all of it, not only what is in sight) */

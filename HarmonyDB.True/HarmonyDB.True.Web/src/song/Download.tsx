@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { SheetKey, WaitBox, type NodeHtml } from '../shelf.ts';
 import type { Chords, Song } from '../songs.ts';
+import { plainOf } from './Plain.tsx';
 import { settingsOf, type Shown } from './Tools.tsx';
 import type * as Work from './work.tsx';
 import type { View } from './views.ts';
@@ -111,13 +112,10 @@ export function Download({ song, chords, sheet, shown, view, told, draw, work, o
             name: `${title} (${label(what)}${more}).${format}`, bytes: typeof content === 'string' ? new TextEncoder().encode(content) : content,
         });
 
-        const { plainText, chordPro, lrc, irealFile } = await import('./texts.ts');
+        const { textFile, chordPro, lrc, irealFile } = await import('./texts.ts');
         const link = location.origin + location.pathname;
         const settings = settingsOf(shown), key = chords.key && SheetKey.parse(chords.key).shown(settings).name;
-        if (sheet && wanted('text', 'txt')) {
-            const about = [key && `${t('key')} ${key}`, shown.capo > 0 && t('capoOn', { fret: shown.capo }), chords.meter, chords.beatsPerMinute && t('factTempo', { number: Math.round(chords.beatsPerMinute) })];
-            add('text', 'txt', plainText(sheet, settings, song.title, artists, about.filter(Boolean).join(', '), link));
-        }
+        if (sheet && wanted('text', 'txt')) add('text', 'txt', textFile(plainOf({ song, chords, sheet, shown }, t), link));
         if (sheet && wanted('text', 'cho')) add('text', 'cho', chordPro(sheet, settings, { title: song.title, artists: song.artists, key, capo: shown.capo, meter: chords.meter, tempo: chords.beatsPerMinute, link }));
         if (wanted('words', 'lrc')) add('words', 'lrc', lrc(there!.words!, song.title, artists));
         if (wanted('ireal', 'html')) add('ireal', 'html', irealFile(there!.ireal!, title));

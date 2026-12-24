@@ -2,6 +2,7 @@
 // words, or among them in brackets (ChordPro). Its words with their times (LRC). Its iReal Pro chart, a file the app opens.
 
 import type { NodeHtml, RepresentationSettings, Schemas } from '../shelf.ts';
+import { linesOf } from './lines.ts';
 
 /** Our name at the end of the text, with the song's address. */
 const OURS = 'True Chords by HarmonyDB';
@@ -10,26 +11,20 @@ type Piece = { text: string } | { chord: string };
 /** A line of the text; `title`: it is a part's name; `mark`: the key, the meter, the tempo. */
 interface Line { pieces: Piece[]; title: boolean; mark: boolean }
 
-function linesOf(sheet: NodeHtml, settings: RepresentationSettings): Line[] {
-    const page = document.createElement('template');
-    page.innerHTML = sheet.asHtml(settings.with({ showDegrees: false, chordSuperscripts: false }));
-    return [...page.content.querySelectorAll('.chords-line')].map(line => {
-        const pieces: Piece[] = [];
-        const read = (node: Node) => {
-            if (node instanceof Element && node.matches('b.chord')) pieces.push({ chord: node.textContent!.trim() });
-            else if (node instanceof Element && node.matches('svg')) return;
-            else if (node.nodeType === Node.TEXT_NODE) pieces.push({ text: node.textContent!.replace(/\s/g, ' ') });
-            else node.childNodes.forEach(read);
-        };
-        read(line);
-        return { pieces, title: !!line.querySelector('b:not(.chord)') && !line.querySelector('.chord'), mark: !!line.querySelector('.sheet-mark') };
-    });
+function read(sheet: NodeHtml, settings: RepresentationSettings): Line[] {
+    return linesOf(sheet.asHtml(settings.with({ showDegrees: false, chordSuperscripts: false }))).map(({ parts }) => ({
+        pieces: parts.flatMap((part): Piece[] => (
+            part.is === 'chord' ? [{ chord: part.name.map(({ text }) => text).join('').trim() }]
+                : part.is === 'text' ? [{ text: part.text.replace(/\s/g, ' ') }] : [])),
+        title: parts.some(part => part.is === 'text' && part.bold) && !parts.some(part => part.is === 'chord'),
+        mark: parts.some(part => part.is === 'sign' || part.is === 'meter' || part.is === 'said'),
+    }));
 }
 
 const wordsOf = (line: Line) => line.pieces.map(piece => ('text' in piece ? piece.text : '')).join('');
 
-export function plainText(sheet: NodeHtml, settings: RepresentationSettings, title: string, artists: string, about: string, link: string): string {
-    const written = linesOf(sheet, settings).filter(line => !line.mark).flatMap(line => {
+export function plainText(sheet: NodeHtml, settings: RepresentationSettings, title: string, artists: string, about: string): string {
+    const written = read(sheet, settings).filter(line => !line.mark).flatMap(line => {
         let chords = '', words = '';
         for (const piece of line.pieces) {
             if ('text' in piece) words += piece.text;
@@ -42,14 +37,19 @@ export function plainText(sheet: NodeHtml, settings: RepresentationSettings, tit
         }
         return chords && words.trim() ? [chords, words.trimEnd()] : [(chords || words).trimEnd()];
     });
-    return `${title}\n${artists}\n${about}\n\n${written.join('\n').trim()}\n\n${OURS}\n${link}\n`;
+    return `${title}\n${artists}\n${about}\n\n${written.join('\n').trim()}\n`;
+}
+
+/** The same as a file: with our name and the song's address at its end. */
+export function textFile(text: string, link: string): string {
+    return `${text}\n${OURS}\n${link}\n`;
 }
 
 export function chordPro(sheet: NodeHtml, settings: RepresentationSettings, { title, artists, key, capo, meter, tempo, link }: {
     title: string; artists: readonly string[]; key: string | null; capo: number; meter: string | null; tempo: number | null; link: string;
 }): string {
     const about: [string, string | number | null][] = [['title', title], ...artists.map(artist => ['artist', artist] as [string, string]), ['key', key], ['capo', capo || null], ['time', meter], ['tempo', tempo && Math.round(tempo)]];
-    const lines = linesOf(sheet, settings).filter(line => !line.mark).map(line => (line.title
+    const lines = read(sheet, settings).filter(line => !line.mark).map(line => (line.title
         ? `{comment: ${wordsOf(line).trim()}}`
         : line.pieces.map(piece => ('text' in piece ? piece.text : `[${piece.chord}]`)).join('').trimEnd()));
     return `${about.filter(([, value]) => value !== null).map(([name, value]) => `{${name}: ${value}}`).join('\n')}\n\n${lines.join('\n').trim()}\n\n{comment: ${OURS}, ${link}}\n`;

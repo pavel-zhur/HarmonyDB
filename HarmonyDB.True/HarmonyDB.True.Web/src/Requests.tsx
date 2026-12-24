@@ -148,9 +148,10 @@ export function Requests() {
                 {read === 'failed' && <p className="requests-failed">{t('requestsFailed')}</p>}
                 <ul>
                     {requests.slice(0, shown).map(request => (
+                        // (the spaces are for those who read the text alone, a search engine: on the page each stands in its place)
                         <li key={request.id}>
-                            <span className="requests-song">{request.song}</span>
-                            <span className={`requests-state requests-${request.state}`}>{t(request.state)}</span>
+                            <span className="requests-song">{request.song}</span>{' '}
+                            <span className={`requests-state requests-${request.state}`}>{t(request.state)}</span>{' '}
                             <span className="requests-who">
                                 {request.name && `${request.name}, `}
                                 <time dateTime={request.asked} suppressHydrationWarning>{ago(request.asked, language)}</time>

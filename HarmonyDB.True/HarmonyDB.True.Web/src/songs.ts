@@ -11,7 +11,7 @@ export interface Song {
     artists: string[];
     /** Its name in its address, one among its first artist's songs. */
     slug: string;
-    /** The language it is sung in ("en"); null when it is not known. */
+    /** The language it is sung in ("en"); null when it is not stated: a piece without words has none. */
     language: string | null;
     /** When it came to the list (ISO 8601). */
     added: string;
@@ -31,6 +31,9 @@ export interface Chords {
     sheet: Schemas['NodeHtml'] | null;
     /** Whether there is something told about the song (song/Commentary.tsx). */
     told: boolean;
+    /** Whether it has a score, and its recording to play with. */
+    score: boolean;
+    recording: boolean;
 }
 
 /** Each song's name in its address, by its id; of an artist's songs named alike the later ones get a number. */
@@ -76,6 +79,8 @@ async function chordsOf({ chordsId: id }: Song): Promise<Chords | null> {
         beatsPerMinute: facts?.bpm ?? null,
         sheet: chords.content?.sheet?.root ?? null,
         told: chords.header?.kinds.includes('commentary') ?? false,
+        score: chords.header?.kinds.includes('score') ?? false,
+        recording: chords.header?.kinds.includes('recording') ?? false,
     };
 }
 

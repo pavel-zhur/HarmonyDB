@@ -15,6 +15,7 @@ import { language } from './words.ts';
 import { Sheet } from './song/Sheet.tsx';
 import { Sign } from './song/signs.tsx';
 import { PaperName } from './song/PaperName.tsx';
+import { Plain } from './song/Plain.tsx';
 import { useStuck } from './song/stuck.ts';
 import { Tools, asRecorded, settingsOf, type Shown } from './song/Tools.tsx';
 import { views, type View } from './song/views.ts';
@@ -29,47 +30,56 @@ const keptChoice = (): Choice => JSON.parse(localStorage.getItem('song') ?? '{}'
 const keepChoice = (choice: Choice) => localStorage.setItem('song', JSON.stringify({ ...keptChoice(), ...choice }));
 
 export function SongPage() {
-    const { t } = useTranslation();
     const { artist, song: name } = useParams();
     const songs = useSongs();
 
     const song = Array.isArray(songs) ? songs.find(one => one.slug === name && slug(one.artists[0] ?? '') === artist) : undefined;
-    const named = song && { song: song.title, artist: song.artists.join(', ') };
-    useHead(named ? t('songHead', named) : t('noSong'), {
-        description: named && t('songSays', named),
-        about: song && { is: 'song', name: song.title, artists: song.artists.map(name => ({ name, address: artistAddress(name) })), language: song.language },
-        picture: song && songPictureAddress(song),
-        missing: !song,
-    });
-
-    if (songs === 'failed') return <main><p className="page-said">{t('songsFailed')}</p></main>;
+    if (song) return <Found song={song} />;
     if (!songs) return <main />;
-    if (!song) {
-        return (
-            <main>
-                <p className="page-said">{t('noSong')}</p>
-                <p><Link className="page-back" to={songsAddress}>{t('allSongs')}</Link></p>
-            </main>
-        );
-    }
-    return <Found song={song} />;
+    return <Missing failed={songs === 'failed'} />;
+}
+
+function Missing({ failed }: { failed: boolean }) {
+    const { t } = useTranslation();
+    useHead(t('noSong'), { missing: true });
+
+    if (failed) return <main><p className="page-said">{t('songsFailed')}</p></main>;
+    return (
+        <main>
+            <p className="page-said">{t('noSong')}</p>
+            <p><Link className="page-back" to={songsAddress}>{t('allSongs')}</Link></p>
+        </main>
+    );
 }
 
 function Found({ song }: { song: Song }) {
     const { t } = useTranslation();
-    const chords = useChords(song);
-
-    useEffect(() => {
-        countVisit(song.id);
-    }, [song]);
-
-    if (chords === 'failed') return <main><p className="page-said">{t('songsFailed')}</p></main>;
-
+    const read = useChords(song);
+    const chords = read === 'failed' ? null : read;
     const facts = chords && [
         chords.key && t('factKey', { key: chords.key }),
         chords.meter,
         chords.beatsPerMinute && t('factTempo', { number: Math.round(chords.beatsPerMinute) }),
     ].filter(Boolean).join(', ');
+
+    const named = { song: song.title, artist: song.artists.join(', ') };
+    useHead(t(song.language ? 'songHead' : 'songHeadNoWords', named), {
+        description: [
+            t(song.language ? 'songSays' : 'songSaysNoWords', named),
+            facts && `${facts}.`,
+            chords?.score && t('songHasScore'),
+            chords?.recording && t('songHasRecording'),
+        ].filter(Boolean).join(' '),
+        about: { is: 'song', name: song.title, artists: song.artists.map(name => ({ name, address: artistAddress(name) })), language: song.language },
+        picture: songPictureAddress(song),
+    });
+
+    useEffect(() => {
+        countVisit(song.id);
+    }, [song]);
+
+    if (read === 'failed') return <main><p className="page-said">{t('songsFailed')}</p></main>;
+
     const when = day(song.added, language);
 
     return (
@@ -165,6 +175,8 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                 {seen === 'text'
                     ? sheet && <Sheet sheet={sheet} settings={settings} onPlay={play} />
                     : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} told={told} onTold={setTold} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
+                {/* (a piece without words states no language) */}
+                {seen === 'text' && sheet && song.language && <Plain song={song} chords={chords} sheet={sheet} shown={shown} />}
             </section>
 
             {work && <work.Following view={view} box={box} />}
