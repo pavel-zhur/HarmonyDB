@@ -13,7 +13,7 @@ import type { NodeHtml, RepresentationSettings } from '../lib/representations';
 import { analysisQuery } from '../data/analysis';
 import { timelineChordAt } from '../analysis/sheetChord';
 import { forgetPlayedChord, playChord } from './sound';
-import { SheetLight, followTime, playsFrom, seek } from './time';
+import { SheetLight, followTime, playsFrom, seek, wordTimeAt } from './time';
 import './chords.css';
 
 export function ChordSheet({ sheet, settings, onChord, analysis }: {
@@ -66,8 +66,10 @@ export function ChordSheet({ sheet, settings, onChord, analysis }: {
             playChord(data, name, time !== null && playsFrom() ? Number(time) : null, analysisNotes(index));
             chordTap.current?.(index);
         }
+        const word = chord ? null : wordTimeAt(target, e.clientX, e.clientY);
         const timed = target.closest('[data-time]');
-        if (timed && timed !== box.current) seek(Number(timed.getAttribute('data-time')));
+        if (word !== null) seek(word);
+        else if (timed && timed !== box.current) seek(Number(timed.getAttribute('data-time')));
     };
 
     return <div ref={box} className="sheet" data-chords onClick={tap} dangerouslySetInnerHTML={{ __html: html }} />;

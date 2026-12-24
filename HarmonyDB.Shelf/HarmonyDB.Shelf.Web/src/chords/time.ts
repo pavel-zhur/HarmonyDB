@@ -99,7 +99,7 @@ export class SheetLight {
     constructor(private readonly element: HTMLElement) {
         this.chords = [...element.querySelectorAll('b.chord[data-time]')];
         this.chordTimes = this.chords.map(x => Number(x.getAttribute('data-time')));
-        this.words = [...element.querySelectorAll('span[data-time]:not(.chords-line):not(.sheet-mark)')];
+        this.words = [...element.querySelectorAll(timedWords)];
         this.wordTimes = this.words.map(x => Number(x.getAttribute('data-time')));
         this.wordEnds = this.words.map(x => (x.hasAttribute('data-end') ? Number(x.getAttribute('data-end')) : null));
     }
@@ -128,17 +128,36 @@ export class SheetLight {
     }
 }
 
+/** The words of a sheet that have their time. */
+const timedWords = 'span[data-time]:not(.chords-line):not(.sheet-mark)';
+
 const sungName = 'sung';
 const highlights = (globalThis as { CSS?: { highlights?: Map<string, unknown> } }).CSS?.highlights;
 const HighlightOf = (globalThis as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
 
-/** The word being sung, as a highlight: its timed span and what follows it of the same word (outside the chords). */
+/** The word being sung, as a highlight. */
 function sing(word: Element | null): void {
     if (!highlights || !HighlightOf) return;
     if (!word) {
         highlights.delete(sungName);
         return;
     }
+    highlights.set(sungName, new HighlightOf(...textOf(word)));
+}
+
+/**
+ * internal: the time of the timed word at a point of the window, the rest of it that a chord over it cut off being the
+ * word too; null when no such word is there. `target`: the element at the point.
+ */
+export function wordTimeAt(target: Element, x: number, y: number): number | null {
+    const words = target.closest('.chords-line')?.querySelectorAll(timedWords) ?? [];
+    const word = [...words].find(one => textOf(one).some(range => [...range.getClientRects()]
+        .some(({ left, right, top, bottom }) => x >= left && x < right && y >= top && y < bottom)));
+    return word ? Number(word.getAttribute('data-time')) : null;
+}
+
+/** The text of a timed word: its span and what follows it of the same word (outside the chords). */
+function textOf(word: Element): Range[] {
     const ranges: Range[] = [];
     const whole = document.createRange();
     whole.selectNodeContents(word);
@@ -158,5 +177,5 @@ function sing(word: Element | null): void {
             break;
         }
     }
-    highlights.set(sungName, new HighlightOf(...ranges));
+    return ranges;
 }
