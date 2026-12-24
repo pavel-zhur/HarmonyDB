@@ -30,6 +30,7 @@ const ru: Words = {
     notFound: 'Такой песни пока нет.',
     order: 'Порядок',
     order_popular: 'Популярные',
+    order_new: 'Новые',
     order_artist: 'По исполнителю',
     order_language: 'По языкам',
     order_none: 'Остальные',
