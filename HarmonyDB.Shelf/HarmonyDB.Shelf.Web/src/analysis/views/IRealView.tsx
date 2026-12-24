@@ -2,16 +2,26 @@
 // under its section's mark, each chord in the cell of its beat, a slash where the chord before goes on; the meter where
 // it changes, the key and the tempo where they change; the bar that sounds lit, a line going through its cells, a tap plays from a bar. A chord too
 // wide for its cells is drawn narrower, step by step: its bass under it, its kind on two lines, its kind smaller, and
-// only then its root smaller. When the analysis has its iReal Pro chart, it opens in the app.
+// only then its root smaller. It opens in the app: the analysis's own iReal Pro chart, or what is drawn here, written so.
 
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { chordNameHtml, useChordsView } from '../../chords/view';
+import type { NoteAlteration } from '../../lib/common/HarmonyDB.Common/NoteAlteration';
+import { RepresentationSettings } from '../../lib/representations';
+import { chordName, chordNameHtml, useChordsView } from '../../chords/view';
 import { analysisPlayer, useAnalysisClock } from '../clock';
 import { beatIn } from '../head';
 import { barAt, type Piece } from '../piece';
 import { useChangeWords } from '../marks';
 import { cellPlace, chordPieces, irealBass, kindLines, rowsOf, writtenBars, type Entry, type WrittenBar } from './ireal';
+import { irealText } from './irealText';
+
+/** The piece as iReal Pro's text, in the key it is shown in: so many semitones from its own, in these signs. */
+export function irealShown(piece: Piece, about: { title: string; artists: string[] }, transpose: number, alteration: NoteAlteration | null): string {
+    // (the kinds of the chords as the analysis names them)
+    const names = new RepresentationSettings({ transpose, alteration });
+    return irealText(piece, { ...about, name: chord => chordName(chord, names) });
+}
 
 /** A section's mark: the intro "i", the others a letter each label, in the order the labels come; at its part's first bar. */
 function marksOf(piece: Piece): Map<number, string> {
@@ -165,6 +175,8 @@ export function IRealView({ piece, link, title, artists, zoom }: { piece: Piece;
         );
     };
 
+    const app = useMemo(() => link ?? irealShown(piece, { title, artists }, view.transpose, view.alteration), [link, piece, title, artists, view]);
+
     const first = piece.changes[0];
     return (
         <div className="an-irv" ref={root}>
@@ -179,11 +191,9 @@ export function IRealView({ piece, link, title, artists, zoom }: { piece: Piece;
                     {row.widths.slice(row.bars.length).map((_, i) => <span key={`blank${i}`} className="an-irblank" aria-hidden="true" />)}
                 </div>
             ))}
-            {link && (
-                <p className="muted small an-irlink">
-                    {t('analysis.irealOpen')} <a href={link}>{t('analysis.irealOpenLink')}</a>
-                </p>
-            )}
+            <p className="muted small an-irlink">
+                {t('analysis.irealOpen')} <a href={app}>{t('analysis.irealOpenLink')}</a>
+            </p>
         </div>
     );
 }

@@ -31,6 +31,8 @@ export interface Chords {
     sheet: Schemas['NodeHtml'] | null;
     /** Whether there is something told about the song (song/Commentary.tsx). */
     told: boolean;
+    /** Whether it has an arrangement: its words by their syllables, with its chords. */
+    arrangement: boolean;
     /** Whether it has a score, and its recording to play with. */
     score: boolean;
     recording: boolean;
@@ -79,6 +81,7 @@ async function chordsOf({ chordsId: id }: Song): Promise<Chords | null> {
         beatsPerMinute: facts?.bpm ?? null,
         sheet: chords.content?.sheet?.root ?? null,
         told: chords.header?.kinds.includes('commentary') ?? false,
+        arrangement: chords.header?.kinds.includes('arrangement') ?? false,
         score: chords.header?.kinds.includes('score') ?? false,
         recording: chords.header?.kinds.includes('recording') ?? false,
     };

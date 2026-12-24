@@ -1,5 +1,6 @@
 // The analysis written as an iReal Pro chart, and laid out in rows: what the iReal Pro view draws. Data in, data out.
 //
+//   barEntries(piece)        → Entry[][]: every bar's chords, and where each begins in it
 //   writtenBars(piece)       → WrittenBar[]: every bar's cells, the meter where it changes, its fermatas
 //   rowsOf(bars)             → Row[]: the bars in rows of sixteen cells, a part beginning a row
 //   chordPieces(html)        → { root, kind, bass }: a chord's name as the sheet draws it (chords/view.tsx,
@@ -106,6 +107,15 @@ function entriesOf(bar: Bar, before: Part | null): Entry[] {
     return out;
 }
 
+export function barEntries(piece: Piece): Entry[][] {
+    let before: Part | null = null;
+    return piece.bars.map(bar => {
+        const entries = entriesOf(bar, before), last = bar.parts[bar.parts.length - 1]?.at(-1) ?? null;
+        before = last?.chord ? last : null;
+        return entries;
+    });
+}
+
 /**
  * The bar's `count` cells: each entry in the cell of its beat — those on a beat first, then those later in a beat in
  * the cell after it where that is free; an entry held from the bar before not written (but where the bar holds it
@@ -140,22 +150,19 @@ function partStarts(piece: Piece): number[] {
 
 export function writtenBars(piece: Piece): WrittenBar[] {
     const starts = partStarts(piece), out: WrittenBar[] = [];
-    let before: Part | null = null, meter: WrittenMeter | null = null, part = -1;
-    const entriesByBar: Entry[][] = [];
-    for (const bar of piece.bars) {
+    let meter: WrittenMeter | null = null, part = -1;
+    const entriesByBar = barEntries(piece);
+    piece.bars.forEach((bar, b) => {
         const start = starts.includes(bar.index);
         if (start) part++;
-        const entries = entriesOf(bar, before);
+        const entries = entriesByBar[b]!;
         // (a part begins by naming its chord)
         if (start && entries[0]) entries[0].held = false;
-        const lastBeat = bar.parts[bar.parts.length - 1];
-        const last = lastBeat?.[lastBeat.length - 1] ?? null;
-        before = last?.chord ? last : null;
 
         const own = irealMeter(bar.timeSignature), changed = !!own && (!meter || own.top !== meter.top || own.bottom !== meter.bottom);
         if (changed) meter = own;
         // a chord the bar before could not write at its end, that this bar begins holding, is written in its first cell
-        const prev = out[out.length - 1], prevEntries = entriesByBar[entriesByBar.length - 1];
+        const prev = out[out.length - 1], prevEntries = entriesByBar[b - 1];
         const end = prev?.left[prev.left.length - 1];
         const pushed = end && end === prevEntries?.[prevEntries.length - 1] ? end.name : null;
         const { cells, left } = cellsOf(bar, entries, pushed, cellCount(meter));
@@ -171,9 +178,8 @@ export function writtenBars(piece: Piece): WrittenBar[] {
             if (cell && cell !== 'slash') cell.fermata = true;
             else fermata = true;
         }
-        entriesByBar.push(entries);
         out.push({ bar, part, start, cells, left, meter: changed ? own : null, fermata });
-    }
+    });
     return out;
 }
 

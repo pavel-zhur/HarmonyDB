@@ -23,4 +23,6 @@ public record Content
     public Recording? Recording { get; init; }
 
     public Commentary? Commentary { get; init; }
+
+    public Arrangement? Arrangement { get; init; }
 }

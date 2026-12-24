@@ -131,7 +131,7 @@ export const music = {
         analysisRecording: 'the analysed recording',
     },
     analysis: {
-        views: { text: 'Text', time: 'Chords', grid: 'Grid', lead: 'Lead sheet', ireal: 'iReal Pro', band: 'Band chart', score: 'Score', notes: 'Notes' },
+        views: { text: 'Text', arrangement: 'Arrangement', time: 'Chords', grid: 'Grid', lead: 'Lead sheet', ireal: 'iReal Pro', band: 'Band chart', score: 'Score', notes: 'Notes' },
         hint: {
             ours: 'An analysis of this recording.',
             wrong: 'Wrong somewhere?',
@@ -158,6 +158,24 @@ export const music = {
             also: 'also {{chords}}',
             held: 'The chord goes on',
             foreign: 'Not in iReal Pro’s notation: drawn as written',
+        },
+        page: {
+            asSounds: 'As it sounds',
+            capo: 'capo {{fret}}',
+            noCapo: 'capo off',
+            still: 'Struck before, and still sounds',
+            unsure: 'Not certain: or {{others}}',
+            second: 'Two voices sing this together',
+            swing: { none: 'straight', noneSaid: 'straight rhythm', eighths: 'swing', eighthsSaid: 'swing: the eighths are uneven', sixteenths: 'swing 16', sixteenthsSaid: 'swing: the sixteenths are uneven' },
+            slowing: 'rit.', slowingSaid: 'slows down',
+            quickening: 'accel.', quickeningSaid: 'quickens',
+            fade: 'fade out', fadeSaid: 'from here the sound fades away',
+            relations: {
+                together: 'With the syllable', anticipation: 'The syllable comes a little before the chord', laidBack: 'The syllable comes a little after the chord',
+                held: 'While the syllable is held', melisma: 'While the syllable is sung over several notes', release: 'As the syllable ends',
+                leadIn: 'Before the syllable', rest: 'In a pause of the voice', after: 'After the syllable', alone: 'While the voice is silent',
+            },
+            parts: { intro: 'Intro', verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge', instrumental: 'Instrumental', solo: 'Solo', break: 'Break', outro: 'Outro' },
         },
         roll: {
             label: 'The notes over time',
@@ -193,7 +211,7 @@ export const music = {
             notes: 'Notes',
             noNotes: 'Not every chord has its notes written, so the chords are not written as notes. Choose slashes.',
             fontFailed: 'The music font could not be loaded, so the lead sheet is not drawn.',
-            free: 'free',
+            said: { free: 'free', straight: 'Straight', eighths: 'Swing', sixteenths: 'Swing 16ths', slowing: 'rit.', quickening: 'accel.', fade: 'fade out' },
             beat: 'Bar {{bar}}, beat {{beat}}',
         },
     },

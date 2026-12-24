@@ -28,4 +28,7 @@ public enum ContentKind
 
     /// <summary>What is told about the song and its analysis, in one language or several.</summary>
     Commentary,
+
+    /// <summary>The song written out whole: its bars, its chords in variants, its page of words with the chords.</summary>
+    Arrangement,
 }

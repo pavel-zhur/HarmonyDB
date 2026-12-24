@@ -18,7 +18,7 @@ export type Recording = Schemas['SourceV2Recording'];
 export type ChordsKind = Schemas['ChordsKind'];
 
 /** The kinds the views of an analysis read. */
-export const analysisKinds: ChordsKind[] = ['timeline', 'lyrics', 'notes', 'score', 'chart', 'recording'];
+export const analysisKinds: ChordsKind[] = ['timeline', 'lyrics', 'notes', 'score', 'chart', 'recording', 'arrangement'];
 
 /** Whether an item of chords is an analysis: it has a time line. */
 export function isAnalysis(kinds: readonly ChordsKind[] | null | undefined): boolean {

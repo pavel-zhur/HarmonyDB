@@ -119,6 +119,7 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
                     Chart = Get<Chart>(ContentKind.Chart),
                     Recording = Get<Recording>(ContentKind.Recording),
                     Commentary = Get<Commentary>(ContentKind.Commentary),
+                    Arrangement = Get<Arrangement>(ContentKind.Arrangement),
                 },
             };
         }).ToList();

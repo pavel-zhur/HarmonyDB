@@ -83,11 +83,12 @@ export function Download({ song, chords, sheet, shown, view, told, draw, work, o
     const rows: [What, Format[]][] = !there ? [] : ([
         ['text', sheet ? ['pdf', 'png', 'txt', 'cho'] : []],
         ['words', there.words ? ['lrc'] : []],
+        ['arrangement', there.has.arrangement ? ['pdf', 'png'] : []],
         ['time', ['pdf', 'png']],
         ['grid', ['pdf', 'png']],
         ['lead', ['pdf', 'png']],
         ['ireal', ['pdf', 'png', ...there.ireal ? ['html' as const] : []]],
-        ['band', there.has.band ? ['pdf', 'png'] : []],
+        ['band', ['pdf', 'png']],
         ['score', there.has.score ? ['pdf', 'png', 'musicxml', ...there.midi ? ['mid' as const] : []] : []],
         ['commentary', there.told ? ['pdf', 'png', 'md'] : []],
         ['chordFiles', there.chords ? ['json', 'musicxml', 'mid'] : []],
@@ -118,7 +119,7 @@ export function Download({ song, chords, sheet, shown, view, told, draw, work, o
         if (sheet && wanted('text', 'txt')) add('text', 'txt', textFile(plainOf({ song, chords, sheet, shown }, t), link));
         if (sheet && wanted('text', 'cho')) add('text', 'cho', chordPro(sheet, settings, { title: song.title, artists: song.artists, key, capo: shown.capo, meter: chords.meter, tempo: chords.beatsPerMinute, link }));
         if (wanted('words', 'lrc')) add('words', 'lrc', lrc(there!.words!, song.title, artists));
-        if (wanted('ireal', 'html')) add('ireal', 'html', irealFile(there!.ireal!, title));
+        if (wanted('ireal', 'html')) add('ireal', 'html', irealFile(there!.ireal!(shown.tone, shown.alteration), title));
         if (wanted('score', 'musicxml')) add('score', 'musicxml', there!.musicXml(shown.tone, shown.alteration));
         if (wanted('commentary', 'md')) add('commentary', 'md', there!.told!(told));
         if (wanted('chordFiles', 'json')) add('chordFiles', 'json', there!.chords!.json(shown.tone, shown.alteration));

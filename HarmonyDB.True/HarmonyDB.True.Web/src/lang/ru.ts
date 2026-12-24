@@ -42,6 +42,7 @@ const ru: Words = {
     workedOut: 'Разбор от {{when}}',
     workedOutBy: 'Разбор: {{who}}, {{when}}',
     view_text: 'Текст',
+    view_arrangement: 'Аранжировка',
     view_time: 'Таймлайн',
     view_grid: 'Сетка',
     view_lead: 'Лид-шит',

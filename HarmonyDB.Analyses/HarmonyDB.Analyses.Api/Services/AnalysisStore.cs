@@ -143,6 +143,7 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
                 [ContentKind.Chart] = content.Chart,
                 [ContentKind.Recording] = content.Recording,
                 [ContentKind.Commentary] = content.Commentary,
+                [ContentKind.Arrangement] = content.Arrangement,
             };
 
             foreach (var (kind, value) in kinds)

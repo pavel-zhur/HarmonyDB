@@ -8,6 +8,7 @@
 //   rhythm.ts    the written lengths: what fills a bar, beat by beat, as note values, rests and ties
 //   voicing.ts   a chord's written notes on the staff, and the accidentals a bar needs for them
 //   notation.ts  the engraving of one note or rest, of beams, ties and tuplet figures
+//   sung.ts      an arrangement's syllables, and what it says of the music
 //   layout.ts    the engraving for one width: every position, the lines' breaks
 //   render.ts    the SVG
 //   names.ts     the names of chords and keys, as the chord sheet names them now
@@ -22,7 +23,8 @@ import { barAt, type Piece } from '../../piece';
 import { useRedraw } from '../../redraw';
 import { MUSIC_FONT } from './glyphs';
 import { layoutSheet, xIn, type Writing } from './layout';
-import { musicOf, type Music } from './music';
+import type { Arrangement } from '../arrangement/read';
+import { musicOf, type Music, type Said } from './music';
 import { useNames } from './names';
 import { renderSheet, type BarRef, type SheetWords } from './render';
 import './lead.css';
@@ -42,10 +44,10 @@ function storedWriting(): Writing {
 
 interface Drawn { width: number; zoom: number; music: Music; writing: Writing; words: SheetWords; bars: BarRef[] }
 
-export function LeadView({ piece, lyrics, zoom }: { piece: Piece; lyrics: Lyrics | null; zoom: number }) {
+export function LeadView({ piece, lyrics, arrangement, zoom }: { piece: Piece; lyrics: Lyrics | null; arrangement: Arrangement | null; zoom: number }) {
     const { t } = useTranslation();
     const names = useNames();
-    const music = useMemo(() => musicOf(piece, lyrics, names), [piece, lyrics, names]);
+    const music = useMemo(() => musicOf(piece, lyrics, names, arrangement), [piece, lyrics, names, arrangement]);
     const [chosen, setChosen] = useState<Writing>(storedWriting);
     // (the written notes are in the key the chords are given in: in another key, slashes)
     const notesPossible = music.written && !names.transposed;
@@ -73,7 +75,7 @@ export function LeadView({ piece, lyrics, zoom }: { piece: Piece; lyrics: Lyrics
         };
     }, []);
 
-    const words = useMemo<SheetWords>(() => ({ free: t('analysis.lead.free'), beat: (bar, beat) => t('analysis.lead.beat', { bar, beat }) }), [t]);
+    const words = useMemo<SheetWords & { said: (said: Said) => string }>(() => ({ said: said => t(`analysis.lead.said.${said}`), beat: (bar, beat) => t('analysis.lead.beat', { bar, beat }) }), [t]);
     const box = useRef<HTMLDivElement>(null);
     const drawn = useRef<Drawn | null>(null);
     const lit = useRef({ bar: -1, beat: -1 });
@@ -105,7 +107,7 @@ export function LeadView({ piece, lyrics, zoom }: { piece: Piece; lyrics: Lyrics
             }
             return w;
         };
-        const sheet = layoutSheet(music, { width, space: SPACE * zoom, measure, writing });
+        const sheet = layoutSheet(music, { width, space: SPACE * zoom, measure, writing, said: words.said });
         const out = renderSheet(sheet, music, words);
         el.replaceChildren(...out.systems.map((system, i) => {
             const row = document.createElement('div');

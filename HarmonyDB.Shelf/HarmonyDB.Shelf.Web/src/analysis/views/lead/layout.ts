@@ -1,10 +1,11 @@
 // The engraving: where everything of the lead sheet goes, for one width. Data in, data out; no DOM. Text is measured
 // through the `measure` it is given.
 //
-//   layoutSheet(music, { width, space, measure, writing }) → Engraving
+//   layoutSheet(music, { width, space, measure, writing, said }) → Engraving
 //     width     the width to fill, px
 //     space     one staff space, px; every other size follows from it
 //     measure   (text, px, weight) → width of the text in px
+//     said      what is written for a thing said over a bar ("rit.")
 //     writing   "slashes": a chord is a rhythm slash of its length; "notes": the chord's own notes
 //
 // The rules:
@@ -13,7 +14,9 @@
 //     wider than a line even so stands alone on its line, wider than the view.
 //   - A note stands at the beat it begins on, however long it lasts.
 //   - A chord symbol stands exactly at its beat. Words stand at the moment they are sung and give way to each other by
-//     the least total shift.
+//     the least total shift: the vowel sung stands there. The syllables of a word are joined by hyphens, more of them over
+//     a longer way; a word whose last syllable is held a beat or more has a line after it, as far as it is held, over a
+//     line's end too. Words sung while others are stand a row below; what two voices sing together has a line over it.
 //   - Chord symbols stand on one line above the system (two where one comes less than half a beat after the other) and
 //     the words on one below it; both move away from the staff as far as the system's notes, stems, ties and fermatas
 //     need.
@@ -22,7 +25,7 @@
 
 import { GLYPH, LINE, timeDigits, type GlyphName } from './glyphs';
 import { AFTER_CLEF, AFTER_KEY, CLEF_LEFT, keySigns, signsWidth, type KeySign } from './key';
-import type { Music, MusicBar, ChordEvent, Word } from './music';
+import type { Music, MusicBar, ChordEvent, Said, Word } from './music';
 import { beam, headsOf, shape, stemGoesUp, tie, tupletFigure, type HeadIn, type Mark, type Part, type Placed } from './notation';
 import type { Note } from './rhythm';
 import { accidentalsOf, keyAlters } from './voicing';
@@ -63,6 +66,12 @@ const BEAT_TIGHT = 3.0, BEAT_COMFORT = 7.0;
 const CHORD_GAP = 1.2;           // least space between two chord symbols
 const WORD_GAP = 0.3;            // added to a space of the lyric font between two words
 const WORD_ROOM = 1.12;          // a comfortable bar is this much wider than its words
+const WORD_SPAN = 0.5;           // the words in a stretch of half a beat or longer have room in it
+const WORD_ROW = 1.35;           // from one row of words to the next, of the words' size
+const HYPHEN_PAD = 0.25;         // least room on each side of a hyphen
+const HYPHEN_EVERY = 11;         // a way longer than this has another hyphen
+const HOLD_BEATS = 1, HOLD_LEAST = 1.5, HOLD_GAP = 0.35;     // a held syllable's line: how long it is held at least, how long the line is, how far from the word
+const SECOND_LINE = 0.92;        // the line over what two voices sing together: this far above the words' foot, in their size
 const MAX_BARS = 16;
 
 export type Measure = (text: string, px: number, weight: number) => number;
@@ -121,17 +130,17 @@ function symbolOf(event: ChordEvent, sizes: Sizes, measure: Measure): { runs: Te
 
 /**
  * Places boxes of given widths on a line as near as possible to where each wants to start (least sum of squared shifts),
- * in order, at least `gap` apart, inside [lo, hi]. With the widths taken out this is an isotonic regression, solved by
+ * in order, at least each its `gap` before the next, inside [lo, hi]. With the widths taken out this is an isotonic regression, solved by
  * pooling neighbours that are out of order.
  */
-function placeInOrder(items: { ideal: number; w: number }[], lo: number, hi: number, gap: number): number[] {
+function placeInOrder(items: { ideal: number; w: number; gap: number }[], lo: number, hi: number): number[] {
     const offsets: number[] = [];
     let acc = 0;
     for (const it of items) {
         offsets.push(acc);
-        acc += it.w + gap;
+        acc += it.w + it.gap;
     }
-    const total = acc - gap, blocks: { sum: number; count: number }[] = [];
+    const total = acc - (items.at(-1)?.gap ?? 0), blocks: { sum: number; count: number }[] = [];
     items.forEach((it, i) => {
         blocks.push({ sum: it.ideal - offsets[i]!, count: 1 });
         while (blocks.length > 1) {
@@ -193,13 +202,16 @@ export interface System {
     /** the line's key signature: the key in force at its first bar */
     keySigns: PlacedSign[];
     chords: { bar: number; x: number; y: number; runs: TextRun[]; reminder: boolean }[];
-    words: { bar: number; text: string; x: number; y: number }[];
+    words: { bar: number; text: string; x: number; y: number; wordless: boolean }[];
+    hyphens: { bar: number; x: number; y: number }[];
+    /** the lines: after a held syllable, and over what two voices sing together */
+    lines: { bar: number; x: number; y: number; w: number }[];
     joins: Join[];
     section: { x: number; y: number; w: number; h: number; textX: number; textY: number; runs: TextRun[] } | null;
     number: { text: string; x: number; y: number } | null;
-    tempos: { bar: number; x: number; y: number; bpm: number; unit: number; dotted: boolean }[];
-    /** the word over a free bar */
-    texts: { bar: number; x: number; y: number }[];
+    tempos: { bar: number; x: number; y: number; bpm: number; unit: number; dotted: boolean; pale: boolean }[];
+    /** what is said over a bar: free, swing, rit. … */
+    texts: { bar: number; x: number; y: number; text: string; said: Said }[];
     /** the next line's new time signature, repeated after this line's last barline */
     warning: (TimeSig & { bar: number }) | null;
     /** the same of the next line's new key signature, with its naturals */
@@ -220,7 +232,8 @@ interface BarInfo {
     keyW: number;
     events: ChordMark[];
     reminder: ChordMark | null;
-    words: { word: Word; w: number }[];
+    /** each with its width, the room after it, and how far before its place it begins */
+    words: { word: Word; w: number; gap: number; left: number }[];
     textW: number;
     marks: Mark[];
 }
@@ -258,7 +271,7 @@ function beamsOf(notes: Note[]): (number[] | null)[] {
     return of;
 }
 
-export function layoutSheet(music: Music, o: { width: number; space: number; measure: Measure; writing: Writing }): Engraving {
+export function layoutSheet(music: Music, o: { width: number; space: number; measure: Measure; writing: Writing; said: (said: Said) => string }): Engraving {
     const S = o.space, sizes = sizesFor(S), measure = o.measure, bars = music.bars, N = bars.length;
     const sheet: Engraving = { width: o.width, sizes, systems: [] };
     if (!N) return sheet;
@@ -276,6 +289,7 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
     };
     const finalBarline = (LINE.thin + LINE.separation + LINE.thick) * S;
     const wordGap = measure(' ', sizes.lyric, 400) + WORD_GAP * S;
+    const hyphenW = measure('-', sizes.lyric, 400), hyphenGap = hyphenW + 2 * HYPHEN_PAD * S;
 
     // What is written on the staff for a bar: every note and rest of it, engraved; the accidentals against the key
     // signature in force in it.
@@ -317,12 +331,13 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
         const reminder: ChordMark | null = mb.sounding && !(events.length && events[0]!.pos === 0)
             ? { pos: 0, symbol: symbolOf(mb.sounding, sizes, measure), event: mb.sounding, reminder: true }
             : null;
-        let textW = 0;
+        const rowW: number[] = [];
         const words = mb.words.map(w => {
-            const ww = measure(w.text, sizes.lyric, 400);
-            textW += ww + wordGap;
-            return { word: w, w: ww };
+            const ww = measure(w.text, sizes.lyric, 400), gap = w.goesOn ? hyphenGap : wordGap;
+            rowW[w.row] = (rowW[w.row] ?? 0) + ww + gap;
+            return { word: w, w: ww, gap, left: w.lead ? measure(w.lead, sizes.lyric, 400) : 0 };
         });
+        const textW = Math.max(0, ...rowW.map(w => w ?? 0));
         return { n: mb.beats.length, sig, sigW, key, keyW, events, reminder, words, textW, marks: marksOf(mb) };
     });
     const at = (b: number): BarInfo => info[b]!;
@@ -358,12 +373,25 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
         ev.forEach((a, i) => rows.push(i > 0 && rows[i - 1] === 0 && a.pos - ev[i - 1]!.pos < 0.5 - 1e-6 ? 1 : 0));
         return rows;
     };
+    const inRows = <T extends { word: Word }>(words: T[]): T[][] => {
+        const rows: T[][] = [];
+        for (const it of words) (rows[it.word.row] ??= []).push(it);
+        return Array.from(rows, row => row ?? []);
+    };
     // The widths a bar needs, beat by beat: what stands in a stretch of it (two notes and the room between them, a chord
     // symbol and the next one on its row) asks that much room of each beat the stretch covers, in the share of the beat
     // it covers. `beats` is the least width of each beat, `tight` and `comfort` the bar's. They depend on whether it
     // starts a line (the chord still sounding is repeated there) and whether it ends one (its last chord symbol may not
     // run past the line's end, but may run over a barline into free space before the next bar's first chord).
+    // In a bar too wide for a line of its own the words have their room over longer stretches, up to the whole bar: they
+    // stand a little off their places, and the bar fits.
     const need = (b: number, first: boolean, last: boolean): Need => {
+        const made = needOf(b, first, last, WORD_SPAN), spans = [1, 2, at(b).n];
+        let fits = made;
+        while (first && last && fits.tight > roomOf(b) && spans.length) fits = needOf(b, first, last, spans.shift()!);
+        return fits;
+    };
+    const needOf = (b: number, first: boolean, last: boolean, span: number): Need => {
         const I = at(b), ev = eventsOf(b, first), lead = leadOf(b, first), beats: number[] = [];
         for (let k = 0; k < I.n; k++) beats.push(BEAT_TIGHT * S);
         const room = (a: number, z: number, width: number) => {
@@ -396,6 +424,20 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
                 over = headW(b + 1, false) + leadOf(b + 1, false) + (X.events[0]?.pos ?? X.n) * BEAT_TIGHT * S;
             }
             room(a.pos, I.n, w - over);
+        });
+        // the words: every stretch from one to another, half a beat long or more, holds those sung in it
+        inRows(I.words).forEach((row, r) => {
+            const next = !last && b + 1 < N ? inRows(at(b + 1).words)[r]?.[0] : undefined;
+            const over = !last && b + 1 < N ? headW(b + 1, false) + leadOf(b + 1, false) + (next ? next.word.pos : at(b + 1).n) * BEAT_TIGHT * S : 0;
+            const least = Math.max(WORD_SPAN, Math.min(span, I.n - (row[0]?.word.pos ?? 0)));
+            row.forEach((a, i) => {
+                let held = -a.left;
+                for (let k = i; k < row.length; k++) {
+                    held += row[k]!.w + row[k]!.gap;
+                    const end = row[k + 1], to = end ? end.word.pos : I.n;
+                    if (to - a.word.pos >= least - 1e-6) room(a.word.pos, to, held + (end ? end.left : (next?.left ?? 0) - over));
+                }
+            });
         });
         const fixed = headW(b, first) + lead;
         let sum = 0, comfortable = 0;
@@ -545,6 +587,8 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
 
     // --- the lines themselves
     let lastScale = 1.25;
+    // the words still held where a line ends, by their row: where each ends
+    let holding: (Word['end'] | undefined)[] = [];
     breaks.forEach(([j, lineEndBar], si) => {
         const needs: Need[] = [], line = lineOf(j, lineEndBar), room = roomOf(j);
         for (let b = j; b < lineEndBar; b++) needs.push(need(b, b === j, b === lineEndBar - 1));
@@ -627,15 +671,27 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
             }
         });
 
-        // Over the line: a tempo mark where the tempo is said — the beat's note and the number —, and the word over a
-        // free bar; at the line's start, or over the bar.
-        let top = 0;
+        // Over the line: a tempo mark where the tempo is said — the beat's note and the number —, and the words over a
+        // bar (free, swing, rit.); at the line's start, over the bar, or where in the bar it begins. None stands on another.
+        let top = 0, clear = 0;
+        const stand = (from: number, w: number) => {
+            const to = Math.max(clear, Math.min(from, x - w));
+            clear = to + w + S;
+            return to;
+        };
         const tempos: System['tempos'] = [], texts: System['texts'] = [];
         let section: System['section'] = null;
         places.forEach((place, pi) => {
             const mb = bar(j + pi), tx = pi === 0 ? 0.2 * S : place.x + 0.4 * S;
-            if (mb.tempo) tempos.push({ bar: j + pi, x: tx, y: top + 2.6 * S, bpm: mb.tempo.bpm, unit: mb.tempo.unit, dotted: mb.tempo.dotted });
-            if (mb.free) texts.push({ bar: j + pi, x: tx, y: top + 2.6 * S });
+            if (mb.tempo) {
+                const { bpm, unit, dotted, pale } = mb.tempo, note = unit === 2 ? GLYPH.metHalf : unit === 8 ? GLYPH.metEighth : GLYPH.metQuarter;
+                const w = (note.w + (dotted ? 0.25 + GLYPH.metDot.w : 0)) * sizes.tempoNote / 4 + 0.5 * S + measure(`= ${bpm}`, sizes.tempo, 400);
+                tempos.push({ bar: j + pi, x: stand(tx, w), y: top + 2.6 * S, bpm, unit, dotted, pale });
+            }
+            for (const { said, pos } of mb.texts) {
+                const text = o.said(said);
+                texts.push({ bar: j + pi, said, text, x: stand(pos ? xIn(place.beatX, pos) : tx, measure(text, sizes.tempo, 400)), y: top + 2.6 * S });
+            }
         });
         if (tempos.length || texts.length) top += 3.4 * S;
         const sectionName = bar(j).section;
@@ -665,7 +721,7 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
             });
         };
         const system: System = {
-            index: si, width: 0, height: 0, top, bottom: 0, staffTop, bars: [], chords: [], words: [], section, tempos, texts,
+            index: si, width: 0, height: 0, top, bottom: 0, staffTop, bars: [], chords: [], words: [], hyphens: [], lines: [], section, tempos, texts,
             clef: { glyph: clefName, x: CLEF_LEFT * S, y: staffTop + 3 * S },
             keySigns: signsAt(keySigns(0, signatureOf(j)), clefRight + AFTER_CLEF * S),
             joins: [
@@ -681,7 +737,7 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
             keyWarning: null,
         };
 
-        const wordItems: { ideal: number; w: number; word: Word; bar: number }[] = [];
+        const wordItems: { ideal: number; w: number; gap: number; word: Word; bar: number }[] = [];
         places.forEach((place, pi) => {
             const b = j + pi, I = at(b), keyW = pi === 0 ? 0 : I.keyW;
             system.bars.push({
@@ -699,7 +755,7 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
             evs.forEach((ev, ei) => {
                 system.chords.push({ bar: b, x: xIn(place.beatX, ev.pos), y: chordY - rows[ei]! * CHORD_ROW * S, runs: ev.symbol.runs, reminder: ev.reminder });
             });
-            for (const it of I.words) wordItems.push({ ideal: xIn(place.beatX, it.word.pos), w: it.w, word: it.word, bar: b });
+            for (const it of I.words) wordItems.push({ ideal: xIn(place.beatX, it.word.pos) - it.left, w: it.w, gap: it.gap, word: it.word, bar: b });
             if (place.warning) {
                 const next = at(b + 1);
                 let wx = place.x + place.w - place.warning;
@@ -721,12 +777,44 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
 
         // (the clef reaches 1.63 spaces below the staff; with its 8, 2.56)
         let bottom = Math.max(staffBottom + (slashes ? 1.75 : 2.7) * S, staffTop + (ink.bottom + 0.2) * S);
-        if (wordItems.length) {
+        const before = holding, right = system.width - places[places.length - 1]!.warning;
+        holding = [];
+        // One row of words: where each stands, the hyphens inside them, the lines after the held ones — of one the line above
+        // still holds here, too.
+        const layRow = (items: typeof wordItems, row: number, y: number) => {
+            // (words keep clear of the clef's tail, which hangs below the staff)
+            const xs = placeInOrder(items, clefRight + 0.4 * S, system.width);
+            const hold = (from: number, b: number, end: NonNullable<Word['end']>, until: number) => {
+                const here = end.bar < lineEndBar, to = Math.min(until, here ? xIn(places[end.bar - j]!.beatX, end.pos) : right);
+                if (to - from >= HOLD_LEAST * S) system.lines.push({ bar: b, x: from, y, w: to - from });
+                if (!here) holding[row] = end;
+            };
+            const still = before[row];
+            if (still) hold(places[0]!.x0, j, still, items.length ? xs[0]! - wordGap : right);
+            let over: System['lines'][number] | null = null;
+            items.forEach((it, k) => {
+                const { word } = it, from = xs[k]!, end = from + it.w, next = xs[k + 1];
+                system.words.push({ bar: it.bar, text: word.text, x: from, y, wordless: word.wordless });
+                if (!word.second) over = null;
+                else if (over && items[k - 1]!.word.line === word.line) over.w = end - over.x;
+                else system.lines.push(over = { bar: it.bar, x: from, y: y - SECOND_LINE * sizes.lyric, w: it.w });
+                if (word.goesOn) {
+                    const way = (next ?? Math.max(right, end + hyphenGap)) - end, count = Math.max(1, Math.floor(way / (HYPHEN_EVERY * S)));
+                    for (let n = 0; n < count; n++) system.hyphens.push({ bar: it.bar, x: end + way * (n + 0.5) / count - hyphenW / 2, y });
+                } else if (word.end && word.end.bar >= it.bar) {       // (one heard with a chord that comes after it may stand after its end)
+                    let beats = word.end.pos - word.pos;
+                    for (let b = it.bar; b < word.end.bar; b++) beats += at(b).n;
+                    if (beats >= HOLD_BEATS) hold(end + HOLD_GAP * S, it.bar, word.end, next === undefined ? right : next - wordGap);
+                }
+            });
+        };
+        if (wordItems.length || before.length) {
             const wordY = staffBottom + Math.max(WORD_LINE, ink.bottom - 4 + WORD_CLEAR) * S + sizes.lyric * 0.78;
-            // words keep clear of the clef's tail, which hangs below the staff
-            const xs = placeInOrder(wordItems, clefRight + 0.4 * S, system.width, wordGap);
-            wordItems.forEach((it, k) => system.words.push({ bar: it.bar, text: it.word.text, x: xs[k]!, y: wordY }));
-            bottom = Math.max(bottom, wordY + sizes.lyric * 0.3);
+            const rows = inRows(wordItems);
+            for (let row = 0; row < Math.max(rows.length, before.length); row++) {
+                layRow(rows[row] ?? [], row, wordY + row * sizes.lyric * WORD_ROW);
+                bottom = Math.max(bottom, wordY + (row * WORD_ROW + 0.3) * sizes.lyric);
+            }
         }
         system.bottom = bottom;
         system.height = bottom + 0.25 * S;

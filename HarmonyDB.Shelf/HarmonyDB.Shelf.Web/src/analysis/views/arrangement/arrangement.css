@@ -1,0 +1,36 @@
+/* The page of an arrangement: in a monospace, a place on a row being a column (layout.ts). */
+
+.ar-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ar-page { position: relative; font: calc(14px * var(--z, 1)) / 1.5 var(--mono); }
+.ar-probe { position: absolute; visibility: hidden; white-space: pre; }
+.ar-row { white-space: pre; }
+.ar-free { white-space: pre-wrap; }
+.ar-blank { height: 1em; }
+.ar-over { position: relative; height: 1.5em; }
+.ar-fly { position: absolute; top: 0; }
+.ar-page [data-t] { cursor: pointer; border-radius: 3px; }
+.ar-page [data-t]:focus-visible { outline: 2px solid var(--accent); }
+
+.ar-chord { color: var(--chord-ink); font-weight: 600; }
+.ar-chord sub, .ar-chord sup { font-size: inherit; vertical-align: baseline; }
+.ar-degree { font-size: .62em; font-weight: 500; color: var(--muted); margin-left: .3ch; vertical-align: super; line-height: 0; }
+.ar-chord.now, .ar-syllable.now { background: var(--accent); color: var(--on-accent); }
+.ar-chord.now .ar-degree { color: inherit; }
+/* struck before the part that begins here, and still sounding */
+.ar-still:not(.now) { opacity: .5; }
+
+.ar-heading { font-weight: 700; }
+.ar-change { padding: 0 .5ch; border-left: 2px solid var(--here); color: var(--here); font: 600 .8em var(--mono); }
+.ar-said { color: var(--muted); }
+.ar-pale { opacity: .55; }
+.ar-bold { font-weight: 700; }
+.ar-italic { font-style: italic; }
+.ar-underline { text-decoration: underline; }
+.ar-doubt { text-decoration: underline dotted var(--muted); text-underline-offset: .2em; }
+/* what two voices sing together */
+.ar-second { display: inline-block; line-height: 1.1; border-top: 1px solid var(--muted); }
+
+/* where the words part for a chord: a line where the voice holds the syllable, a hyphen in a word that parts only to make room */
+.ar-gap { display: inline-block; text-align: center; color: var(--muted); }
+.ar-hyphen::before { content: "-"; }
+.ar-line::before { content: ""; display: inline-block; width: 100%; vertical-align: .3em; border-top: 1px solid var(--muted); }

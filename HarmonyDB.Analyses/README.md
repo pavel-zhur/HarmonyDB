@@ -2,7 +2,7 @@
 
 The analyses of recordings as a source of the index (the source contract, version 2): an analysis with all it has —
 the sheet, the timeline, the words, the notes, the score, the charts, the recording and its separate instruments, what
-is told about it — is one item, open to all. Its ids begin with `ha-`. It keeps finished content and gives it as it was put; it builds
+is told about it, its arrangement (the song written out whole) — is one item, open to all. Its ids begin with `ha-`. It keeps finished content and gives it as it was put; it builds
 nothing and calls no one.
 
 A module of the common application (`OneShelf.Api`, path base `/analyses/api/`), kept apart from the others: its own

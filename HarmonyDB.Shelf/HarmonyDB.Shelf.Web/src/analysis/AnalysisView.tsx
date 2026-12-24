@@ -1,4 +1,4 @@
-// One view of an analysis, by its name: the chords on the time line, the grid of bars, the lead sheet, iReal Pro, the band
+// One view of an analysis, by its name: the arrangement, the chords on the time line, the grid of bars, the lead sheet, iReal Pro, the band
 // chart, the score, the notes. (The text with chords is the page's own: it is there before the analysis.) An open view
 // tells the player what it sounds as.
 //
@@ -21,11 +21,13 @@ import { TimePaper } from './views/TimePaper';
 import { GridView } from './views/GridView';
 import { IRealView } from './views/IRealView';
 import { BandView } from './views/BandView';
+import { bandChartOf } from './views/band';
 import './analysis.css';
 
 // the larger views (the score's engraver, the lead sheet with its music font, the notes) are loaded when their tab is
 // opened
 const ScoreView = lazy(() => import('./views/ScoreView'));
+const ArrangementView = lazy(() => import('./views/arrangement/ArrangementView').then(m => ({ default: m.ArrangementView })));
 const LeadView = lazy(() => import('./views/lead/LeadView').then(m => ({ default: m.LeadView })));
 const NotesView = lazy(() => import('./views/roll/NotesView').then(m => ({ default: m.NotesView })));
 
@@ -42,15 +44,15 @@ class ViewBoundary extends Component<{ failed: ReactNode; children: ReactNode },
     }
 }
 
-export const viewNames = ['text', 'time', 'grid', 'lead', 'ireal', 'band', 'score', 'notes'] as const;
+export const viewNames = ['text', 'arrangement', 'time', 'grid', 'lead', 'ireal', 'band', 'score', 'notes'] as const;
 export type ViewName = typeof viewNames[number];
 type Analysis = NonNullable<ReturnType<typeof useAnalysis>['data']>;
 
 export function hasView(analysis: Analysis | null, piece: Piece | null): Record<ViewName, boolean> {
     const content = analysis?.content, bars = !!piece?.bars.length;
     return {
-        text: true, time: !!piece, grid: bars, lead: bars, ireal: bars,
-        band: !!content?.chart?.bandChart?.parts.length, score: !!content?.score, notes: !!content?.notes?.parts.length,
+        text: true, arrangement: !!content?.arrangement, time: !!piece, grid: bars, lead: bars, ireal: bars,
+        band: bars, score: !!content?.score, notes: !!content?.notes?.parts.length,
     };
 }
 
@@ -70,15 +72,17 @@ export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1,
     const { t } = useTranslation();
     const { content, header } = analysis, paper = useOnPaper();
     const notes = useMemo(() => content?.notes && movedNotes(content.notes, tone), [content, tone]);
+    const band = useMemo(() => content?.chart?.bandChart ?? bandChartOf(piece), [content, piece]);
     return (
         <ViewBoundary key={name} failed={<p className="failed">{t('analysis.viewFailed')}</p>}>
             <Suspense fallback={<p className="loading">{t('common.loading')}</p>}>
                 <div className="an-view" style={{ '--z': zoom } as CSSProperties}>
                     {name === 'time' && (paper ? <TimePaper piece={piece} /> : <TimeView piece={piece} />)}
+                    {name === 'arrangement' && content?.arrangement && <ArrangementView arrangement={content.arrangement} zoom={zoom} />}
                     {name === 'grid' && <GridView piece={piece} zoom={zoom} />}
-                    {name === 'lead' && <LeadView piece={piece} lyrics={content?.lyrics ?? null} zoom={zoom} />}
+                    {name === 'lead' && <LeadView piece={piece} lyrics={content?.lyrics ?? null} arrangement={content?.arrangement ?? null} zoom={zoom} />}
                     {name === 'ireal' && <IRealView piece={piece} link={content?.chart?.iReal ?? null} title={header?.title ?? ''} artists={header?.artists ?? []} zoom={zoom} />}
-                    {name === 'band' && content?.chart?.bandChart && <BandView chart={content.chart.bandChart} zoom={zoom} />}
+                    {name === 'band' && <BandView chart={band} zoom={zoom} />}
                     {name === 'score' && content?.score && <ScoreView score={content.score} zoom={zoom} tone={tone} />}
                     {name === 'notes' && notes && <NotesView notes={notes} tone={tone} piece={piece} chordsId={chordsId} share={share} />}
                 </div>

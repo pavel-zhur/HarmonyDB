@@ -135,7 +135,7 @@ export const music = {
         analysisRecording: 'разобранная запись',
     },
     analysis: {
-        views: { text: 'Текст', time: 'Аккорды', grid: 'Сетка', lead: 'Мелодия с аккордами', ireal: 'iReal Pro', band: 'Бэнд-чарт', score: 'Партитура', notes: 'Ноты' },
+        views: { text: 'Текст', arrangement: 'Аранжировка', time: 'Аккорды', grid: 'Сетка', lead: 'Мелодия с аккордами', ireal: 'iReal Pro', band: 'Бэнд-чарт', score: 'Партитура', notes: 'Ноты' },
         hint: {
             ours: 'Разбор этой записи.',
             wrong: 'Где-то ошибка?',
@@ -162,6 +162,24 @@ export const music = {
             also: 'ещё {{chords}}',
             held: 'Аккорд продолжается',
             foreign: 'Такого нет в записи iReal Pro: как написано',
+        },
+        page: {
+            asSounds: 'Как звучит',
+            capo: 'каподастр {{fret}}',
+            noCapo: 'без каподастра',
+            still: 'Взят раньше и ещё звучит',
+            unsure: 'Не точно: или {{others}}',
+            second: 'Здесь поют два голоса сразу',
+            swing: { none: 'ровно', noneSaid: 'ровный ритм', eighths: 'свинг', eighthsSaid: 'свинг: восьмые неровные', sixteenths: 'свинг 16', sixteenthsSaid: 'свинг: шестнадцатые неровные' },
+            slowing: 'rit.', slowingSaid: 'замедляется',
+            quickening: 'accel.', quickeningSaid: 'ускоряется',
+            fade: 'fade out', fadeSaid: 'отсюда звук постепенно стихает',
+            relations: {
+                together: 'Вместе со слогом', anticipation: 'Слог чуть раньше аккорда', laidBack: 'Слог чуть позже аккорда',
+                held: 'Пока тянется слог', melisma: 'Пока слог поётся на нескольких нотах', release: 'Когда слог кончается',
+                leadIn: 'Перед слогом', rest: 'В паузе голоса', after: 'После слога', alone: 'Пока голос молчит',
+            },
+            parts: { intro: 'Вступление', verse: 'Куплет', chorus: 'Припев', bridge: 'Бридж', instrumental: 'Инструментал', solo: 'Соло', break: 'Брейк', outro: 'Концовка' },
         },
         roll: {
             label: 'Ноты во времени',
@@ -197,7 +215,7 @@ export const music = {
             notes: 'Ноты',
             noNotes: 'Не у всех аккордов записаны ноты, поэтому нотами их не написать. Выберите слэши.',
             fontFailed: 'Нотный шрифт не загрузился, поэтому лидшит не нарисован.',
-            free: 'свободно',
+            said: { free: 'свободно', straight: 'Ровно', eighths: 'Свинг', sixteenths: 'Свинг 16', slowing: 'rit.', quickening: 'accel.', fade: 'fade out' },
             beat: 'Такт {{bar}}, доля {{beat}}',
         },
     },

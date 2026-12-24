@@ -23,7 +23,7 @@ function symbols(settings: RepresentationSettings) {
         { name: 'C', bar: 0, beat: 3, degree: 'I' },
         { name: null, kind: 'noChord', bar: 0, beat: 4 },
     ]));
-    const sheet = layoutSheet(musicOf(piece, null, namesIn(settings)), { width: 2000, space: 8, measure: (text, px) => text.length * px / 2, writing: 'slashes' });
+    const sheet = layoutSheet(musicOf(piece, null, namesIn(settings)), { width: 2000, space: 8, measure: (text, px) => text.length * px / 2, writing: 'slashes', said: said => said });
     return sheet.systems.flatMap(s => s.chords).map(c => ({
         name: c.runs.filter(r => !r.degree).map(r => r.text).join(''),
         degree: c.runs.filter(r => r.degree).map(r => (r.sign ? '*' : r.text)).join(''),

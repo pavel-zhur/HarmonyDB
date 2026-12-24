@@ -15,6 +15,7 @@ import { analysisQuery } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/s
 import { movedScore } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/moved';
 import { scorePartNames } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/partNames';
 import { pieceOf } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/piece';
+import { irealShown } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/IRealView';
 import { useAnalysisPiece } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/useAnalysisPiece';
 import { useFollowLit } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/follow';
 import { Toaster } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Toaster';
@@ -97,7 +98,7 @@ export async function material(chordsId: string, about: About, told: boolean) {
     return {
         has: hasView(analysis, null),
         words: content?.lyrics?.lines.some(line => line.start != null) ? content.lyrics : null,
-        ireal: content?.chart?.iReal ?? null,
+        ireal: timeline ? (tone: number, alteration: NoteAlteration | null) => content?.chart?.iReal ?? irealShown(pieceOf(timeline), about, tone, alteration) : null,
         musicXml: (tone: number, alteration: NoteAlteration | null) => movedScore(score!.musicXml, tone, alteration),
         chords: timeline ? {
             json: (tone: number, alteration: NoteAlteration | null) => chordsJson(timeline, about, tone, alteration),

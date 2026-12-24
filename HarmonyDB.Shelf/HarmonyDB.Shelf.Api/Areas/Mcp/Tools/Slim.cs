@@ -141,5 +141,6 @@ public static class Slim
         chart = content.Chart is { } c ? new { bandChartParts = c.BandChart?.Parts.Count, iReal = c.IReal != null } : null,
         recording = content.Recording is { } r ? new { seconds = Math.Round(r.Duration), stems = r.Stems.Select(x => x.Stem).ToList() } : null,
         commentary = content.Commentary is { } m ? new { languages = m.Texts.Select(x => x.Language).ToList() } : null,
+        arrangement = content.Arrangement is { } a ? new { variants = a.Variants.Select(v => new { v.Name, chords = v.Chords.Count }).ToList(), lines = a.Page.Count } : null,
     };
 }

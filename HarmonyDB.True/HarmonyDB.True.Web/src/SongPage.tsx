@@ -120,7 +120,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     const settings = useMemo(() => settingsOf(shown), [shown]);
     // a piece without words opens on its bars
     const [view, setView] = useState<View>(sheet ? 'text' : 'grid');
-    const offered = useMemo(() => views.filter(one => (one === 'text' ? sheet : one === 'commentary' ? chords.told : true)), [sheet, chords]);
+    const offered = useMemo(() => views.filter(one => (one === 'text' ? sheet : one === 'commentary' ? chords.told : one === 'arrangement' ? chords.arrangement : true)), [sheet, chords]);
     // the language what is told of the song is read in; null: the page's
     const [told, setTold] = useState<string | null>(null);
     // the view last chosen, and how the chords were shown, for any song (the server does not know them: the page comes as text)
