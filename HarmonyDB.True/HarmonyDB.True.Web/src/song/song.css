@@ -58,7 +58,7 @@ main.song {
     opacity: 0.45;
     cursor: default;
 }
-svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .muted, .note { color: var(--muted); }
 .small, .note { font-size: 0.85rem; }
 .lnk { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--accent); }
