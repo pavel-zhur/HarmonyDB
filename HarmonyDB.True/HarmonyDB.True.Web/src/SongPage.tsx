@@ -198,7 +198,8 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                 </div>
                 <Tools shown={shown} onShow={show} tonality={chords.key}
                     own={work && <>
-                        {chords.arrangement && view !== 'score' && view !== 'commentary' && <work.Easier chordsId={chords.id} way={way} onWay={setWay} listed={listed} onList={list} label={t('easier')} listLabel={t('listAllShapes')} />}
+                        {chords.arrangement && view !== 'score' && view !== 'commentary' && <work.Easier chordsId={chords.id} way={way} onWay={setWay} listed={listed} onList={list}
+                            instrument={instrument} onInstrument={take} label={t('easier')} listLabel={t('listAllShapes')} instruments={[['guitar', t('onGuitar')], ['piano', t('onPiano')]]} />}
                         {view === 'lead' && <work.LeadWriting chordsId={chords.id} way={way} writing={writing} onWriting={write} label={t('leadNotes')} />}
                         {view === 'score' && <work.ScoreParts chordsId={chords.id} hidden={hiddenParts} onHidden={setHiddenParts} label={t('scoreParts')} />}
                     </>} chords={() => sheet?.asChords(settings) ?? []}

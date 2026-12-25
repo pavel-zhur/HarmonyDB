@@ -316,6 +316,9 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .easier-ways .seg {
     display: flex;
 }
+.easier-ways .list-all + .seg {
+    margin-top: 0.6rem;
+}
 .easier-ways .seg button {
     flex: 1;
     line-height: 1.2;
