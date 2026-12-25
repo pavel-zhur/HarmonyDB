@@ -863,28 +863,28 @@ export function Home() {
                                         <text x="8" y="66">
                                             {t('chords')}
                                         </text>
-                                        <rect className="sw" x="112" y="55.5" width="24" height="13" rx="6.5" />
+                                        <rect className="sw-on" x="112" y="55.5" width="24" height="13" rx="6.5" />
                                         <circle className="kn" cx="129.5" cy="62" r="4.5" />
                                         <path className="l-r4" d="M156 62H332" />
                                         <path className="l-c4" d="M156 62H300" />
                                         <text x="8" y="88">
                                             {t('stemVoice')}
                                         </text>
-                                        <rect className="sw" x="112" y="77.5" width="24" height="13" rx="6.5" />
+                                        <rect className="sw-on" x="112" y="77.5" width="24" height="13" rx="6.5" />
                                         <circle className="kn" cx="129.5" cy="84" r="4.5" />
                                         <path className="l-r4" d="M156 84H332" />
                                         <path className="l-k4" d="M156 84H284" />
                                         <text x="8" y="110">
                                             {t('stemDrums')}
                                         </text>
-                                        <rect className="sw" x="112" y="99.5" width="24" height="13" rx="6.5" />
+                                        <rect className="sw-on" x="112" y="99.5" width="24" height="13" rx="6.5" />
                                         <circle className="kn" cx="129.5" cy="106" r="4.5" />
                                         <path className="l-r4" d="M156 106H332" />
                                         <path className="l-k4" d="M156 106H262" />
                                         <text x="8" y="132">
                                             {t('stemBass')}
                                         </text>
-                                        <rect className="sw" x="112" y="121.5" width="24" height="13" rx="6.5" />
+                                        <rect className="sw-on" x="112" y="121.5" width="24" height="13" rx="6.5" />
                                         <circle className="kn" cx="129.5" cy="128" r="4.5" />
                                         <path className="l-r4" d="M156 128H332" />
                                         <path className="l-k4" d="M156 128H306" />
@@ -897,21 +897,21 @@ export function Home() {
                                         <text x="8" y="176">
                                             {t('stemPiano')}
                                         </text>
-                                        <rect className="sw" x="112" y="165.5" width="24" height="13" rx="6.5" />
+                                        <rect className="sw-on" x="112" y="165.5" width="24" height="13" rx="6.5" />
                                         <circle className="kn" cx="129.5" cy="172" r="4.5" />
                                         <path className="l-r4" d="M156 172H332" />
                                         <path className="l-k4" d="M156 172H250" />
                                         <text x="8" y="198">
                                             {t('stemOther')}
                                         </text>
-                                        <rect className="sw" x="112" y="187.5" width="24" height="13" rx="6.5" />
+                                        <rect className="sw-on" x="112" y="187.5" width="24" height="13" rx="6.5" />
                                         <circle className="kn" cx="129.5" cy="194" r="4.5" />
                                         <path className="l-r4" d="M156 194H332" />
                                         <path className="l-k4" d="M156 194H228" />
                                         <text x="8" y="230">
                                             {t('metronome')}
                                         </text>
-                                        <rect className="sw" x="112" y="219.5" width="24" height="13" rx="6.5" />
+                                        <rect className="sw-on" x="112" y="219.5" width="24" height="13" rx="6.5" />
                                         <circle className="kn" cx="129.5" cy="226" r="4.5" />
                                         <path className="l-r4" d="M156 226H332" />
                                         <path className="l-k4" d="M156 226H240" />
