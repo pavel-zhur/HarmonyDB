@@ -3,8 +3,8 @@
 //
 //   useEffect(() => (open ? onPressOutside(target => box.current!.contains(target), close) : undefined), [open]);
 
-/** The rest of a press that has closed something, up to its click, goes nowhere. */
-function swallow(): void {
+/** The rest of a press that has done its work already, up to its click, goes nowhere. */
+export function swallowPress(): void {
     const rest = new AbortController();
     const stop = (event: Event) => {
         event.preventDefault();
@@ -26,7 +26,7 @@ export function onPressOutside(inside: (target: Node) => boolean, close: () => v
     const press = (event: PointerEvent) => {
         if (inside(event.target as Node)) return;
         event.stopPropagation();
-        swallow();
+        swallowPress();
         close();
     };
     addEventListener('pointerdown', press, { capture: true });

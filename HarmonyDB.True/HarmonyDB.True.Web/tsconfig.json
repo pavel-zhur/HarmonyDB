@@ -19,5 +19,5 @@
     // the shelf's files the app takes (src/shelf.ts, src/song/work.tsx) find their packages here
     "paths": { "*": ["./node_modules/@types/*", "./node_modules/*"] }
   },
-  "include": ["src", "server", "build", "vite.config.ts"]
+  "include": ["src", "server", "build", "vite.config.ts", "../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/modules.d.ts"]
 }

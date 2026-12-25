@@ -151,7 +151,7 @@ export function Home() {
                             </svg>
                             <div>
                                 <b>
-                                    {t('chords')}
+                                    {t('chordsNamed')}
                                     <em>
                                         {t('models1')}
                                     </em>
@@ -475,7 +475,7 @@ export function Home() {
                             <path className="l-k1" d="M117.5 5V29M117.5 35V59" />
                         </svg>
                         <b>
-                            {t('chords')}
+                            {t('chordsNamed')}
                         </b>
                         <span>
                             {t('chordsHow')}
@@ -861,7 +861,7 @@ export function Home() {
                                             85 %
                                         </text>
                                         <text x="8" y="66">
-                                            {t('chords')}
+                                            {t('chordsNamed')}
                                         </text>
                                         <rect className="sw" x="112" y="55.5" width="24" height="13" rx="6.5" />
                                         <circle className="kn" cx="129.5" cy="62" r="4.5" />

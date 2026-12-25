@@ -142,7 +142,7 @@ const ru: Words = {
     stemsWhat: 'голос, барабаны, бас, гитара, фортепиано, остальное',
     beats: 'Доли и такты',
     beatsWhat: 'и размер',
-    chords: 'Аккорды',
+    chordsNamed: 'Аккорды',
     chordsWhat: 'и тональность',
     partIntro: 'В',
     partVerse: 'К',

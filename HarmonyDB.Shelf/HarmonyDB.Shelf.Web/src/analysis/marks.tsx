@@ -4,7 +4,7 @@
 
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { chordName, chordNameHtml, keyName, useChordsView } from '../chords/view';
+import { chordData, chordName, chordNameHtml, keyName, useChordsView } from '../chords/view';
 import type { RepresentationSettings } from '../lib/representations';
 import type { Change } from './piece';
 
@@ -12,7 +12,7 @@ import type { Change } from './piece';
 export function ChordLabel({ name, degree }: { name: string; degree?: string | null }) {
     const view = useChordsView();
     return (
-        <span className="an-achord">
+        <span className="an-achord" data-chord={chordData(name, view)} data-shown={chordName(name, view)}>
             {/* (a slash chord may stand on two lines where it is narrow, the bass under it: a break is allowed before the bass) */}
             <span className="aname" dangerouslySetInnerHTML={{ __html: chordNameHtml(name, view).replace(/(?<!<)\//g, '<wbr>/') }} />
             {degree && view.showDegrees && <small className="an-adeg">{degree.replace(/ \/ /g, '/')}</small>}

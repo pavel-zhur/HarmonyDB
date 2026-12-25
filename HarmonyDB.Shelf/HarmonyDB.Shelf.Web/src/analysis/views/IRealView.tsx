@@ -8,7 +8,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NoteAlteration } from '../../lib/common/HarmonyDB.Common/NoteAlteration';
 import { RepresentationSettings } from '../../lib/representations';
-import { chordName, chordNameHtml, useChordsView } from '../../chords/view';
+import { chordData, chordName, chordNameHtml, useChordsView } from '../../chords/view';
 import { analysisPlayer, useAnalysisClock } from '../clock';
 import { beatIn } from '../head';
 import { barAt, type Piece } from '../piece';
@@ -137,7 +137,7 @@ export function IRealView({ piece, link, title, artists, zoom }: { piece: Piece;
         const pieces = chordPieces(chordNameHtml(entry.name, view));
         const foreign = pieces.bass !== null && !irealBass(pieces.bass);
         return (
-            <span className="an-irchord">
+            <span className="an-irchord" data-chord={chordData(entry.name, view)} data-shown={chordName(entry.name, view)}>
                 <span dangerouslySetInnerHTML={{ __html: pieces.root }} />
                 {pieces.kind && (
                     <span className="an-irkind">{kindLines(pieces.kind).map((line, i) => <span key={i} dangerouslySetInnerHTML={{ __html: line }} />)}</span>

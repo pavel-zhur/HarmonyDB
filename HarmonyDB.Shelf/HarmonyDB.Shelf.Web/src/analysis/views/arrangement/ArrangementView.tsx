@@ -142,8 +142,8 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
     const press = (target: EventTarget) => {
         const timed = target instanceof Element ? target.closest('[data-t]') : null;
         if (!timed || onPaper()) return;
-        const data = timed.getAttribute('data-chord'), notes = timed.getAttribute('data-notes');
-        if (data && notes) playChord(data, timed.getAttribute('data-shown')!, Number(timed.getAttribute('data-t')), Promise.resolve(notes.split(' ').map(note => pitchOf(note) + view.transpose)));
+        const data = timed.getAttribute('data-chord'), pitches = timed.getAttribute('data-pitches');
+        if (data && pitches) playChord(data, timed.getAttribute('data-shown')!, Number(timed.getAttribute('data-t')), Promise.resolve(pitches.split(' ').map(Number)));
         analysisPlayer.playFrom(Number(timed.getAttribute('data-t')));
     };
     const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -193,7 +193,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         return (
             <span key={key} className={item.still ? 'ar-fly ar-chord ar-still' : 'ar-fly ar-chord'} style={{ left: `${col}ch` }} {...pressed(item.time)}
                 {...(said.length > 0 && tells(said, { names }))}
-                {...(item.silent ? {} : { 'data-chord': chordData(item.name, behind(item.capo)), 'data-shown': text, 'data-notes': item.notes.join(' ') })}>
+                {...(item.silent ? {} : { 'data-chord': chordData(item.name, behind(item.capo)), 'data-shown': text, 'data-pitches': item.notes.map(note => pitchOf(note) + view.transpose).join(' ') })}>
                 <span dangerouslySetInnerHTML={{ __html: html }} />{degree && <small className="ar-degree">{degree}</small>}
             </span>
         );

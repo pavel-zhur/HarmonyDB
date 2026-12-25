@@ -179,6 +179,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                 {seen === 'text' && sheet && song.language && <Plain song={song} chords={chords} sheet={sheet} shown={shown} />}
             </section>
 
+            {work && <work.Held box={box} />}
             {work && <work.Following view={view} box={box} />}
             {work
                 ? <work.Player chordsId={chords.id} title={song.title} artists={artists} tone={shown.tone} wanted={wanted} />

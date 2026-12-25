@@ -297,6 +297,87 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     width: calc(var(--key) * var(--kept));
     overflow: hidden;
 }
+/* a chord held: yellow, apart from the page's blue; the whole ring is bright at once, and closes in a deeper tone */
+.held-ring, .pop:has(.held-chord) {
+    --held: #ffd02e;
+    --closing: #f08c00;
+}
+.held-ring {
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+    fill: none;
+    stroke: var(--held);
+    stroke-width: 6;
+}
+.held-ring .come {
+    stroke: var(--closing);
+    stroke-linecap: round;
+    stroke-dasharray: 100 100;
+    animation: held var(--closes) linear both;
+}
+.held-ring.melting {
+    opacity: 0;
+    transition: opacity var(--melts) ease-out;
+}
+.held-ring.melting .come {
+    animation-play-state: paused;
+}
+@keyframes held {
+    from { stroke-dashoffset: 100; }
+    to { stroke-dashoffset: 0; }
+}
+/* a chord held is no text to be selected */
+@media (pointer: coarse) {
+    .song-view :is(.chord, [data-chord]) {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+}
+.held-chord {
+    padding: 0.4rem 0.6rem 0.6rem;
+}
+.held-chord header {
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.pop:has(.held-chord) {
+    border: 2px solid var(--held);
+}
+.held-chord b {
+    padding: 0 0.6rem;
+    border-radius: 0.5rem;
+    font-size: 1.4rem;
+    background: var(--held);
+    color: #2b2100;
+}
+.held-chord p {
+    margin: 0.3rem 0;
+    color: var(--quiet);
+}
+.held-shapes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 0.6rem;
+    background: #fff;
+}
+:root[data-theme="dark"] .held-shapes {
+    filter: brightness(0.86);
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .held-shapes {
+        filter: brightness(0.86);
+    }
+}
+.held-shapes img {
+    width: 80px;
+    height: auto;
+}
 .tool-tone {
     display: grid;
     grid-template-columns: auto 1fr auto;

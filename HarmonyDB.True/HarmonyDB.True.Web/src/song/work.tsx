@@ -23,6 +23,7 @@ import type { NoteAlteration } from '../shelf.ts';
 import { language } from '../words.ts';
 import { Commentary, commentaryQuery, toldIn } from './Commentary.tsx';
 import { chordsJson, chordsScore, type About } from './chordFiles.ts';
+import { Held as HeldChord } from './Held.tsx';
 import { midi } from './midi.ts';
 import type { View as Seen } from './views.ts';
 
@@ -34,6 +35,11 @@ function Shelf({ children }: { children: ReactNode }) {
             <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
         </I18nextProvider>
     );
+}
+
+/** A chord of the view held down (Held.tsx). */
+export function Held({ box }: { box: RefObject<HTMLElement | null> }) {
+    return <Shelf><HeldChord box={box} /></Shelf>;
 }
 
 export function playFrom(seconds: number): void {

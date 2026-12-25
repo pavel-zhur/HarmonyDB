@@ -148,7 +148,7 @@ const en = {
     stemsWhat: 'voice, drums, bass, guitar, piano, the rest',
     beats: 'Beats and bars',
     beatsWhat: 'and the meter',
-    chords: 'Chords',
+    chordsNamed: 'Chords',
     chordsWhat: 'and the key',
     partIntro: 'I',
     partVerse: 'V',
