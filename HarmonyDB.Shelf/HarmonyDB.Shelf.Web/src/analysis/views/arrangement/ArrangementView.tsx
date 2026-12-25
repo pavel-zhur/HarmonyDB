@@ -25,8 +25,8 @@ import './arrangement.css';
 
 /** A chord this much before its time is already the one that sounds, seconds. */
 const EARLY = 0.02;
-/** A degree's and a change's size against the words', and the room around them, in columns. */
-const DEGREE = 0.62, CHANGE = 0.8, ROOM = 1;
+/** A degree's size against the words', and the room around a change, in columns. */
+const DEGREE = 0.62, ROOM = 1;
 /** The room of a key's signature: of its staff alone, and of each sign on it. */
 const STAFF = 2.2, SIGN = 0.7;
 
@@ -99,7 +99,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
             if (item.kind === 'text') return Array.from(item.text.trim()).length;
             if (item.kind === 'change') {
                 const { short, staff } = changeWords(item);
-                return Math.ceil(short.join(' · ').length * CHANGE + ROOM + (staff ? staff.columns : 0));
+                return Math.ceil(short.join(' · ').length + ROOM + (staff ? staff.columns : 0));
             }
             const { text, degree } = shownChord(item);
             return Array.from(text).length + (degree ? Math.ceil(degree.length * DEGREE + 0.3) : 0);
