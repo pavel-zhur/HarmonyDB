@@ -1,13 +1,15 @@
 // How a chord of a song is taken: on the guitar by the shapes its arrangement writes, on the piano by the notes it writes.
 // Of the arrangement's variants one is chosen, and of the variant's ways to take the chords on the guitar one (the shelf's Way).
 //
-//   chordAt(arrangement, 'v1', '[!0!]m7', 12.4, view)   // the variant's chord by this data (as the page shows it) nearest to that time
+//   chordAt(arrangement, way, '[!0!]m7', 12.4, view)    // the chord the page, read so, shows by this data, nearest to that time
 //   soundingAt(arrangement, variant, chord)             // what another variant has in its place
 //   takenAs(chord, fingering, view)                     // its shape { name, frets }; null: none is written
 //   allTaken(variant, fingering, view)                  // every chord of the song so, one after another
 
 import { chordData, chordName } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/view';
 import { orderOf, pitchOf, timeOf, type Arrangement, type Fingering as Taken, type Variant } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/read';
+import { capoAt } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/readings';
+import { chosen, type Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 import { RepresentationSettings, type Schemas } from '../shelf.ts';
 import type { Fingering } from './Fingerings.tsx';
 
@@ -34,19 +36,17 @@ export function guitarOf(variant: Variant, id: string | null): Taken | null {
     return all.find(one => one.id === id) ?? all.find(one => tunedAsUsual(one) && !one.capo && !one.capoChanges.length) ?? all[0] ?? null;
 }
 
-export function chordAt(arrangement: Arrangement, variantId: string | null, data: string, time: number, view: RepresentationSettings): Chord | null {
+export function chordAt(arrangement: Arrangement, way: Way, data: string, time: number, view: RepresentationSettings): Chord | null {
+    const { variant, fingering } = chosen(arrangement, way);
+    const shown = (chord: Chord) => chordData(chord.name, view.with({ transpose: view.transpose - capoAt(fingering, chord.place) }));
     const far = (chord: Chord) => Math.abs(timeOf(arrangement, chord.place) - time);
-    const same = variantOf(arrangement, variantId).chords.filter(chord => sounds(chordData(chord.name, view)) === sounds(data));
+    const same = variant.chords.filter(chord => sounds(shown(chord)) === sounds(data));
     return same.reduce<Chord | null>((nearest, chord) => (nearest && far(nearest) <= far(chord) ? nearest : chord), null);
 }
 
 export function soundingAt(variant: Variant, chord: Chord): Chord | null {
     return variant.chords.filter(one => orderOf(one.place) <= orderOf(chord.place) + SAME).reduce<Chord | null>((last, one) => (last && orderOf(last.place) > orderOf(one.place) ? last : one), null);
 }
-
-/** The fret the capo is on at the chord. */
-export const capoAt = (fingering: Taken, chord: Chord): number =>
-    fingering.capoChanges.filter(move => orderOf(move.place) <= orderOf(chord.place) + SAME).pop()?.capo ?? fingering.capo;
 
 /** In another key the chord's shape is another: the one the arrangement has for the chord it has become, if it has it. */
 export function takenAs(chord: Chord, fingering: Taken, view: RepresentationSettings): Fingering | null {

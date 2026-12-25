@@ -1,4 +1,4 @@
-// The way a song's arrangement is read (the shelf's Ways.tsx): it stands in the page's address, and what a person has chosen
+// The way a song's arrangement is read (the shelf's wayOf.ts): it stands in the page's address, and what a person has chosen
 // is kept for the song in this browser. A song opened with none in its address opens in the one kept; an address that comes
 // with one, a link somebody sent, is followed and not kept.
 //
@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/Ways';
+import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 
 const parts = ['variant', 'fingering'] as const;
 const kept = (): Record<string, Way> => JSON.parse(localStorage.getItem('song-ways') ?? '{}') as Record<string, Way>;

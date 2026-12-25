@@ -117,15 +117,17 @@ function Found({ song }: { song: Song }) {
 function Music({ song, chords }: { song: Song; chords: Chords }) {
     const { t } = useTranslation();
     const artists = song.artists.join(', ');
-    const sheet = useMemo(() => (chords.sheet ? sheetFromApi(chords.sheet) : null), [chords]);
     const [shown, setShown] = useState(asRecorded);
+    // the text the way its arrangement is read: another way than it came in is made in the browser (song/work.tsx)
+    const [way, setWay] = useWay(song.id);
+    const [root, setRoot] = useState(chords.sheet);
+    const sheet = useMemo(() => (root ? sheetFromApi(root) : null), [root]);
     const settings = useMemo(() => settingsOf(shown), [shown]);
     // a piece without words opens on its bars
     const [view, setView] = useState<View>(sheet ? 'text' : 'grid');
     const offered = useMemo(() => views.filter(one => (one === 'text' ? sheet : one === 'commentary' ? chords.told : one === 'arrangement' ? chords.arrangement : true)), [sheet, chords]);
     // the language what is told of the song is read in; null: the page's
     const [told, setTold] = useState<string | null>(null);
-    const [way, setWay] = useWay(song.id);
     // what the chords held down are shown on, for any song
     const [instrument, setInstrument] = useState<Instrument>('guitar');
     // the view last chosen, and how the chords were shown, for any song (the server does not know them: the page comes as text)
@@ -161,6 +163,12 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     useEffect(() => {
         if (!import.meta.env.SSR) void import('./song/work.tsx').then(setWork);
     }, []);
+    useEffect(() => {
+        if (!work || !chords.sheet || !chords.arrangement) return;
+        let left = false;
+        void work.sheetRead(chords.id, chords.sheet, way).then(root => { if (!left) setRoot(root); });
+        return () => { left = true; };
+    }, [work, chords, way]);
     const play = useCallback((seconds: number) => {
         if (work) work.playFrom(seconds);
         else setWanted(seconds);
@@ -178,8 +186,8 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                     ))}
                 </div>
                 <Tools shown={shown} onShow={show} tonality={chords.key}
-                    easier={work && view === 'arrangement' && <work.Easier chordsId={chords.id} way={way} onWay={setWay} label={t('easier')} />} chords={() => sheet?.asChords(settings) ?? []}
-                    title={`${artists} – ${song.title}`} material={{ song, chords, sheet, shown, view, told, draw, work }} />
+                    easier={work && chords.arrangement && view !== 'score' && view !== 'commentary' && <work.Easier chordsId={chords.id} way={way} onWay={setWay} label={t('easier')} />} chords={() => sheet?.asChords(settings) ?? []}
+                    title={`${artists} – ${song.title}`} material={{ song, chords, sheet, shown, view, told, draw, work, way }} />
             </div></div>
 
             <section className={`song-view song-${seen}`} ref={box} style={{ '--zoom': zoom } as React.CSSProperties}>

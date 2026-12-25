@@ -18,9 +18,10 @@ import { pieceOf } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/ana
 import { irealShown } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/IRealView';
 import { useAnalysisPiece } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/useAnalysisPiece';
 import { useFollowLit } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/follow';
-import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/Ways';
+import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 import { Toaster } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Toaster';
-import type { NoteAlteration } from '../shelf.ts';
+import { sheetIn, timelineIn } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/readings';
+import type { NoteAlteration, Schemas } from '../shelf.ts';
 import { language } from '../words.ts';
 import { Commentary, commentaryQuery, toldIn } from './Commentary.tsx';
 import { chordsJson, chordsScore, type About } from './chordFiles.ts';
@@ -95,23 +96,32 @@ export function View({ name, told, onTold, ...rest }: {
 }
 
 function Read({ name, chordsId, zoom, tone, way, waiting, failed }: { name: Exclude<Seen, 'text' | 'commentary'>; chordsId: string; zoom: number; tone: number; way: Way; waiting: ReactNode; failed: ReactNode }) {
-    const { analysis, piece } = useAnalysisPiece(chordsId);
+    const { analysis, piece } = useAnalysisPiece(chordsId, null, way);
     if (analysis.isError) return failed;
     if (!analysis.data || !piece) return waiting;
     return <AnalysisView name={name} analysis={analysis.data} piece={piece} chordsId={chordsId} zoom={zoom} tone={tone} way={way} />;
+}
+
+/** The text with chords, read so. */
+export async function sheetRead(chordsId: string, root: Schemas['NodeHtml'], way: Way) {
+    const arrangement = (await queryClient.fetchQuery(analysisQuery(chordsId))).content?.arrangement;
+    return arrangement ? sheetIn(root, arrangement, way) : root;
 }
 
 /** The files of the recording: its instruments apart. */
 export const files = (chordsId: string) => chordsMedia(chordsId);
 
 /** What of the analysis can be saved (Download.tsx). */
-export async function material(chordsId: string, about: About, told: boolean) {
+export async function material(chordsId: string, about: About, told: boolean, way: Way) {
     const [analysis, commentary] = await Promise.all([queryClient.fetchQuery(analysisQuery(chordsId)), told ? queryClient.fetchQuery(commentaryQuery(chordsId)) : null]);
-    const texts = commentary?.content?.commentary?.texts, timeline = analysis.content?.timeline, { content } = analysis, score = content?.score, times = score?.times;
+    const texts = commentary?.content?.commentary?.texts, { content } = analysis, arrangement = content?.arrangement, score = content?.score, times = score?.times;
+    // (in the variant chosen, and as it sounds: a capo is for the hands)
+    const timeline = content?.timeline && arrangement ? timelineIn(content.timeline, arrangement, { ...way, fingering: null }) : content?.timeline;
+    const chart = timeline === content?.timeline ? content?.chart : null;
     return {
         has: hasView(analysis, null),
         words: content?.lyrics?.lines.some(line => line.start != null) ? content.lyrics : null,
-        ireal: timeline ? (tone: number, alteration: NoteAlteration | null) => content?.chart?.iReal ?? irealShown(pieceOf(timeline), about, tone, alteration) : null,
+        ireal: timeline ? (tone: number, alteration: NoteAlteration | null) => chart?.iReal ?? irealShown(pieceOf(timeline), about, tone, alteration) : null,
         musicXml: (tone: number, alteration: NoteAlteration | null) => movedScore(score!.musicXml, tone, alteration),
         chords: timeline ? {
             json: (tone: number, alteration: NoteAlteration | null) => chordsJson(timeline, about, tone, alteration),

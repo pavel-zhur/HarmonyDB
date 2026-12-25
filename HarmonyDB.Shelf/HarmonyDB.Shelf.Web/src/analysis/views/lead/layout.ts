@@ -337,7 +337,8 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
             rowW[w.row] = (rowW[w.row] ?? 0) + ww + gap;
             return { word: w, w: ww, gap, left: w.lead ? measure(w.lead, sizes.lyric, 400) : 0 };
         });
-        const textW = Math.max(0, ...rowW.map(w => w ?? 0));
+        // (a bar may have words on its second row alone)
+        const textW = Math.max(0, ...Array.from(rowW, w => w ?? 0));
         return { n: mb.beats.length, sig, sigW, key, keyW, events, reminder, words, textW, marks: marksOf(mb) };
     });
     const at = (b: number): BarInfo => info[b]!;

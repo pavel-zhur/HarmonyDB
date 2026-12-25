@@ -20,7 +20,8 @@ import { useRedraw } from '../../redraw';
 import { Beamed, Facts, Meter, type Fact } from './Facts';
 import { layoutPage, type Fly, type Run } from './layout';
 import { pitchOf, readPage, type Arrangement, type ChangeItem, type Item, type SectionItem, type SyllableItem, type TextItem, type Unit } from './read';
-import { asWritten, chosen, Ways, type Way } from './Ways';
+import { asWritten, chosen, type Way } from './wayOf';
+import { Ways } from './Ways';
 import './arrangement.css';
 
 /** A chord this much before its time is already the one that sounds, seconds. */
@@ -184,7 +185,7 @@ export function ArrangementView({ arrangement, zoom, way: given }: { arrangement
         return (
             <span key={key} className={item.still ? 'ar-fly ar-chord ar-still' : 'ar-fly ar-chord'} style={{ left: `${col}ch` }} {...pressed(item.time)}
                 {...(said.length > 0 && tells(said, { names }))}
-                {...(item.silent ? {} : { 'data-chord': chordData(item.name, behind(item.capo)), 'data-sounds': chordData(item.name, view), 'data-shown': text, 'data-pitches': item.notes.map(note => pitchOf(note) + view.transpose).join(' ') })}>
+                {...(item.silent ? {} : { 'data-chord': chordData(item.name, behind(item.capo)), 'data-shown': text, 'data-pitches': item.notes.map(note => pitchOf(note) + view.transpose).join(' ') })}>
                 <span dangerouslySetInnerHTML={{ __html: html }} />{degree && <small className="ar-degree">{degree}</small>}
             </span>
         );
@@ -231,7 +232,7 @@ export function ArrangementView({ arrangement, zoom, way: given }: { arrangement
     return (
         <div className="ar-root">
             {!given && <Ways arrangement={arrangement} way={own} onWay={setOwn} />}
-            <div className="ar-page" ref={box} data-variant={variant.id} onClick={(event: MouseEvent<HTMLDivElement>) => press(event.target)} onKeyDown={onKey}>
+            <div className="ar-page" ref={box} onClick={(event: MouseEvent<HTMLDivElement>) => press(event.target)} onKeyDown={onKey}>
                 <span className="ar-probe" aria-hidden="true">{'0'.repeat(20)}</span>
                 {rows.map((row, i) => (row.kind === 'blank' ? <div key={i} className="ar-row ar-blank" />
                     : row.kind === 'free' ? <div key={i} className="ar-row ar-free">{row.pieces.map(unit)}</div>

@@ -3,24 +3,11 @@
 //
 //   const [way, setWay] = useState(asWritten);
 //   <Ways arrangement={…} way={way} onWay={setWay} />    // the switches; nothing where there is nothing to choose
-//   chosen(arrangement, way)                             // { variant, taken: the ways with a capo, fingering: the one chosen }
 
 import { useTranslation } from 'react-i18next';
 import { Seg } from '../../../kit/controls';
 import type { Arrangement } from './read';
-
-/** null: the first variant; the chords as they sound. */
-export interface Way { variant: string | null; fingering: string | null }
-export const asWritten: Way = { variant: null, fingering: null };
-
-export function chosen(arrangement: Arrangement, way: Way) {
-    const variant = arrangement.variants.find(one => one.id === way.variant) ?? arrangement.variants[0]!;
-    // (a way to take the chords is offered where it has a capo: without one they are written as they sound)
-    const taken = variant.fingerings.filter(one => one.capo || one.capoChanges.length);
-    return { variant, taken, fingering: taken.find(one => one.id === way.fingering) ?? null };
-}
-
-export const hasWays = (arrangement: Arrangement): boolean => arrangement.variants.length > 1 || chosen(arrangement, asWritten).taken.length > 0;
+import { chosen, hasWays, type Way } from './wayOf';
 
 export function Ways({ arrangement, way, onWay }: { arrangement: Arrangement; way: Way; onWay: (way: Way) => void }) {
     const { t } = useTranslation();

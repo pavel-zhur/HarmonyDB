@@ -8,7 +8,8 @@
 //                                                                         the score and the notes (the names of the chords
 //                                                                         are as the chords' view says: chords/view.tsx)
 //                                                                         way={…}: how the arrangement is read, where
-//                                                                         the page has it chosen itself (Ways.tsx)
+//                                                                         the page has it chosen itself (Ways.tsx):
+//                                                                         the piece is given read so
 //   hasView(analysis, piece)     which views the analysis has something for
 
 import { Component, lazy, Suspense, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
@@ -24,7 +25,7 @@ import { GridView } from './views/GridView';
 import { IRealView } from './views/IRealView';
 import { BandView } from './views/BandView';
 import { bandChartOf } from './views/band';
-import type { Way } from './views/arrangement/Ways';
+import type { Way } from './views/arrangement/wayOf';
 import './analysis.css';
 
 // the larger views (the score's engraver, the lead sheet with its music font, the notes) are loaded when their tab is
@@ -75,7 +76,9 @@ export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1,
     const { t } = useTranslation();
     const { content, header } = analysis, paper = useOnPaper();
     const notes = useMemo(() => content?.notes && movedNotes(content.notes, tone), [content, tone]);
-    const band = useMemo(() => content?.chart?.bandChart ?? bandChartOf(piece), [content, piece]);
+    // (the charts that came are of the chords as they are written)
+    const chart = way && (way.variant || way.fingering) ? null : content?.chart;
+    const band = useMemo(() => chart?.bandChart ?? bandChartOf(piece), [chart, piece]);
     return (
         <ViewBoundary key={name} failed={<p className="failed">{t('analysis.viewFailed')}</p>}>
             <Suspense fallback={<p className="loading">{t('common.loading')}</p>}>
@@ -84,7 +87,7 @@ export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1,
                     {name === 'arrangement' && content?.arrangement && <ArrangementView arrangement={content.arrangement} zoom={zoom} way={way} />}
                     {name === 'grid' && <GridView piece={piece} zoom={zoom} />}
                     {name === 'lead' && <LeadView piece={piece} lyrics={content?.lyrics ?? null} arrangement={content?.arrangement ?? null} zoom={zoom} />}
-                    {name === 'ireal' && <IRealView piece={piece} link={content?.chart?.iReal ?? null} title={header?.title ?? ''} artists={header?.artists ?? []} zoom={zoom} />}
+                    {name === 'ireal' && <IRealView piece={piece} link={chart?.iReal ?? null} title={header?.title ?? ''} artists={header?.artists ?? []} zoom={zoom} />}
                     {name === 'band' && <BandView chart={band} zoom={zoom} />}
                     {name === 'score' && content?.score && <ScoreView score={content.score} zoom={zoom} tone={tone} />}
                     {name === 'notes' && notes && <NotesView notes={notes} tone={tone} piece={piece} chordsId={chordsId} share={share} />}

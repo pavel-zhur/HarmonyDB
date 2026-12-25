@@ -1,18 +1,18 @@
 // A chord held down: a ring comes around it, larger than the finger; once it has closed, the chord sounds and
 // how it is taken opens (Taken.tsx). Let go sooner, the ring melts, and the press is the tap it would have been.
 // The chords are found in the view by what they carry: the text's by the sheet's own attribute, the others' by data-chord
-// (with data-shown, the name; data-pitches, the notes it sounds with there; data-sounds, the chord it is where the page
-// names it behind a capo) and when they sound.
+// (with data-shown, the name; data-pitches, the notes it sounds with there) and when they sound.
 
-import { useCallback, useEffect, useState, type CSSProperties, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { chordDataParser } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/analysis';
 import { playChord } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/sound';
+import { useChordsView } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/view';
 import { swallowPress } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/outside';
-import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/Ways';
+import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 import { Popover } from '../shelf.ts';
-import { AllTaken, TakenChord, type Held as Chord } from './Taken.tsx';
-import type { Instrument } from './shapes.ts';
+import { AllTaken, TakenChord, useArrangement, type Held as Chord } from './Taken.tsx';
+import { chordAt, pitchesOf, type Instrument } from './shapes.ts';
 import type { View } from './views.ts';
 
 /** How long until the ring closes, and how long it melts, ms (the ring's own time is in song.css, from here). */
@@ -25,7 +25,9 @@ const LEAST = 84, AROUND = 44;
 /** The views whose chords can be held. */
 const HELD: ReadonlySet<string> = new Set<View>(['text', 'arrangement', 'time', 'grid', 'ireal', 'band']);
 
-function chordAt(target: EventTarget | null): Chord | null {
+type Pressed = Omit<Chord, 'way'>;
+
+function pressedAt(target: EventTarget | null): Pressed | null {
     // (on the time line a chord is its whole block)
     const element = target instanceof Element ? target.closest<HTMLElement>('b.chord[chord-data], .an-tch, [data-chord]:not(.an-tch *)') : null;
     const named = element?.matches('.an-tch') ? element.querySelector<HTMLElement>('[data-chord]') : element;
@@ -40,9 +42,7 @@ function chordAt(target: EventTarget | null): Chord | null {
     }
     return {
         element, data, name, pitches: named.getAttribute('data-pitches')?.split(' ').map(Number) ?? null,
-        sounds: named.getAttribute('data-sounds') ?? data,
         time: Number(named.getAttribute('data-at') ?? named.getAttribute('data-time') ?? named.getAttribute('data-t')),
-        variant: element.closest('[data-variant]')?.getAttribute('data-variant') ?? null,
     };
 }
 
@@ -58,13 +58,21 @@ export function Held({ chordsId, view, box, way, onWay, instrument, onInstrument
     const [spot, setSpot] = useState<HTMLElement | null>(null);
     const [listed, list] = useState(false);
 
+    const { arrangement } = useArrangement(chordsId), shown = useChordsView();
+    const latest = useRef(way), sound = useRef<(chord: Pressed) => void>(() => undefined);
+    latest.current = way;
+    sound.current = ({ data, name, time, pitches }) => {
+        const chord = arrangement && chordAt(arrangement, way, data, time, shown), own = chord ? pitchesOf(chord, shown) : pitches;
+        playChord(data, name, null, own && Promise.resolve(own));
+    };
+
     useEffect(() => {
         const page = box.current!;
         let letGo: (() => void) | null = null, melted = 0, key = 0;
         const down = (event: PointerEvent) => {
             // (a second finger: it is not a press but a zoom)
             letGo?.();
-            const chord = event.isPrimary && event.button === 0 ? chordAt(event.target) : null;
+            const chord = event.isPrimary && event.button === 0 ? pressedAt(event.target) : null;
             if (!chord) return;
             clearTimeout(melted);
             const scale = Number(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale') || 1);
@@ -76,8 +84,8 @@ export function Held({ chordsId, view, box, way, onWay, instrument, onInstrument
                 letGo!();
                 // (the finger is still down: its going up is no tap)
                 swallowPress();
-                playChord(chord.data, chord.name, null, chord.pitches && Promise.resolve(chord.pitches));
-                setHeld({ ...chord, spot: { left: at.left / scale, top: at.top / scale, width: at.width / scale, height: at.height / scale } });
+                sound.current(chord);
+                setHeld({ ...chord, way: latest.current, spot: { left: at.left / scale, top: at.top / scale, width: at.width / scale, height: at.height / scale } });
             }, CLOSES);
             letGo = () => {
                 letGo = null;
@@ -98,7 +106,7 @@ export function Held({ chordsId, view, box, way, onWay, instrument, onInstrument
         };
         // (a finger held long asks a phone for its own menu)
         const menu = (event: MouseEvent) => {
-            if ((event as PointerEvent).pointerType === 'touch' && chordAt(event.target)) event.preventDefault();
+            if ((event as PointerEvent).pointerType === 'touch' && pressedAt(event.target)) event.preventDefault();
         };
         page.addEventListener('pointerdown', down);
         page.addEventListener('contextmenu', menu);
