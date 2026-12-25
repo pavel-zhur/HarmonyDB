@@ -65,7 +65,7 @@ export function playFrom(seconds: number): void {
 }
 
 /** `tone`: semitones from the recording's key it is shown and sounds in. `wanted`: where play was asked for before the player was there, seconds; null: it was not. */
-export function Player({ chordsId, title, artists, tone, wanted }: { chordsId: string; title: string; artists: string; tone: number; wanted: number | null }) {
+export function Player({ chordsId, title, artists, tone, way, wanted }: { chordsId: string; title: string; artists: string; tone: number; way: Way; wanted: number | null }) {
     useEffect(() => {
         if (wanted !== null) player.playFrom(wanted);
         // what was asked for and has not begun is not wanted once the page is left
@@ -76,7 +76,7 @@ export function Player({ chordsId, title, artists, tone, wanted }: { chordsId: s
     useEffect(() => player.setTranspose(tone), [chordsId, tone]);
     return (
         <Shelf>
-            <AnalysisPlayer chordsId={chordsId} share={null} name={{ title, subtitle: artists }} />
+            <AnalysisPlayer chordsId={chordsId} share={null} name={{ title, subtitle: artists }} way={way} />
             <Toaster />
         </Shelf>
     );

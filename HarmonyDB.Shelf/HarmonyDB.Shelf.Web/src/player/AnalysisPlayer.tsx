@@ -1,15 +1,17 @@
 // The player of an open analysis: its recording, with what the analysis knows of it — the beats, the chords, the sections,
 // the notes and the score to sound beside it —, and its text with chords following the music.
 //
-//   <AnalysisPlayer chordsId={…} share={token | null} name={{ title, subtitle }} />
+//   <AnalysisPlayer chordsId={…} share={token | null} name={{ title, subtitle }} way={…} />
 //   name: what the bar calls it, when the page knows it already — the recording is then asked for at once; without it, once
 //   the analysis is read
+//   way: how the arrangement is read (analysis/views/arrangement/wayOf.ts): the chords that sound are of the variant chosen
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Notes, Score } from '../data/analysis';
 import { useAnalysisPiece } from '../analysis/useAnalysisPiece';
 import { keepPlace, takePending } from '../analysis/clock';
+import { asWritten, type Way } from '../analysis/views/arrangement/wayOf';
 import { onPaper } from '../analysis/paper';
 import { voicesOfNotes, voicesOfScore } from '../analysis/voices';
 import { numberRepeats, scorePartNames, usePartName } from '../analysis/partNames';
@@ -30,9 +32,11 @@ function useVoices(content: { notes?: Notes; score?: Score } | null): void {
     }, [open, content, partName, t]);
 }
 
-export function AnalysisPlayer({ chordsId, share, name }: { chordsId: string; share: string | null; name?: { title: string; subtitle: string } }) {
+export function AnalysisPlayer({ chordsId, share, name, way = asWritten }: { chordsId: string; share: string | null; name?: { title: string; subtitle: string }; way?: Way }) {
     const { t } = useTranslation();
-    const { analysis, piece } = useAnalysisPiece(chordsId, share);
+    // (a capo is for the hands: the chords sound as they did)
+    const sounding = useMemo<Way>(() => ({ variant: way.variant, fingering: null }), [way.variant]);
+    const { analysis, piece } = useAnalysisPiece(chordsId, share, sounding);
     useVoices(analysis.data?.content ?? null);
     const header = analysis.data?.header;
     const source: PlayerSource | null = name ? { kind: 'analysis', chordsId, share, ...name }

@@ -11,9 +11,10 @@ import { Seg } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/con
 import { Icon } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Icon';
 import { capoAt } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/readings';
 import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
+import type { RepresentationSettings } from '../shelf.ts';
 import { Grid } from './Fingerings.tsx';
 import { Keys } from './Keys.tsx';
-import { allTaken, chordAt, guitarOf, guitars, pitchesOf, soundingAt, takenAs, tunedAsUsual, variantOf, type Arrangement, type Instrument, type Taken } from './shapes.ts';
+import { allTaken, chordAt, chordOver, guitarOf, guitars, pitchesOf, soundingAt, takenAs, tunedAsUsual, variantOf, type Arrangement, type Instrument, type Taken } from './shapes.ts';
 
 /** A chord as the page has it: its data and name there, when, and the way the page was read. */
 export interface Held {
@@ -23,7 +24,13 @@ export interface Held {
     pitches: number[] | null;
     time: number;
     way: Way;
+    /** in a score, which is not read by the way: the chord in the recording's key */
+    recorded: string | null;
 }
+
+/** The arrangement's chord that is held. */
+export const heldIn = (arrangement: Arrangement, { data, recorded, time, way }: Pick<Held, 'data' | 'recorded' | 'time' | 'way'>, view: RepresentationSettings) =>
+    (recorded === null ? chordAt(arrangement, way, data, time, view) : chordOver(arrangement, recorded, time));
 
 export function useArrangement(chordsId: string): { arrangement: Arrangement | null; waits: 'viewLoading' | 'songsFailed' | 'noShape' } {
     const { data, isError } = useQuery(analysisQuery(chordsId));
@@ -35,7 +42,7 @@ function useNamed() {
     return (one: Taken) => (one.capo ? `${one.name} · ${t('capoOn', { fret: one.capo })}` : one.name);
 }
 
-interface Choice { way: Way; onWay: (way: Way) => void; instrument: Instrument; onInstrument: (instrument: Instrument) => void; listed: boolean; onList: (all: boolean) => void }
+interface Choice { way: Way; onWay: (way: Way) => void; instrument: Instrument; onInstrument: (instrument: Instrument) => void; listed: boolean; /** null: the list is not offered there */ onList: ((all: boolean) => void) | null }
 
 export function TakenChord({ held, chordsId, ...choice }: { held: Held; chordsId: string } & Choice) {
     const { t } = useTranslation();
@@ -49,7 +56,7 @@ function Taking({ held, arrangement, way, onWay, instrument, onInstrument, liste
     const view = useChordsView(), named = useNamed();
     const variant = variantOf(arrangement, way.variant), fingering = guitarOf(variant, way.fingering), ways = guitars(variant);
 
-    const pressed = chordAt(arrangement, held.way, held.data, held.time, view), chord = pressed && soundingAt(variant, pressed);
+    const pressed = heldIn(arrangement, held, view), chord = pressed && soundingAt(variant, pressed);
     const name = chord ? chordName(chord.name, view) : held.name;
     const play = () => (chord ? playChord(chordData(chord.name, view), name, null, Promise.resolve(pitchesOf(chord, view)))
         : playChord(held.data, held.name, null, held.pitches && Promise.resolve(held.pitches)));
@@ -73,7 +80,7 @@ function Taking({ held, arrangement, way, onWay, instrument, onInstrument, liste
             <Seg value={instrument} options={[['guitar', t('onGuitar')], ['piano', t('onPiano')]]} onChange={onInstrument} />
             {arrangement.variants.length > 1 && <Seg value={variant.id} options={arrangement.variants.map(one => [one.id, one.name])} onChange={id => onWay({ ...way, variant: id === arrangement.variants[0]!.id ? null : id })} />}
             {instrument === 'guitar' && ways.length > 1 && <Seg value={fingering!.id} options={ways.map(one => [one.id, named(one)])} onChange={id => onWay({ ...way, fingering: id === guitarOf(variant, null)!.id ? null : id })} />}
-            <label className="list-all"><input type="checkbox" checked={listed} onChange={() => onList(!listed)} />{t('listShapes')}</label>
+            {onList && <label className="list-all"><input type="checkbox" checked={listed} onChange={() => onList(!listed)} />{t('listShapes')}</label>}
         </div>
     );
 }

@@ -81,7 +81,7 @@ describe('an arrangement', () => {
 });
 
 describe('the lead sheet of an arrangement', () => {
-    const names = { chord: (name: string) => name, degree: () => '', key: (key: string) => key, transposed: false };
+    const names = { chord: (name: string) => name, data: (name: string) => name, degree: () => '', key: (key: string) => key, transposed: false };
     const sheet = (arrangement: Arrangement, width: number) => layoutSheet(
         musicOf(pieceOf(madeTimeline([{ meter: '4/4', beats: 4 }, { meter: '4/4', beats: 4 }], [{ name: 'Am', bar: 0, beat: 1 }])), null, names, arrangement),
         { width, space: 8, measure: (t, px) => t.length * px / 2, writing: 'slashes', said: said => said });

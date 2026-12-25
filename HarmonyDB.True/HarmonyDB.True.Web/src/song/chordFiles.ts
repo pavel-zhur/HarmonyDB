@@ -108,7 +108,7 @@ function notes(note: Note, duration: number, fermata: boolean): string {
 
 /** The chords' notes as a score of one part, with its times on the recording, in the recording's key. */
 export function chordsScore(piece: Piece, about: About): Score & { times: NonNullable<Score['times']> } {
-    const { bars } = musicOf(piece, null, { chord: name => name, degree: degree => degree, key: key => key, transposed: false });
+    const { bars } = musicOf(piece, null, { chord: name => name, data: name => name, degree: degree => degree, key: key => key, transposed: false });
     let signature: number | null = null;
     const measures = bars.map((bar, b) => {
         const beats = beatsOf(bar);

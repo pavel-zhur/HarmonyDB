@@ -8,7 +8,8 @@
 //               sound through the beat (a note that lasts four beats is among the marks of each of them)
 //
 // Every beat has a target (ls-hit) that is pressed with the pointer, or reached with Tab and pressed with Enter or Space;
-// its data-t is the beat's time.
+// its data-t is the beat's time. A chord symbol has one of its own over them, with the chord (data-chord, data-shown) and
+// when it begins.
 
 import { GLYPH, LINE, MUSIC_FONT } from './glyphs';
 import type { DrawnPart, Engraving, System, TextRun } from './layout';
@@ -142,7 +143,15 @@ function renderSystem(system: System, sheet: Engraving, music: Music, bars: BarR
         glyph(drawing, warn.bottom, warn.bottomX, warn.bottomY, sizes.music);
     }
 
-    for (const c of system.chords) runsText(drawing, c.runs, c.x, c.y, sizes.chord, 600, c.reminder ? 'ls-soft' : undefined);
+    for (const c of system.chords) {
+        runsText(drawing, c.runs, c.x, c.y, sizes.chord, 600, c.reminder ? 'ls-soft' : undefined);
+        const { chord, text } = c.event;
+        if (chord) {
+            // (one that still sounds from before is pressed where it stands: at its bar's beginning)
+            el('rect', { class: 'ls-hit', 'data-t': String(c.reminder ? music.bars[c.bar]!.beats[0]! : chord.time), 'data-chord': chord.data, 'data-shown': text,
+                x: c.x, y: c.y - sizes.chord, width: c.w, height: 1.3 * sizes.chord, rx: 3 }, hits);
+        }
+    }
     for (const w of system.words) plainText(drawing, w.text, w.x, w.y, sizes.lyric, 400).setAttribute('font-style', w.wordless ? 'italic' : 'normal');
     for (const h of system.hyphens) plainText(drawing, '-', h.x, h.y, sizes.lyric, 400);
     for (const l of system.lines) el('rect', { class: 'ls-solid', x: l.x, y: l.y, width: l.w, height: LINE.staff * S }, drawing);

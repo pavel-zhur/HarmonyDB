@@ -11,8 +11,8 @@ import { useChordsView } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/s
 import { swallowPress } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/outside';
 import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 import { Popover } from '../shelf.ts';
-import { AllTaken, TakenChord, useArrangement, type Held as Chord } from './Taken.tsx';
-import { chordAt, pitchesOf, type Instrument } from './shapes.ts';
+import { AllTaken, TakenChord, heldIn, useArrangement, type Held as Chord } from './Taken.tsx';
+import { pitchesOf, type Instrument } from './shapes.ts';
 import type { List } from './listed.ts';
 import type { View } from './views.ts';
 
@@ -42,7 +42,7 @@ function pressedAt(target: EventTarget | null): Pressed | null {
         name = drawn.textContent!;
     }
     return {
-        element, data, name, pitches: named.getAttribute('data-pitches')?.split(' ').map(Number) ?? null,
+        element, data, name, recorded: named.getAttribute('data-recorded'), pitches: named.getAttribute('data-pitches')?.split(' ').map(Number) ?? null,
         time: Number(named.getAttribute('data-at') ?? named.getAttribute('data-time') ?? named.getAttribute('data-t')),
     };
 }
@@ -62,8 +62,8 @@ export function Held({ chordsId, view, box, way, onWay, instrument, onInstrument
     const { arrangement } = useArrangement(chordsId), shown = useChordsView();
     const latest = useRef(way), sound = useRef<(chord: Pressed) => void>(() => undefined);
     latest.current = way;
-    sound.current = ({ data, name, time, pitches }) => {
-        const chord = arrangement && chordAt(arrangement, way, data, time, shown), own = chord ? pitchesOf(chord, shown) : pitches;
+    sound.current = pressed => {
+        const { data, name, pitches } = pressed, chord = arrangement && heldIn(arrangement, { ...pressed, way }, shown), own = chord ? pitchesOf(chord, shown) : pitches;
         playChord(data, name, null, own && Promise.resolve(own));
     };
 
@@ -126,7 +126,7 @@ export function Held({ chordsId, view, box, way, onWay, instrument, onInstrument
             {listed && OF_CHORDS.has(view) && <AllTaken chordsId={chordsId} way={way} instrument={instrument} onClose={() => onList(false)} />}
             {held && createPortal(<span ref={setSpot} className="held-spot" style={held.spot} />, document.getElementById('root')!)}
             <Popover anchor={held && spot} onClose={close} width={250} label={held?.name}>
-                {held && <TakenChord held={held} chordsId={chordsId} way={way} onWay={onWay} instrument={instrument} onInstrument={onInstrument} listed={listed} onList={onList} />}
+                {held && <TakenChord held={held} chordsId={chordsId} way={way} onWay={onWay} instrument={instrument} onInstrument={onInstrument} listed={listed} onList={view === 'lead' || view === 'score' ? null : onList} />}
             </Popover>
         </>
     );

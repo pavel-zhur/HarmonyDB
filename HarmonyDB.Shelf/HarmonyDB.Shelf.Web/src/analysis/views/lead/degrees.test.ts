@@ -13,7 +13,7 @@ const view = (init: { showDegrees?: boolean; simplification?: SimplificationMode
     new RepresentationSettings({ simplification: init.simplification ?? SimplificationMode.None }, { showDegrees: init.showDegrees ?? true });
 
 const namesIn = (settings: RepresentationSettings): Names => ({
-    chord: name => withSigns(name), degree: degree => shownDegree(degree, settings), key: key => key, transposed: false,
+    chord: name => withSigns(name), data: name => name, degree: degree => shownDegree(degree, settings), key: key => key, transposed: false,
 });
 
 /** The chord symbols of a made-up bar laid out: each as its name and its degree (the runs raised). */

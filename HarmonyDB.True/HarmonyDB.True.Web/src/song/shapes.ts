@@ -2,6 +2,7 @@
 // Of the arrangement's variants one is chosen, and of the variant's ways to take the chords on the guitar one (the shelf's Way).
 //
 //   chordAt(arrangement, way, '[!0!]m7', 12.4, view)    // the chord the page, read so, shows by this data, nearest to that time
+//   chordOver(arrangement, '[!1!]m', 12.4)              // the chord of the recording that sounds then, if it is on this root
 //   soundingAt(arrangement, variant, chord)             // what another variant has in its place
 //   takenAs(chord, fingering, view)                     // its shape { name, frets }; null: none is written
 //   allTaken(arrangement, way, instrument, view)        // every chord of the song so, one after another, named as the page has it
@@ -19,6 +20,8 @@ export type Chord = Schemas['SourceV2ArrangementChord'];
 export type Instrument = 'guitar' | 'piano';
 
 const SAME = 1e-6;
+/** The score's time and the arrangement's for one moment differ by less, seconds. */
+const JUST = 0.03;
 const asWritten = new RepresentationSettings();
 /** A chord whatever its notes are called: C#7 and Db7 are one. */
 const sounds = (data: string) => data.replace(/[#b]!\]/g, '!]');
@@ -48,6 +51,16 @@ export function chordAt(arrangement: Arrangement, way: Way, data: string, time: 
     const far = (chord: Chord) => Math.abs(timeOf(arrangement, chord.place) - time);
     const same = variant.chords.filter(chord => sounds(shown(chord)) === sounds(data));
     return same.reduce<Chord | null>((nearest, chord) => (nearest && far(nearest) <= far(chord) ? nearest : chord), null);
+}
+
+/** (a score names a chord its own way: "Cmaj7", "CM7"; it is the arrangement's by its time and its root) */
+export function chordOver(arrangement: Arrangement, recorded: string, time: number): Chord | null {
+    const root = (data: string) => /^\[!\d+/.exec(data)?.[0];
+    const last = arrangement.variants[0]!.chords.reduce<{ chord: Chord; at: number } | null>((last, chord) => {
+        const at = timeOf(arrangement, chord.place);
+        return at <= time + JUST && (!last || at >= last.at) ? { chord, at } : last;
+    }, null);
+    return last && root(chordData(last.chord.name, asWritten)) === root(recorded) ? last.chord : null;
 }
 
 export function soundingAt(variant: Variant, chord: Chord): Chord | null {

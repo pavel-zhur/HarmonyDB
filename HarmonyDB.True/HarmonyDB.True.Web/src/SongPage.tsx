@@ -217,7 +217,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
 
             {work && <work.Following view={view} box={box} />}
             {work
-                ? <work.Player chordsId={chords.id} title={song.title} artists={artists} tone={shown.tone} wanted={wanted} />
+                ? <work.Player chordsId={chords.id} title={song.title} artists={artists} tone={shown.tone} way={way} wanted={wanted} />
                 : <PlayerShell parts title={song.title} sub={t('playerLoading')} label={t('play')} onPlay={() => setWanted(0)} />}
             {!work && wanted !== null && <WaitBox part={0} />}
         </ChordsViewProvider>

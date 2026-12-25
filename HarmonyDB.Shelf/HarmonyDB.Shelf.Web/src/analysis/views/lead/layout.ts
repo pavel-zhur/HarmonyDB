@@ -201,7 +201,7 @@ export interface System {
     clef: { glyph: GlyphName; x: number; y: number };
     /** the line's key signature: the key in force at its first bar */
     keySigns: PlacedSign[];
-    chords: { bar: number; x: number; y: number; runs: TextRun[]; reminder: boolean }[];
+    chords: { bar: number; x: number; y: number; w: number; runs: TextRun[]; reminder: boolean; event: ChordEvent }[];
     words: { bar: number; text: string; x: number; y: number; wordless: boolean }[];
     hyphens: { bar: number; x: number; y: number }[];
     /** the lines: after a held syllable, and over what two voices sing together */
@@ -754,7 +754,7 @@ export function layoutSheet(music: Music, o: { width: number; space: number; mea
             });
             const evs = eventsOf(b, b === j), rows = rowsOf(evs);
             evs.forEach((ev, ei) => {
-                system.chords.push({ bar: b, x: xIn(place.beatX, ev.pos), y: chordY - rows[ei]! * CHORD_ROW * S, runs: ev.symbol.runs, reminder: ev.reminder });
+                system.chords.push({ bar: b, x: xIn(place.beatX, ev.pos), y: chordY - rows[ei]! * CHORD_ROW * S, w: ev.symbol.w, runs: ev.symbol.runs, reminder: ev.reminder, event: ev.event });
             });
             for (const it of I.words) wordItems.push({ ideal: xIn(place.beatX, it.word.pos) - it.left, w: it.w, gap: it.gap, word: it.word, bar: b });
             if (place.warning) {
