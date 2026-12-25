@@ -387,6 +387,10 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     --surface: var(--wash);
     --chord-bg: transparent;
 }
+/* (the arrangement as large as the text) */
+.ar-page {
+    --z: var(--chords-scale);
+}
 .song-text .sheet {
     max-width: calc(46rem * max(1, var(--zoom, 1)));
 }
