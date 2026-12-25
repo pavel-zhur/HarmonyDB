@@ -51,7 +51,7 @@ class ViewBoundary extends Component<{ failed: ReactNode; children: ReactNode },
     }
 }
 
-export const viewNames = ['text', 'arrangement', 'time', 'grid', 'lead', 'ireal', 'band', 'score', 'notes'] as const;
+export const viewNames = ['text', 'arrangement', 'lead', 'time', 'grid', 'ireal', 'band', 'score', 'notes'] as const;
 export type ViewName = typeof viewNames[number];
 type Analysis = NonNullable<ReturnType<typeof useAnalysis>['data']>;
 

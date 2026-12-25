@@ -84,9 +84,9 @@ export function Download({ song, chords, sheet, shown, view, told, draw, work, w
     const rows: [What, Format[]][] = !there ? [] : ([
         ['arrangement', ['pdf', 'png', 'txt', 'cho']],
         ['words', there.words ? ['lrc'] : []],
+        ['lead', ['pdf', 'png']],
         ['time', ['pdf', 'png']],
         ['grid', ['pdf', 'png']],
-        ['lead', ['pdf', 'png']],
         ['ireal', ['pdf', 'png', ...there.ireal ? ['html' as const] : []]],
         ['band', ['pdf', 'png']],
         ['score', there.has.score ? ['pdf', 'png', 'musicxml', ...there.midi ? ['mid' as const] : []] : []],
