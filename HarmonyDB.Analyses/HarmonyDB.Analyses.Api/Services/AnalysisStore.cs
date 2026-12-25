@@ -43,6 +43,21 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
     /// </summary>
     public static string KindName(ContentKind kind) => JsonSerializer.Serialize(kind, SourceV2Json.Options).Trim('"');
 
+    /// <summary>
+    /// Whether it has a variant, every bar has its beats, and everything written in it begins on a beat of its bars.
+    /// </summary>
+    private static bool IsWhole(Arrangement arrangement)
+    {
+        var pieces = arrangement.Page.SelectMany(x => x.Content).ToList();
+        var places = arrangement.Variants.SelectMany(x => x.Chords.Select(c => c.Place).Concat(x.Fingerings.SelectMany(f => f.CapoChanges).Select(c => c.Place)))
+            .Concat(arrangement.Silences.Select(x => x.From))
+            .Concat(arrangement.Sections.Select(x => x.Place))
+            .Concat(pieces.SelectMany(x => new[] { x.Place, x.Change }).OfType<ChordPlace>())
+            .Concat(pieces.SelectMany(x => x.Syllables ?? []).SelectMany(x => x.Places).Select(x => x.Place));
+        return arrangement.Variants.Count > 0 && arrangement.Bars.Count > 0 && arrangement.Bars.All(x => x.Beats.Count > 0)
+            && places.All(x => x.Bar >= 0 && x.Bar < arrangement.Bars.Count && x.Beat >= 1 && x.Beat <= arrangement.Bars[x.Bar].Beats.Count);
+    }
+
     public async Task<PutAnalysisResponse> PutAsync(string client, PutAnalysisRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Key) || request.Key.Length > 200 || string.IsNullOrWhiteSpace(request.Title)
@@ -59,12 +74,15 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
         if (content.Sheet != null)
             throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.SheetNotAccepted);
 
-        // the arrangement is kept as it is given: it is only to be one whose sheet can be made and drawn
+        // the arrangement is kept as it is given: it is only to be one that can be drawn, in any of its variants
         try
         {
-            ArrangementSheet.Of(content.Arrangement).AsHtml(new RepresentationSettings());
+            if (!IsWhole(content.Arrangement))
+                throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.BadArrangement);
+            foreach (var variant in content.Arrangement.Variants)
+                ArrangementSheet.Of(content.Arrangement with { Variants = [variant] }).AsHtml(new RepresentationSettings());
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not (OperationCanceledException or AnalysesException))
         {
             throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.BadArrangement);
         }

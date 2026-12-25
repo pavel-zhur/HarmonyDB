@@ -245,6 +245,8 @@ public sealed class AnalysesTests : IAsyncLifetime
                  {
                      (made with { Sheet = content.Sheet }, AnalysesErrorCodes.SheetNotAccepted),
                      (made with { Arrangement = made.Arrangement! with { Variants = [] } }, AnalysesErrorCodes.BadArrangement),
+                     (made with { Arrangement = made.Arrangement! with { Bars = made.Arrangement!.Bars.Select(x => x with { Beats = [] }).ToList() } }, AnalysesErrorCodes.BadArrangement),
+                     (made with { Arrangement = made.Arrangement! with { Silences = [new() { Kind = ChordSymbolKind.Stop, From = new() { Bar = 99, Beat = 1 }, To = new() { Bar = 99, Beat = 2 } }] } }, AnalysesErrorCodes.BadArrangement),
                  })
             await AssertError(await _write.PutAsync("analyses", Json(new PutAnalysisRequest { Key = "song-7", Title = "x", Artists = ["Artist"], Content = refused })), HttpStatusCode.BadRequest, code);
     }

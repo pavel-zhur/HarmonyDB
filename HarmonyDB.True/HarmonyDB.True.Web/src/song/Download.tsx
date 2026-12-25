@@ -5,9 +5,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { SheetKey, WaitBox, type NodeHtml } from '../shelf.ts';
+import { WaitBox, type NodeHtml } from '../shelf.ts';
 import type { Chords, Song } from '../songs.ts';
-import { plainOf } from './Plain.tsx';
+import { heldIn, plainOf } from './Plain.tsx';
 import { settingsOf, type Shown } from './Tools.tsx';
 import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 import type * as Work from './work.tsx';
@@ -115,9 +115,9 @@ export function Download({ song, chords, sheet, shown, view, told, draw, work, w
 
         const { textFile, chordPro, lrc, irealFile } = await import('./texts.ts');
         const link = location.origin + location.pathname;
-        const settings = settingsOf(shown), key = chords.key && SheetKey.parse(chords.key).shown(settings).name;
-        if (wanted('arrangement', 'txt')) add('arrangement', 'txt', textFile(plainOf({ song, chords, sheet, shown }, t), link));
-        if (wanted('arrangement', 'cho')) add('arrangement', 'cho', chordPro(sheet, settings, { title: song.title, artists: song.artists, key, capo: shown.capo, meter: chords.meter, tempo: chords.beatsPerMinute, link }));
+        const settings = settingsOf(shown), { key, capo } = heldIn({ chords, shown, way });
+        if (wanted('arrangement', 'txt')) add('arrangement', 'txt', textFile(plainOf({ song, chords, sheet, shown, way }, t), link));
+        if (wanted('arrangement', 'cho')) add('arrangement', 'cho', chordPro(sheet, settings, { title: song.title, artists: song.artists, key, capo, meter: chords.meter, tempo: chords.beatsPerMinute, link }));
         if (wanted('words', 'lrc')) add('words', 'lrc', lrc(there!.words!, song.title, artists));
         if (wanted('ireal', 'html')) add('ireal', 'html', irealFile(there!.ireal!(shown.tone, shown.alteration), title));
         if (wanted('score', 'musicxml')) add('score', 'musicxml', there!.musicXml(shown.tone, shown.alteration));

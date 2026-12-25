@@ -199,7 +199,7 @@ export function ArrangementPage({ arrangement, zoom, way, columns: atFirst = 0, 
         : null);
 
     const run = (one: Run, key: number): ReactNode => {
-        if ('gap' in one) return <span key={key} className={one.mark ? `ar-gap ar-${one.mark}` : 'ar-gap'} style={{ width: `${one.gap}ch` }} aria-hidden="true" />;
+        if ('gap' in one) return <span key={key} className={one.mark ? `ar-gap ar-${one.mark}` : 'ar-gap'} style={{ width: `${one.gap}ch` }} aria-hidden="true" data-t={one.of?.time} />;
         const { text, item } = one;
         if (item.kind !== 'syllable') return item.kind === 'text' ? unit({ ...item, text }, key) : null;
         const core = text.trimEnd();

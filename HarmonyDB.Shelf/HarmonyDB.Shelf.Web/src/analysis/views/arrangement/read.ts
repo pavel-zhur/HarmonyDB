@@ -112,7 +112,7 @@ export function noteOf(meter: string | null): NoteValue {
 const VOWEL = /[aeiouyаеёиоуыэюяіїєæœøıαεηιουω]/i;
 /** The place of the vowel a syllable is sung on among its characters; of one with no vowel, its first letter's. */
 export function vowelAt(text: string): number {
-    const bare = Array.from(text, c => c.normalize('NFD')[0]!);
+    const bare = Array.from(text, c => (/[йў]/i.test(c) ? c : c.normalize('NFD')[0]!));
     const is = (i: number) => i >= 0 && i < bare.length && VOWEL.test(bare[i]!);
     for (let i = 0; i < bare.length; i++) {
         if (!is(i)) continue;

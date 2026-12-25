@@ -469,7 +469,7 @@ public sealed partial class ArrangementSheet
     /// </summary>
     private static int VowelAt(string text)
     {
-        var bare = text.EnumerateRunes().Select(x => x.ToString().Normalize(NormalizationForm.FormD)[..1].ToLowerInvariant()).ToList();
+        var bare = text.EnumerateRunes().Select(x => x.ToString().ToLowerInvariant()).Select(x => x is "й" or "ў" ? x : x.Normalize(NormalizationForm.FormD)[..1]).ToList();
         bool Is(int i) => i >= 0 && i < bare.Count && Vowel().IsMatch(bare[i]);
         for (var i = 0; i < bare.Count; i++)
         {

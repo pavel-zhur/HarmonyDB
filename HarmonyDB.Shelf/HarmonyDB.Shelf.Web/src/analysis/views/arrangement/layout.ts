@@ -17,7 +17,8 @@ import { ON, UNDER, type ChordItem, type Item, type Line, type Relation, type Sy
 const CHORD_GAP = 1;
 
 export interface Fly { col: number; item: Item }
-export type Run = { gap: number; mark: 'line' | 'hyphen' | null } | { text: string; item: Unit };
+/** `of`: the syllable a gap inside a word goes on. */
+export type Run = { gap: number; mark: 'line' | 'hyphen' | null; of: SyllableItem | null } | { text: string; item: Unit };
 export type Row =
     | { kind: 'blank' }
     | { kind: 'free'; pieces: Unit[] }
@@ -44,7 +45,8 @@ function put(row: Open, unit: Atom[], span: How['span']): Open {
     };
     const part = (to: number, mark: 'line' | 'hyphen' | null) => {
         if (to <= r.col) return;
-        r.runs.push({ gap: to - r.col, mark });
+        const written = r.runs.flatMap(run => ('item' in run ? run.item : [])).at(-1);
+        r.runs.push({ gap: to - r.col, mark, of: mark && written?.kind === 'syllable' ? written : null });
         r.col = to;
         if (!mark) r.space = true;
     };

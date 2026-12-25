@@ -37,6 +37,17 @@ test('the chords are the variant\'s, named as they are taken', () => {
     assert.equal(sheetOf(made([line]), { variant: null, fingering: 'capo2' }).keys![0]!.tonic, 'E');
 });
 
+test('a chord does not stand over a consonant written as a vowel with a mark', () => {
+    assert.deepEqual(text([{ chords: whole, content: [word(['йод ', 0, [[0, 1, 'together']]]), word(['ўсё', 1, [[1, 1, 'together']]])] }]), ['>F#m7 Bm', 'йод ўсё']);
+});
+
+test('a capo that moves is told where it moves', () => {
+    const song = made([{ content: [{ change: at(0, 1), style: [] }] }, { content: [{ change: at(1, 1), style: [] }] }, line]);
+    const moving = { ...song, variants: [{ ...song.variants[0]!, fingerings: [{ ...song.variants[0]!.fingerings[0]!, capoChanges: [{ place: at(1, 1), capo: 4 }] }] }] } as unknown as Arrangement;
+    const told = sheetOf(moving, { variant: null, fingering: 'capo2' }, fret => `capo ${fret}`).asOneShelf(new RepresentationSettings());
+    assert.deepEqual(told.match(/capo \d/g), ['capo 4']);
+});
+
 test('a chord of the same word goes after the one before it, and the word stays whole', () => {
     const [chords, words] = text([{ chords: whole, content: [word(['al', 0, [[0, 1, 'together']]], ['ways', 1, [[0, 3, 'together']]])] }]);
     assert.deepEqual([chords, words], ['>F#m7 E6', 'always']);

@@ -3,6 +3,7 @@
 // (HarmonyDB.Analyses.Api, Services/ArrangementSheet.cs).
 //
 //   sheetOf(arrangement, way) → NodeHtml
+//   sheetOf(arrangement, way, fret => 'capo 5')   // the capo that moves in the song told where it moves, in these words
 //
 // The page's lines (read.ts), each in rows of the text: over sung words the chords stand in a row of their own, a chord over
 // its syllable's vowel; where one has no room after the one before it, its word moves right, whole, and a chord of the
@@ -10,7 +11,7 @@
 // tempo stands on a row of its own. What the maker marks as unimportant is left out, and so is a chord that only still sounds.
 
 import { NodeChord, NodeHtml, NodeMark, NodeText, SheetBar, SheetKey, SheetPlace, SheetTempo, SheetTimes, type NodeChild } from '../../../lib/representations';
-import { ON, UNDER, readPage, type Arrangement, type ChangeItem, type ChordItem, type Item, type SyllableItem, type TextItem, type Unit } from './read';
+import { ON, UNDER, orderOf, readPage, type Arrangement, type ChangeItem, type ChordItem, type Item, type SyllableItem, type TextItem, type Unit } from './read';
 import { reading } from './readings';
 import type { Way } from './wayOf';
 
@@ -25,8 +26,9 @@ const placeIn = ({ bar, beat, at }: ChordItem['place']) => new SheetPlace(bar + 
 /** What stands at a column over the words. */
 interface Over<T> { col: number; item: T }
 
-export function sheetOf(arrangement: Arrangement, way: Way): NodeHtml {
+export function sheetOf(arrangement: Arrangement, way: Way, capoSaid?: (fret: number) => string): NodeHtml {
     const { variant, fingering, named, key } = reading(arrangement, way);
+    const moves = new Set(fingering?.capoChanges.map(move => orderOf(move.place)));
     const keyed = (value: string) => SheetKey.parse(key(SheetKey.parse(value)));
     const nameOf = (item: ChordItem) => (item.silent ? item.name : named(item));
     const chordNode = (item: ChordItem) => {
@@ -50,6 +52,7 @@ export function sheetOf(arrangement: Arrangement, way: Way): NodeHtml {
     const marks = (items: Unit[]) => {
         const nodes = items.flatMap(item => (item.kind === 'change' ? markNode(item) ?? [] : []));
         if (nodes.length) row(nodes.flatMap((node, i) => (i ? [textNode(' '), node] : [node])));
+        if (capoSaid) for (const item of items) if (item.kind === 'change' && item.capo !== null && moves.has(orderOf(item.place))) row([textNode(capoSaid(item.capo))]);
     };
     const free = (pieces: Unit[]) => {
         const heading = pieces.some(piece => piece.kind === 'section');

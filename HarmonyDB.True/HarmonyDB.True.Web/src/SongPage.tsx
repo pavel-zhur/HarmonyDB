@@ -122,7 +122,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     const [shown, setShown] = useState(asRecorded);
     const [way, setWay] = useWay(song.id);
     // its text with chords: to be copied, to be saved
-    const sheet = useMemo(() => sheetOf(chords.arrangement, way), [chords, way]);
+    const sheet = useMemo(() => sheetOf(chords.arrangement, way, fret => t('capoOn', { fret: fret + shown.capo })), [chords, way, shown.capo, t]);
     const settings = useMemo(() => settingsOf(shown), [shown]);
     const [view, setView] = useState<View>('arrangement');
     const offered = useMemo(() => views.filter(one => one !== 'commentary' || chords.told), [chords]);
@@ -201,7 +201,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                         onPress={thing => (work ? work.pressed(thing) : setWanted(Number(thing.getAttribute('data-t'))))} />
                     : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} way={way} writing={writing} hiddenParts={hiddenParts} told={told} onTold={setTold} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
                 {/* (a piece without words states no language) */}
-                {seen === 'arrangement' && song.language && <Plain song={song} chords={chords} sheet={sheet} shown={shown} />}
+                {seen === 'arrangement' && song.language && <Plain song={song} chords={chords} sheet={sheet} shown={shown} way={way} />}
             </section>
 
             {work && <work.Following view={view} box={box} />}

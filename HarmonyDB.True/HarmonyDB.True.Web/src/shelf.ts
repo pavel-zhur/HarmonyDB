@@ -6,7 +6,7 @@ import type { components, paths } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf
 
 export { ArrangementPage } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/ArrangementPage';
 export { sheetOf } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/sheet';
-export { asWritten } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
+export { asWritten, chosen, type Way } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 export { ChordsViewProvider } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/view';
 export { CircleOfFifths } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/CircleOfFifths';
 export { NodeHtml, RepresentationSettings, SheetKey } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/lib/representations';
