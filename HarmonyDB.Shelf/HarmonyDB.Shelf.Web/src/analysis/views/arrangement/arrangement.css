@@ -12,7 +12,9 @@
 .ar-page [data-t]:focus-visible { outline: 2px solid var(--accent); }
 
 .ar-chord { color: var(--chord-ink); font-weight: 600; }
-.ar-chord sub, .ar-chord sup { font-size: inherit; vertical-align: baseline; }
+.ar-chord sub, .ar-chord sup { position: relative; font-size: .75em; line-height: 0; vertical-align: baseline; }
+.ar-chord sub { bottom: -.25em; }
+.ar-chord sup { top: -.5em; }
 .ar-degree { font-size: .62em; font-weight: 500; color: var(--muted); margin-left: .3ch; vertical-align: super; line-height: 0; }
 .ar-chord.now, .ar-syllable.now { background: var(--accent); color: var(--on-accent); }
 .ar-chord.now .ar-degree { color: inherit; }
