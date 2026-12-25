@@ -25,7 +25,14 @@ export default defineConfig(({ isSsrBuild }) => ({
         fs: { allow: ['.', '../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src'] },
         // `npm run dev`: the stand's web server (docker/docker-compose.yml, true-web) answers the server's addresses
         proxy: {
-            '/api': process.env.TRUE_SITE ?? 'http://localhost:14110',
+            '/api': {
+                target: process.env.TRUE_SITE ?? 'http://localhost:14110',
+                // always a guest, as at the site itself (docker/nginx.conf): the browser may hold the shelf's session of the same host
+                configure: proxy => {
+                    proxy.on('proxyReq', request => request.removeHeader('cookie'));
+                    proxy.on('proxyRes', answer => { delete answer.headers['set-cookie']; });
+                },
+            },
         },
     },
 }));
