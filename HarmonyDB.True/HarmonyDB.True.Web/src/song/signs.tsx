@@ -15,7 +15,7 @@ const drawings: Record<View | Tool, string> = {
     score: '<path d="M9 17.5V5l10-2v12.5M9 9l10-2" /><ellipse cx="6.5" cy="17.5" rx="2.5" ry="2" /><ellipse cx="16.5" cy="15.5" rx="2.5" ry="2" />',
     commentary: '<path d="M5 4h14v16H5zM8.5 8.5h7M8.5 12h7M8.5 15.5h4" />',
     easier: '<path d="M4 6h16M4 12h11M4 18h6M18 11v8M15 16l3 3 3-3" />',
-    notes: '<g fill="currentColor"><ellipse cx="10" cy="19.5" rx="3.6" ry="1.9" /><ellipse cx="10" cy="14.3" rx="3.6" ry="1.9" /><ellipse cx="10" cy="9.1" rx="3.6" ry="1.9" /></g><path d="M13.8 19.2V2.5" />',
+    notes: '<g fill="currentColor" stroke="none"><ellipse cx="10.5" cy="19.6" rx="4.6" ry="2.5" /><ellipse cx="10.5" cy="13.4" rx="4.6" ry="2.5" /><ellipse cx="10.5" cy="7.2" rx="4.6" ry="2.5" /></g><path d="M14.6 19.4V1.8" />',
     parts: '<path d="M12 4l9 4.5-9 4.5-9-4.5zM3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5" />',
     degrees: '<path d="M3 5h18M3 19h18M6.5 5v14M11 5l3.5 14L18 5" />',
     circle: '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><path d="M12 3v5M12 16v5M3 12h5M16 12h5" />',
