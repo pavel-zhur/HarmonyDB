@@ -10,7 +10,7 @@ import type { Score } from '../../data/analysis';
 import { analysisPlayer, useAnalysisClock } from '../clock';
 import { useThemeChange } from '../redraw';
 import { useOnPaper } from '../paper';
-import { scorePartNames, usePartName } from '../partNames';
+import { scorePartNames, togglePart, usePartName } from '../partNames';
 import { movedScore } from '../moved';
 import { useChordsView } from '../../chords/view';
 import { shareIn } from '../head';
@@ -38,7 +38,8 @@ function namedScore(xml: string, names: readonly string[]): string {
  * `tone`: semitones from the recording's key it is written in. `excerpt`: it is a few bars standing in a text, the first of
  * this number: no parts to choose from, and nothing said of its times.
  */
-export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score; zoom: number; tone: number; excerpt?: number }) {
+/** `hiddenParts`: the parts not shown, where the page has them chosen itself. */
+export default function ScoreView({ score, zoom, tone, excerpt, hiddenParts }: { score: Score; zoom: number; tone: number; excerpt?: number; hiddenParts?: ReadonlySet<number> }) {
     const { t } = useTranslation();
     const host = useRef<HTMLDivElement>(null);
     const osmd = useRef<OpenSheetMusicDisplay | null>(null);
@@ -46,7 +47,8 @@ export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score
     const { alteration } = useChordsView();
     const names = useMemo(() => scorePartNames(score.musicXml, partName), [score, partName]);
     const xml = useMemo(() => namedScore(movedScore(score.musicXml, tone, alteration), names), [score, names, tone, alteration]);
-    const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
+    const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
+    const hidden = hiddenParts ?? chosen;
     const [boxes, setBoxes] = useState<Box[]>([]);
     const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
     // counts the scores loaded: one that takes another's place is engraved too
@@ -168,19 +170,11 @@ export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score
     }, [boxes]);
     useAnalysisClock(onTime);
 
-    // (one part at least stays)
-    const toggle = (i: number) => setHidden(prev => {
-        const next = new Set(prev);
-        if (next.has(i)) next.delete(i);
-        else if (next.size < names.length - 1) next.add(i);
-        return next;
-    });
-
     return (
         <div className="an-scorev">
-            {names.length > 1 && excerpt === undefined && (
+            {!hiddenParts && names.length > 1 && excerpt === undefined && (
                 <div className="chips">
-                    {names.map((name, i) => <button type="button" key={i} className={hidden.has(i) ? 'chip' : 'chip on'} aria-pressed={!hidden.has(i)} onClick={() => toggle(i)}>{name}</button>)}
+                    {names.map((name, i) => <button type="button" key={i} className={hidden.has(i) ? 'chip' : 'chip on'} aria-pressed={!hidden.has(i)} onClick={() => setChosen(prev => togglePart(prev, i, names.length))}>{name}</button>)}
                 </div>
             )}
             {!times && excerpt === undefined && <p className="muted small">{t('analysis.scoreNoTimes')}</p>}

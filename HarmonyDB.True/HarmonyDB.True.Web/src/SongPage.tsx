@@ -19,15 +19,17 @@ import { Plain } from './song/Plain.tsx';
 import { useStuck } from './song/stuck.ts';
 import { Tools, asRecorded, settingsOf, type Shown } from './song/Tools.tsx';
 import { views, type View } from './song/views.ts';
+import { useListed } from './song/listed.ts';
 import type { Instrument } from './song/shapes.ts';
 import { useWay } from './song/way.ts';
 import { useZoom } from './song/zoom.ts';
+import type { Writing } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/lead/layout';
 import type * as Work from './song/work.tsx';
 import './pages.css';
 import './song/song.css';
 
 /** What is kept in this browser: not the key and the capo, which are a song's own. */
-interface Choice { view?: View; instrument?: Instrument; shown?: Pick<Shown, 'alteration' | 'simple' | 'degrees'> }
+interface Choice { view?: View; instrument?: Instrument; writing?: Writing; shown?: Pick<Shown, 'alteration' | 'simple' | 'degrees'> }
 const keptChoice = (): Choice => JSON.parse(localStorage.getItem('song') ?? '{}') as Choice;
 const keepChoice = (choice: Choice) => localStorage.setItem('song', JSON.stringify({ ...keptChoice(), ...choice }));
 
@@ -130,12 +132,16 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     const [told, setTold] = useState<string | null>(null);
     // what the chords held down are shown on, for any song
     const [instrument, setInstrument] = useState<Instrument>('guitar');
+    // how the lead sheet writes the chords, for any song; the parts of this score not shown
+    const [writing, setWriting] = useState<Writing>('slashes');
+    const [hiddenParts, setHiddenParts] = useState<ReadonlySet<number>>(new Set());
     // the view last chosen, and how the chords were shown, for any song (the server does not know them: the page comes as text)
     useEffect(() => {
         const kept = keptChoice();
         if (kept.view && offered.includes(kept.view)) setView(kept.view);
         setShown(shown => ({ ...shown, ...kept.shown }));
         if (kept.instrument) setInstrument(kept.instrument);
+        if (kept.writing) setWriting(kept.writing);
     }, []);
     const show = (next: Shown) => {
         setShown(next);
@@ -144,6 +150,10 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     const take = (next: Instrument) => {
         setInstrument(next);
         keepChoice({ instrument: next });
+    };
+    const write = (next: Writing) => {
+        setWriting(next);
+        keepChoice({ writing: next });
     };
     // another view, drawn for a moment to be saved (song/Download.tsx)
     const [drawn, draw] = useState<View | null>(null);
@@ -157,6 +167,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
         toViewsStart();
     };
     const zoom = useZoom(box, seen);
+    const { listed, list } = useListed(box, toViewsStart);
 
     const [work, setWork] = useState<typeof Work | null>(null);
     const [wanted, setWanted] = useState<number | null>(null);
@@ -186,15 +197,19 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                     ))}
                 </div>
                 <Tools shown={shown} onShow={show} tonality={chords.key}
-                    easier={work && chords.arrangement && view !== 'score' && view !== 'commentary' && <work.Easier chordsId={chords.id} way={way} onWay={setWay} label={t('easier')} />} chords={() => sheet?.asChords(settings) ?? []}
+                    own={work && <>
+                        {chords.arrangement && view !== 'score' && view !== 'commentary' && <work.Easier chordsId={chords.id} way={way} onWay={setWay} listed={listed} onList={list} label={t('easier')} listLabel={t('listAllShapes')} />}
+                        {view === 'lead' && <work.LeadWriting chordsId={chords.id} way={way} writing={writing} onWriting={write} label={t('leadNotes')} />}
+                        {view === 'score' && <work.ScoreParts chordsId={chords.id} hidden={hiddenParts} onHidden={setHiddenParts} label={t('scoreParts')} />}
+                    </>} chords={() => sheet?.asChords(settings) ?? []}
                     title={`${artists} – ${song.title}`} material={{ song, chords, sheet, shown, view, told, draw, work, way }} />
             </div></div>
 
             <section className={`song-view song-${seen}`} ref={box} style={{ '--zoom': zoom } as React.CSSProperties}>
-                {work && <work.Held chordsId={chords.id} view={seen} box={box} way={way} onWay={setWay} instrument={instrument} onInstrument={take} />}
+                {work && <work.Held chordsId={chords.id} view={seen} box={box} way={way} onWay={setWay} instrument={instrument} onInstrument={take} listed={listed} onList={list} />}
                 {seen === 'text'
                     ? sheet && <Sheet sheet={sheet} settings={settings} onPlay={play} />
-                    : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} way={way} told={told} onTold={setTold} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
+                    : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} way={way} writing={writing} hiddenParts={hiddenParts} told={told} onTold={setTold} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
                 {/* (a piece without words states no language) */}
                 {seen === 'text' && sheet && song.language && <Plain song={song} chords={chords} sheet={sheet} shown={shown} />}
             </section>

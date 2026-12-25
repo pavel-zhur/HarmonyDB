@@ -4,9 +4,9 @@
 //   chordAt(arrangement, way, '[!0!]m7', 12.4, view)    // the chord the page, read so, shows by this data, nearest to that time
 //   soundingAt(arrangement, variant, chord)             // what another variant has in its place
 //   takenAs(chord, fingering, view)                     // its shape { name, frets }; null: none is written
-//   allTaken(variant, fingering, view)                  // every chord of the song so, one after another
+//   allTaken(arrangement, way, instrument, view)        // every chord of the song so, one after another, named as the page has it
 
-import { chordData, chordName } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/view';
+import { chordData, chordName, chordNameHtml } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/view';
 import { orderOf, pitchOf, timeOf, type Arrangement, type Fingering as Taken, type Variant } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/read';
 import { capoAt } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/readings';
 import { chosen, type Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
@@ -36,9 +36,15 @@ export function guitarOf(variant: Variant, id: string | null): Taken | null {
     return all.find(one => one.id === id) ?? all.find(one => tunedAsUsual(one) && !one.capo && !one.capoChanges.length) ?? all[0] ?? null;
 }
 
+/** The settings the page, read so, names a chord under: behind a capo, as the fingers take it. */
+function shownIn(arrangement: Arrangement, way: Way, view: RepresentationSettings): (chord: Chord) => RepresentationSettings {
+    const { fingering } = chosen(arrangement, way);
+    return chord => view.with({ transpose: view.transpose - capoAt(fingering, chord.place) });
+}
+
 export function chordAt(arrangement: Arrangement, way: Way, data: string, time: number, view: RepresentationSettings): Chord | null {
-    const { variant, fingering } = chosen(arrangement, way);
-    const shown = (chord: Chord) => chordData(chord.name, view.with({ transpose: view.transpose - capoAt(fingering, chord.place) }));
+    const { variant } = chosen(arrangement, way), named = shownIn(arrangement, way, view);
+    const shown = (chord: Chord) => chordData(chord.name, named(chord));
     const far = (chord: Chord) => Math.abs(timeOf(arrangement, chord.place) - time);
     const same = variant.chords.filter(chord => sounds(shown(chord)) === sounds(data));
     return same.reduce<Chord | null>((nearest, chord) => (nearest && far(nearest) <= far(chord) ? nearest : chord), null);
@@ -60,16 +66,19 @@ export function takenAs(chord: Chord, fingering: Taken, view: RepresentationSett
 
 export const pitchesOf = (chord: Chord, view: RepresentationSettings): number[] => chord.notes.map(note => pitchOf(note) + view.transpose);
 
-export interface Listed { name: string; shape: Fingering | null; pitches: number[] }
+/** `name`: as the page draws it (HTML); `by`: the chord it is there, where that has another name; null: the same. */
+export interface Listed { name: string; by: string | null; shape: Fingering | null; pitches: number[] }
 
-/** `fingering`: null on the piano. */
-export function allTaken(variant: Variant, fingering: Taken | null, view: RepresentationSettings): Listed[] {
+export function allTaken(arrangement: Arrangement, way: Way, instrument: Instrument, view: RepresentationSettings): Listed[] {
+    const variant = variantOf(arrangement, way.variant), fingering = instrument === 'guitar' ? guitarOf(variant, way.fingering) : null;
+    const named = shownIn(arrangement, way, view);
     const found = new Map<string, Listed>();
     for (const chord of variant.chords) {
-        const name = chordName(chord.name, view), shape = fingering && takenAs(chord, fingering, view);
+        const shown = chordName(chord.name, named(chord)), shape = fingering && takenAs(chord, fingering, view);
+        const is = shape ? shape.name : fingering ? shown : chordName(chord.name, view);
         // (on the piano a chord is listed once, by the notes it first sounds with)
-        const key = `${name} ${shape?.name ?? ''} ${shape?.frets.join(' ') ?? ''}`;
-        if (!found.has(key)) found.set(key, { name, shape, pitches: pitchesOf(chord, view) });
+        const key = `${shown} ${is} ${shape?.frets.join(' ') ?? ''}`;
+        if (!found.has(key)) found.set(key, { name: chordNameHtml(chord.name, named(chord)), by: is === shown ? null : is, shape, pitches: pitchesOf(chord, view) });
     }
     return [...found.values()];
 }

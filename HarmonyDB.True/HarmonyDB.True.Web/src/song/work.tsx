@@ -19,6 +19,7 @@ import { irealShown } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/
 import { useAnalysisPiece } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/useAnalysisPiece';
 import { useFollowLit } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/follow';
 import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
+import type { Writing } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/lead/layout';
 import { Toaster } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Toaster';
 import { sheetIn, timelineIn } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/readings';
 import type { NoteAlteration, Schemas } from '../shelf.ts';
@@ -28,6 +29,7 @@ import { chordsJson, chordsScore, type About } from './chordFiles.ts';
 import { Easier as EasierButton } from './Easier.tsx';
 import { Held as HeldChord } from './Held.tsx';
 import { midi } from './midi.ts';
+import { PartsTool, WritingTool } from './OwnTools.tsx';
 import type { View as Seen } from './views.ts';
 
 await i18n.changeLanguage(language);
@@ -48,6 +50,14 @@ export function Held(props: ComponentProps<typeof HeldChord>) {
 /** The arrangement's variants and the ways to take its chords, behind a button (Easier.tsx). */
 export function Easier(props: ComponentProps<typeof EasierButton>) {
     return <Shelf><EasierButton {...props} /></Shelf>;
+}
+
+/** The lead sheet's and the score's own buttons (OwnTools.tsx). */
+export function LeadWriting(props: ComponentProps<typeof WritingTool>) {
+    return <Shelf><WritingTool {...props} /></Shelf>;
+}
+export function ScoreParts(props: ComponentProps<typeof PartsTool>) {
+    return <Shelf><PartsTool {...props} /></Shelf>;
 }
 
 export function playFrom(seconds: number): void {
@@ -88,18 +98,20 @@ function Followed({ view, box }: { view: Exclude<Seen, 'commentary'>; box: RefOb
     return <Sounding view={view} />;
 }
 
+interface Reading { chordsId: string; zoom: number; tone: number; way: Way; writing: Writing; hiddenParts: ReadonlySet<number>; waiting: ReactNode; failed: ReactNode }
+
 /** `told`: the language chosen for what is told of the song; null: the page's. */
 export function View({ name, told, onTold, ...rest }: {
-    name: Exclude<Seen, 'text'>; chordsId: string; zoom: number; tone: number; way: Way; told: string | null; onTold: (language: string) => void; waiting: ReactNode; failed: ReactNode;
-}) {
+    name: Exclude<Seen, 'text'>; told: string | null; onTold: (language: string) => void;
+} & Reading) {
     return <Shelf>{name === 'commentary' ? <Commentary {...rest} chosen={told} onChoose={onTold} /> : <Read name={name} {...rest} />}</Shelf>;
 }
 
-function Read({ name, chordsId, zoom, tone, way, waiting, failed }: { name: Exclude<Seen, 'text' | 'commentary'>; chordsId: string; zoom: number; tone: number; way: Way; waiting: ReactNode; failed: ReactNode }) {
-    const { analysis, piece } = useAnalysisPiece(chordsId, null, way);
+function Read({ waiting, failed, ...rest }: { name: Exclude<Seen, 'text' | 'commentary'> } & Reading) {
+    const { analysis, piece } = useAnalysisPiece(rest.chordsId, null, rest.way);
     if (analysis.isError) return failed;
     if (!analysis.data || !piece) return waiting;
-    return <AnalysisView name={name} analysis={analysis.data} piece={piece} chordsId={chordsId} zoom={zoom} tone={tone} way={way} />;
+    return <AnalysisView {...rest} analysis={analysis.data} piece={piece} />;
 }
 
 /** The text with chords, read so. */

@@ -2,7 +2,7 @@
 
 import type { View } from './views.ts';
 
-type Tool = 'easier' | 'degrees' | 'circle' | 'share' | 'download';
+type Tool = 'easier' | 'notes' | 'parts' | 'degrees' | 'circle' | 'share' | 'download';
 
 const drawings: Record<View | Tool, string> = {
     text: '<path d="M4 6h3M11 6h4M4 11h16M4 16h3M11 16h5M4 20h13" />',
@@ -15,6 +15,8 @@ const drawings: Record<View | Tool, string> = {
     score: '<path d="M9 17.5V5l10-2v12.5M9 9l10-2" /><ellipse cx="6.5" cy="17.5" rx="2.5" ry="2" /><ellipse cx="16.5" cy="15.5" rx="2.5" ry="2" />',
     commentary: '<path d="M5 4h14v16H5zM8.5 8.5h7M8.5 12h7M8.5 15.5h4" />',
     easier: '<path d="M4 6h16M4 12h11M4 18h6M18 11v8M15 16l3 3 3-3" />',
+    notes: '<ellipse cx="9" cy="17.5" rx="3.5" ry="2.7" /><path d="M12.5 17V4" />',
+    parts: '<path d="M12 4l9 4.5-9 4.5-9-4.5zM3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5" />',
     degrees: '<path d="M3 5h18M3 19h18M6.5 5v14M11 5l3.5 14L18 5" />',
     circle: '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><path d="M12 3v5M12 16v5M3 12h5M16 12h5" />',
     share: '<circle cx="6" cy="12" r="2.5" /><circle cx="17.5" cy="5.5" r="2.5" /><circle cx="17.5" cy="18.5" r="2.5" /><path d="M8.2 10.8l7.1-4M8.2 13.2l7.1 4" />',

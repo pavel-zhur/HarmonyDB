@@ -73,7 +73,7 @@ function Taking({ held, arrangement, way, onWay, instrument, onInstrument, liste
             <Seg value={instrument} options={[['guitar', t('onGuitar')], ['piano', t('onPiano')]]} onChange={onInstrument} />
             {arrangement.variants.length > 1 && <Seg value={variant.id} options={arrangement.variants.map(one => [one.id, one.name])} onChange={id => onWay({ ...way, variant: id === arrangement.variants[0]!.id ? null : id })} />}
             {instrument === 'guitar' && ways.length > 1 && <Seg value={fingering!.id} options={ways.map(one => [one.id, named(one)])} onChange={id => onWay({ ...way, fingering: id === guitarOf(variant, null)!.id ? null : id })} />}
-            <label className="held-all"><input type="checkbox" checked={listed} onChange={() => onList(!listed)} />{t('listShapes')}</label>
+            <label className="list-all"><input type="checkbox" checked={listed} onChange={() => onList(!listed)} />{t('listShapes')}</label>
         </div>
     );
 }
@@ -82,22 +82,22 @@ export function AllTaken({ chordsId, way, instrument, onClose }: { chordsId: str
     const { t } = useTranslation();
     const view = useChordsView(), named = useNamed();
     const { arrangement } = useArrangement(chordsId);
-    const variant = arrangement && variantOf(arrangement, way.variant), fingering = variant && instrument === 'guitar' ? guitarOf(variant, way.fingering) : null;
-    const all = useMemo(() => (variant ? allTaken(variant, fingering, view) : []), [variant, fingering, view]);
-    if (!variant) return null;
+    const all = useMemo(() => (arrangement ? allTaken(arrangement, way, instrument, view) : []), [arrangement, way, instrument, view]);
+    if (!arrangement) return null;
+    const variant = variantOf(arrangement, way.variant), fingering = instrument === 'guitar' ? guitarOf(variant, way.fingering) : null;
     const none = instrument === 'guitar' && !all.some(one => one.shape);
     return (
         <div className="all-taken">
             <header>
-                <span>{[t(instrument === 'guitar' ? 'onGuitar' : 'onPiano'), arrangement!.variants.length > 1 && variant.name, fingering && named(fingering)].filter(Boolean).join(' · ')}</span>
+                <span>{[t(instrument === 'guitar' ? 'onGuitar' : 'onPiano'), arrangement.variants.length > 1 && variant.name, fingering && named(fingering)].filter(Boolean).join(' · ')}</span>
                 <button type="button" className="tool" aria-label={t('unlistShapes')} title={t('unlistShapes')} onClick={onClose}><Icon name="x" /></button>
             </header>
             {none ? <p>{t('noShape')}</p> : (
                 <ul>
-                    {all.map(({ name, shape, pitches }, i) => (
+                    {all.map(({ name, by, shape, pitches }, i) => (
                         <li key={i}>
-                            <b>{name}</b>
-                            {shape && shape.name !== name && <small>{shape.name}</small>}
+                            <b dangerouslySetInnerHTML={{ __html: name }} />
+                            {by && <small>{by}</small>}
                             {instrument === 'piano' ? <Keys pitches={pitches} /> : shape ? <Grid name="" frets={shape.frets} /> : <small>{t('noShape')}</small>}
                         </li>
                     ))}

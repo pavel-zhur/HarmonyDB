@@ -44,13 +44,13 @@ function Key({ of, by }: { of: 'minus' | 'plus'; by: number }) {
     return <span className="named calc-key"><svg viewBox="0 0 16 16" aria-hidden="true"><path d={of === 'plus' ? 'M8 3v10M3 8h10' : 'M3 8h10'} /></svg></span>;
 }
 
-export function Tools({ shown, onShow, tonality, easier, chords, title, material }: {
+export function Tools({ shown, onShow, tonality, own, chords, title, material }: {
     shown: Shown;
     onShow: (shown: Shown) => void;
     /** the recording's key ("F#m") */
     tonality: string | null;
-    /** the arrangement's own button (Easier.tsx), after the signs */
-    easier: ReactNode;
+    /** the buttons of the arrangement and of the open view (Easier.tsx, OwnTools.tsx), after the signs */
+    own: ReactNode;
     chords: () => readonly string[];
     title: string;
     material: Material;
@@ -76,7 +76,7 @@ export function Tools({ shown, onShow, tonality, easier, chords, title, material
         <div className="tools">
             {button('tone', shown.capo > 0 ? `${t('key')}, ${t('capoOn', { fret: shown.capo })}` : t('key'), <span className="key-sign"><Key of="minus" by={movedBy(shown)} /><b className="sign">{name ?? '♪'}</b><Key of="plus" by={movedBy(shown)} /></span>, { named: false })}
             {button('signs', t('signs'), <b className="sign">♭♯</b>, { changed: shown.alteration !== null || shown.simple })}
-            {easier}
+            {own}
             <button type="button" className={shown.degrees ? 'tool on' : 'tool'} aria-pressed={shown.degrees} aria-label={t('degrees')} title={t('degrees')}
                 onClick={() => onShow({ ...shown, degrees: !shown.degrees })}><Sign of="degrees" /><span className="named">{t('degrees')}</span></button>
             {button('circle', t('circle'), <Sign of="circle" />)}

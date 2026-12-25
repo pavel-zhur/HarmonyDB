@@ -44,14 +44,15 @@ function storedWriting(): Writing {
 
 interface Drawn { width: number; zoom: number; music: Music; writing: Writing; words: SheetWords; bars: BarRef[] }
 
-export function LeadView({ piece, lyrics, arrangement, zoom }: { piece: Piece; lyrics: Lyrics | null; arrangement: Arrangement | null; zoom: number }) {
+/** `asked`: how the chords are written, where the page has it chosen itself. */
+export function LeadView({ piece, lyrics, arrangement, zoom, writing: asked }: { piece: Piece; lyrics: Lyrics | null; arrangement: Arrangement | null; zoom: number; writing?: Writing }) {
     const { t } = useTranslation();
     const names = useNames();
     const music = useMemo(() => musicOf(piece, lyrics, names, arrangement), [piece, lyrics, names, arrangement]);
     const [chosen, setChosen] = useState<Writing>(storedWriting);
     // (the written notes are in the key the chords are given in: in another key, slashes)
     const notesPossible = music.written && !names.transposed;
-    const writing: Writing = notesPossible ? chosen : 'slashes';
+    const writing: Writing = notesPossible ? asked ?? chosen : 'slashes';
     const unwritable = writing === 'notes' && music.bars.some(bar => bar.notes.some(note => !note.rest && !note.sound));
     const choose = (next: Writing) => {
         setChosen(next);
@@ -159,7 +160,7 @@ export function LeadView({ piece, lyrics, arrangement, zoom }: { piece: Piece; l
 
     return (
         <div className="ls-root">
-            {notesPossible && (
+            {notesPossible && !asked && (
                 <Seg value={writing} options={[['slashes', t('analysis.lead.slashes')], ['notes', t('analysis.lead.notes')]]} onChange={choose} />
             )}
             {unwritable && <p className="ls-message">{t('analysis.lead.noNotes')}</p>}
