@@ -1,7 +1,8 @@
 // The page of an arrangement: its words by their syllables with the chords over them, the names of its parts, what
 // changes and the maker's own words, as the maker laid them out; the chords of the variant chosen, taken the way chosen.
 // The syllable and the chord that sound are lit (of two voices, both); a tap on any of them plays from there, and a
-// chord sounds with its own notes. A tap on a chord that is not certain tells what else it may be.
+// chord sounds with its own notes. What needs a word of explanation — a chord or a word that
+// is not certain, a chord that still sounds, a change, the line over two voices — tells it at a tap.
 //
 //   read.ts     the page's lines, every thing with its time
 //   layout.ts   the lines on rows of the page's width: where each chord stands, where the words part for it
@@ -53,12 +54,22 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
     /** The chords' settings behind a capo: named as they are taken. */
     const behind = useCallback((capo: number) => (capo ? view.with({ transpose: ((view.transpose - capo) % 12 + 18) % 12 - 6 }) : view), [view]);
 
-    const changeWords = useCallback((change: ChangeItem): { short: string[]; long: string } => {
+    const changeWords = useCallback((change: ChangeItem): { short: string[]; long: string[] } => {
         const short: string[] = [];
-        if (change.key !== undefined) short.push(change.key ? shownKey(change.key, behind(change.behind)) : t('analysis.noKey'));
-        if (change.meter) short.push(change.meter === 'free' ? t('analysis.free') : change.meter);
-        if (change.tempo) short.push(tempoMark(Math.round(change.tempo.bpm), change.tempo.beatUnit));
-        const long = [...short];
+        const long: string[] = [];
+        const named = (key: 'key' | 'meter' | 'tempo', value: string) => {
+            short.push(value);
+            long.push(t(`analysis.page.${key}Said`, { value }));
+        };
+        const plain = (words: string) => {
+            short.push(words);
+            long.push(words);
+        };
+        if (change.key) named('key', shownKey(change.key, behind(change.behind)));
+        else if (change.key !== undefined) plain(t('analysis.noKey'));
+        if (change.meter === 'free') plain(t('analysis.free'));
+        else if (change.meter) named('meter', change.meter);
+        if (change.tempo) named('tempo', tempoMark(Math.round(change.tempo.bpm), change.tempo.beatUnit));
         const say = (key: 'swing.none' | 'swing.eighths' | 'swing.sixteenths' | 'slowing' | 'quickening' | 'fade') => {
             short.push(t(`analysis.page.${key}`));
             long.push(t(`analysis.page.${key}Said`));
@@ -66,12 +77,8 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         if (change.swing) say(`swing.${change.swing}`);
         if (change.gradual) say(change.gradual);
         if (change.fade) say('fade');
-        if (change.capo !== null) {
-            const words = change.capo ? t('analysis.page.capo', { fret: change.capo }) : t('analysis.page.noCapo');
-            short.push(words);
-            long.push(words);
-        }
-        return { short, long: long.join(', ') };
+        if (change.capo !== null) plain(change.capo ? t('analysis.page.capo', { fret: change.capo }) : t('analysis.page.noCapo'));
+        return { short, long };
     }, [behind, t]);
 
     const shownChord = useCallback((item: Extract<Item, { kind: 'chord' }>) => {
@@ -137,16 +144,29 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         event.target.dispatchEvent(new Event('click', { bubbles: true }));
     };
 
-    // ---- a chord that is not certain: what else it may be, told at it
-    const [doubted, setDoubted] = useState<{ anchor: HTMLElement; names: string[] } | null>(null);
-    const undoubt = useCallback(() => setDoubted(null), []);
-    useEffect(undoubt, [rows, undoubt]);
+    // ---- what is told at a thing when it is tapped: in words, and what else a chord or a word may be
+    const [told, setTold] = useState<{ anchor: HTMLElement; words: string[]; names: ReactNode[] } | null>(null);
+    const untell = useCallback(() => setTold(null), []);
+    useEffect(untell, [rows, untell]);
     useEffect(() => {
-        if (!doubted) return;
-        // (it stands at its chord: the page moved, it is gone)
-        addEventListener('scroll', undoubt, { capture: true });
-        return () => removeEventListener('scroll', undoubt, { capture: true });
-    }, [doubted, undoubt]);
+        if (!told) return;
+        // (it stands at its thing: the page moved, it is gone)
+        addEventListener('scroll', untell, { capture: true });
+        return () => removeEventListener('scroll', untell, { capture: true });
+    }, [told, untell]);
+    const tells = (words: string[], names: ReactNode[] = []) => ({
+        'aria-haspopup': 'dialog' as const,
+        onClick: (event: MouseEvent<HTMLElement>) => {
+            event.stopPropagation();
+            setTold(told?.anchor === event.currentTarget ? null : { anchor: event.currentTarget, words, names });
+        },
+    });
+    // a word that is not certain, whole: its syllables are told of together
+    const wholes = useMemo(() => {
+        const found = new Map<string[], string>();
+        for (const line of lines) if (line.kind === 'sung') for (const piece of line.pieces) if (piece.kind === 'syllable' && piece.unsure) found.set(piece.unsure, (found.get(piece.unsure) ?? '') + piece.text);
+        return found;
+    }, [lines]);
 
     // ---- the rows drawn
     const pressed = (time: number | null) => (time === null ? {} : { 'data-t': time, role: 'button', tabIndex: 0 });
@@ -155,17 +175,18 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
 
     const change = (item: ChangeItem, key: number, col?: number) => {
         const { short, long } = changeWords(item);
-        return <span key={key} className={item.unimportant ? 'ar-change ar-pale' : 'ar-change'} title={long} style={col === undefined ? undefined : { left: `${col}ch` }} {...pressed(item.time)}>{short.join(' · ')}</span>;
+        return <span key={key} className={item.unimportant ? 'ar-change ar-pale' : 'ar-change'} title={long.join(', ')} style={col === undefined ? undefined : { left: `${col}ch` }} {...pressed(item.time)} {...tells(long)}>{short.join(' · ')}</span>;
     };
     const fly = ({ col, item, relation }: Fly, key: number) => {
         if (item.kind === 'change') return <span key={key} className="ar-fly" style={{ left: `${col}ch` }}>{change(item, 0)}</span>;
         if (item.kind === 'text') return <span key={key} className={['ar-fly', 'ar-said', ...styles(item), item.unimportant ? 'ar-pale' : ''].join(' ')} style={{ left: `${col}ch` }}>{item.text.trim()}</span>;
         const { text, html, degree } = shownChord(item);
-        const title = [item.still && t('analysis.page.still'), relation && t(`analysis.page.relations.${relation}`)].filter(Boolean).join('. ');
-        const own = behind(item.capo), names = item.unsure && [item.name, ...item.unsure].map(name => (/^[A-G]/.test(name) ? chordNameHtml(name, own) : name));
+        const title = [item.still && t('analysis.page.still'), relation && t(`analysis.page.relations.${relation}`), doubt(item.unsure?.map(name => chordName(name, behind(item.capo))) ?? null)].filter(Boolean).join('. ');
+        const own = behind(item.capo), names = [item.name, ...item.unsure ?? []].map(name => (/^[A-G]/.test(name) ? <b dangerouslySetInnerHTML={{ __html: chordNameHtml(name, own) }} /> : <b>{name}</b>));
+        const said = [item.still && t('analysis.page.still'), item.unsure && t('analysis.page.notCertain')].filter(one => typeof one === 'string');
         return (
             <span key={key} className={item.still ? 'ar-fly ar-chord ar-still' : 'ar-fly ar-chord'} title={title || undefined} style={{ left: `${col}ch` }} {...pressed(item.time)}
-                {...(names && { 'aria-haspopup': 'dialog' as const, onClick: (event: MouseEvent<HTMLElement>) => { event.stopPropagation(); setDoubted(doubted?.anchor === event.currentTarget ? null : { anchor: event.currentTarget, names }); } })}
+                {...(said.length > 0 && tells(said, names))}
                 {...(item.silent ? {} : { 'data-chord': chordData(item.name, behind(item.capo)), 'data-shown': text, 'data-notes': item.notes.join(' ') })}>
                 <span dangerouslySetInnerHTML={{ __html: html }} />{degree && <small className="ar-degree">{degree}</small>}
             </span>
@@ -186,7 +207,8 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         // (the space after a syllable is not lit)
         return (
             <span key={key}>
-                <span className={['ar-syllable', ...styles(item), item.unsure ? 'ar-doubt' : ''].join(' ')} title={doubt(item.unsure)} data-e={item.end} {...pressed(item.time)}>{core}</span>
+                <span className={['ar-syllable', ...styles(item), item.unsure ? 'ar-doubt' : ''].join(' ')} title={doubt(item.unsure)} data-e={item.end} {...pressed(item.time)}
+                    {...(item.unsure && tells([t('analysis.page.wordNotCertain')], [wholes.get(item.unsure)!.trim(), ...item.unsure].map(word => <b>{word}</b>)))}>{core}</span>
                 {text.slice(core.length)}
             </span>
         );
@@ -203,7 +225,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
             }
             let to = i;
             for (const next of sung) if (next > to) { if (!second(runs[next])) break; to = next; }
-            out.push(<span key={i} className="ar-second" title={t('analysis.page.second')}>{runs.slice(i, to + 1).map((one, k) => run(one, k))}</span>);
+            out.push(<span key={i} className="ar-second" title={t('analysis.page.second')} onClick={event => { if (event.target === event.currentTarget) tells([t('analysis.page.second')]).onClick(event); }}>{runs.slice(i, to + 1).map((one, k) => run(one, k))}</span>);
             i = to;
         }
         return out;
@@ -229,11 +251,11 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
                         </div>
                     )))}
             </div>
-            <Popover anchor={doubted?.anchor ?? null} onClose={undoubt} width={260} label={t('analysis.page.notCertain')}>
-                {doubted && (
-                    <div className="ar-doubted">
-                        <p>{t('analysis.page.notCertain')}</p>
-                        {doubted.names.map((name, k) => <span key={k}>{k > 0 && <i>{t('analysis.page.or')}</i>}<b dangerouslySetInnerHTML={{ __html: name }} /></span>)}
+            <Popover anchor={told?.anchor ?? null} onClose={untell} width={260} label={told?.words.join('. ')}>
+                {told && (
+                    <div className={told.names.length ? 'ar-told ar-names' : 'ar-told'}>
+                        {told.words.map(words => <p key={words}>{words}</p>)}
+                        {told.names.map((name, k) => <span key={k}>{k > 0 && <i>{t('analysis.page.or')}</i>}{name}</span>)}
                     </div>
                 )}
             </Popover>
