@@ -25,16 +25,21 @@ const LAST_FRET = 11;
 /** The same key within half an octave of the recording's. */
 const near = (semitones: number) => ((semitones % 12) + 18) % 12 - 6;
 
-/** The chords as they are played: with a capo, those the fingers take. */
-export function settingsOf({ tone, capo, alteration, simple, degrees }: Shown): RepresentationSettings {
+/** By how many semitones the chords are moved in the end: with a capo, those the fingers take. */
+const movedBy = ({ tone, capo }: Shown) => near(tone - capo);
+
+/** The chords as they are played. */
+export function settingsOf(shown: Shown): RepresentationSettings {
+    const { alteration, simple, degrees } = shown;
     return new RepresentationSettings(
-        { transpose: near(tone - capo), alteration },
+        { transpose: movedBy(shown), alteration },
         { showDegrees: degrees, chordSuperscripts: true, showNotesAsWritten: alteration === null && !simple, simplifyDoubles: simple },
     );
 }
 
-/** A key of a calculator: a minus, a plus. */
-function Key({ of }: { of: 'minus' | 'plus' }) {
+/** A key of a calculator: a minus, a plus; with how far the chords are moved its way, when they are: −3, +2. */
+function Key({ of, by }: { of: 'minus' | 'plus'; by: number }) {
+    if (of === 'plus' ? by > 0 : by < 0) return <span className="named calc-key moved">{of === 'plus' ? '+' : '−'}{Math.abs(by)}</span>;
     return <span className="named calc-key"><svg viewBox="0 0 16 16" aria-hidden="true"><path d={of === 'plus' ? 'M8 3v10M3 8h10' : 'M3 8h10'} /></svg></span>;
 }
 
@@ -66,7 +71,7 @@ export function Tools({ shown, onShow, tonality, chords, title, material }: {
 
     return (
         <div className="tools">
-            {button('tone', shown.capo > 0 ? `${t('key')}, ${t('capoOn', { fret: shown.capo })}` : t('key'), <span className="key-sign"><Key of="minus" /><b className="sign">{name ?? '♪'}</b><Key of="plus" /></span>, { named: false })}
+            {button('tone', shown.capo > 0 ? `${t('key')}, ${t('capoOn', { fret: shown.capo })}` : t('key'), <span className="key-sign"><Key of="minus" by={movedBy(shown)} /><b className="sign">{name ?? '♪'}</b><Key of="plus" by={movedBy(shown)} /></span>, { named: false })}
             {button('signs', t('signs'), <b className="sign">♭♯</b>, { changed: shown.alteration !== null || shown.simple })}
             <button type="button" className={shown.degrees ? 'tool on' : 'tool'} aria-pressed={shown.degrees} aria-label={t('degrees')} title={t('degrees')}
                 onClick={() => onShow({ ...shown, degrees: !shown.degrees })}><Sign of="degrees" /><span className="named">{t('degrees')}</span></button>

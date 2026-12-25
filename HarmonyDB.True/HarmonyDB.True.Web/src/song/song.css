@@ -183,8 +183,15 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     border-radius: 0.4rem;
     background: var(--surface2);
 }
-.on > .key-sign > .calc-key, .tool:hover > .key-sign > .calc-key {
+:is(.on, .tool:hover) > .key-sign > .calc-key:not(.moved) {
     background: var(--page);
+}
+.calc-key.moved {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
 }
 .calc-key svg {
     width: 0.95rem;
