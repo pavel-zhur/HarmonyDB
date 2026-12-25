@@ -92,6 +92,10 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .pop .it .ck { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1.5px solid var(--line); border-radius: 7px; }
 .pop .it.on .ck { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .pop .it .ck svg.ic { width: 14px; height: 14px; stroke-width: 3; }
+.with-sign { display: flex; align-items: center; gap: 12px; }
+.written { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: var(--surface2); color: var(--chord); }
+.written svg { width: 26px; height: 26px; fill: currentColor; }
+.pop .it.on .written { background: var(--accent); color: var(--on-accent); }
 .pop hr { margin: 6px; border: 0; border-top: 1px solid var(--line); }
 .pop .ttl { padding: 6px 12px; font-weight: 650; }
 .pop .note { padding: 4px 12px; }

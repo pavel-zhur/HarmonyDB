@@ -17,6 +17,7 @@ import { analysisPlayer, useAnalysisClock } from '../../clock';
 import { shownKey, tempoMark } from '../../marks';
 import { onPaper } from '../../paper';
 import { useRedraw } from '../../redraw';
+import { Beamed, Facts, Meter, type Fact } from './Facts';
 import { layoutPage, type Fly, type Run } from './layout';
 import { readPage, type Arrangement, type ChangeItem, type Item, type SectionItem, type SyllableItem, type TextItem, type Unit } from './read';
 import './arrangement.css';
@@ -54,31 +55,29 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
     /** The chords' settings behind a capo: named as they are taken. */
     const behind = useCallback((capo: number) => (capo ? view.with({ transpose: ((view.transpose - capo) % 12 + 18) % 12 - 6 }) : view), [view]);
 
-    const changeWords = useCallback((change: ChangeItem): { short: string[]; long: string[] } => {
-        const short: string[] = [];
-        const long: string[] = [];
-        const named = (key: 'key' | 'meter' | 'tempo', value: string) => {
-            short.push(value);
-            long.push(t(`analysis.page.${key}Said`, { value }));
+    /** What changes: `short` on the page, `told` at a tap. */
+    const changeWords = useCallback((change: ChangeItem): { short: string[]; told: Fact[] } => {
+        const short: string[] = [], told: Fact[] = [];
+        const say = (written: string, words: string, value?: ReactNode) => {
+            short.push(written);
+            told.push({ value, words });
         };
-        const plain = (words: string) => {
-            short.push(words);
-            long.push(words);
-        };
-        if (change.key) named('key', shownKey(change.key, behind(change.behind)));
-        else if (change.key !== undefined) plain(t('analysis.noKey'));
-        if (change.meter === 'free') plain(t('analysis.free'));
-        else if (change.meter) named('meter', change.meter);
-        if (change.tempo) named('tempo', tempoMark(Math.round(change.tempo.bpm), change.tempo.beatUnit));
-        const say = (key: 'swing.none' | 'swing.eighths' | 'swing.sixteenths' | 'slowing' | 'quickening' | 'fade') => {
-            short.push(t(`analysis.page.${key}`));
-            long.push(t(`analysis.page.${key}Said`));
-        };
-        if (change.swing) say(`swing.${change.swing}`);
-        if (change.gradual) say(change.gradual);
-        if (change.fade) say('fade');
-        if (change.capo !== null) plain(change.capo ? t('analysis.page.capo', { fret: change.capo }) : t('analysis.page.noCapo'));
-        return { short, long };
+        if (change.key) {
+            const key = shownKey(change.key, behind(change.behind));
+            say(key, t('analysis.page.keySaid'), key);
+        } else if (change.key !== undefined) say(t('analysis.noKey'), t('analysis.noKey'));
+        if (change.meter === 'free') say(t('analysis.free'), t('analysis.free'));
+        else if (change.meter) say(change.meter, t('analysis.page.meterSaid'), <Meter of={change.meter} />);
+        if (change.tempo) {
+            const tempo = tempoMark(Math.round(change.tempo.bpm), change.tempo.beatUnit);
+            say(tempo, t('analysis.page.tempoSaid'), tempo);
+        }
+        if (change.swing) say(t(`analysis.page.swing.${change.swing}`), t(`analysis.page.swing.${change.swing}Said`), <Beamed beams={change.swing === 'sixteenths' ? 2 : 1} />);
+        if (change.gradual) say(t(`analysis.page.${change.gradual}`), t(`analysis.page.${change.gradual}Said`), <i>{t(`analysis.page.${change.gradual}`)}</i>);
+        if (change.fade) say(t('analysis.page.fade'), t('analysis.page.fadeSaid'));
+        if (change.capo) say(t('analysis.page.capo', { fret: change.capo }), t('analysis.page.capoSaid'), change.capo);
+        else if (change.capo !== null) say(t('analysis.page.noCapo'), t('analysis.page.noCapo'));
+        return { short, told };
     }, [behind, t]);
 
     const shownChord = useCallback((item: Extract<Item, { kind: 'chord' }>) => {
@@ -145,7 +144,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
     };
 
     // ---- what is told at a thing when it is tapped: in words, and what else a chord or a word may be
-    const [told, setTold] = useState<{ anchor: HTMLElement; words: string[]; names: ReactNode[] } | null>(null);
+    const [told, setTold] = useState<{ anchor: HTMLElement; words: string[]; names: ReactNode[]; facts: Fact[] } | null>(null);
     const untell = useCallback(() => setTold(null), []);
     useEffect(untell, [rows, untell]);
     useEffect(() => {
@@ -154,11 +153,11 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         addEventListener('scroll', untell, { capture: true });
         return () => removeEventListener('scroll', untell, { capture: true });
     }, [told, untell]);
-    const tells = (words: string[], names: ReactNode[] = []) => ({
+    const tells = (words: string[], { names = [], facts = [] }: { names?: ReactNode[]; facts?: Fact[] } = {}) => ({
         'aria-haspopup': 'dialog' as const,
         onClick: (event: MouseEvent<HTMLElement>) => {
             event.stopPropagation();
-            setTold(told?.anchor === event.currentTarget ? null : { anchor: event.currentTarget, words, names });
+            setTold(told?.anchor === event.currentTarget ? null : { anchor: event.currentTarget, words, names, facts });
         },
     });
     // a word that is not certain, whole: its syllables are told of together
@@ -173,8 +172,8 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
     const styles = (item: TextItem | SyllableItem) => item.style.map(one => `ar-${one}`);
 
     const change = (item: ChangeItem, key: number, col?: number) => {
-        const { short, long } = changeWords(item);
-        return <span key={key} className={item.unimportant ? 'ar-change ar-pale' : 'ar-change'} style={col === undefined ? undefined : { left: `${col}ch` }} {...pressed(item.time)} {...tells(long)}>{short.join(' · ')}</span>;
+        const { short, told: facts } = changeWords(item);
+        return <span key={key} className={item.unimportant ? 'ar-change ar-pale' : 'ar-change'} style={col === undefined ? undefined : { left: `${col}ch` }} {...pressed(item.time)} {...tells(short, { facts })}>{short.join(' · ')}</span>;
     };
     const fly = ({ col, item }: Fly, key: number) => {
         if (item.kind === 'change') return <span key={key} className="ar-fly" style={{ left: `${col}ch` }}>{change(item, 0)}</span>;
@@ -184,7 +183,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         const said = [item.still && t('analysis.page.still'), item.unsure && t('analysis.page.notCertain')].filter(one => typeof one === 'string');
         return (
             <span key={key} className={item.still ? 'ar-fly ar-chord ar-still' : 'ar-fly ar-chord'} style={{ left: `${col}ch` }} {...pressed(item.time)}
-                {...(said.length > 0 && tells(said, names))}
+                {...(said.length > 0 && tells(said, { names }))}
                 {...(item.silent ? {} : { 'data-chord': chordData(item.name, behind(item.capo)), 'data-shown': text, 'data-notes': item.notes.join(' ') })}>
                 <span dangerouslySetInnerHTML={{ __html: html }} />{degree && <small className="ar-degree">{degree}</small>}
             </span>
@@ -206,7 +205,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         return (
             <span key={key}>
                 <span className={['ar-syllable', ...styles(item), item.unsure ? 'ar-doubt' : ''].join(' ')} data-e={item.end} {...pressed(item.time)}
-                    {...(item.unsure && tells([t('analysis.page.wordNotCertain')], [wholes.get(item.unsure)!.trim(), ...item.unsure].map(word => <b>{word}</b>)))}>{core}</span>
+                    {...(item.unsure && tells([t('analysis.page.wordNotCertain')], { names: [wholes.get(item.unsure)!.trim(), ...item.unsure].map(word => <b>{word}</b>) }))}>{core}</span>
                 {text.slice(core.length)}
             </span>
         );
@@ -250,12 +249,12 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
                     )))}
             </div>
             <Popover anchor={told?.anchor ?? null} onClose={untell} width={260} label={told?.words.join('. ')}>
-                {told && (
+                {told && (told.facts.length > 0 ? <Facts all={told.facts} /> : (
                     <div className={told.names.length ? 'ar-told ar-names' : 'ar-told'}>
                         {told.words.map(words => <p key={words}>{words}</p>)}
                         {told.names.map((name, k) => <span key={k}>{k > 0 && <i>{t('analysis.page.or')}</i>}{name}</span>)}
                     </div>
-                )}
+                ))}
             </Popover>
         </div>
     );

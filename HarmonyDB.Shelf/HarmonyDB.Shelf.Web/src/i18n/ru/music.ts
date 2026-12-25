@@ -171,7 +171,7 @@ export const music = {
             notCertain: 'Аккорд не точен', wordNotCertain: 'Слово не точно', or: 'или',
             second: 'Здесь поют два голоса сразу',
             swing: { none: 'ровно', noneSaid: 'ровный ритм', eighths: 'свинг', eighthsSaid: 'свинг: восьмые неровные', sixteenths: 'свинг 16', sixteenthsSaid: 'свинг: шестнадцатые неровные' },
-            keySaid: 'тональность {{value}}', meterSaid: 'размер {{value}}', tempoSaid: 'темп {{value}}',
+            keySaid: 'тональность', meterSaid: 'размер', tempoSaid: 'темп', capoSaid: 'каподастр',
             slowing: 'rit.', slowingSaid: 'замедляется',
             quickening: 'accel.', quickeningSaid: 'ускоряется',
             fade: 'fade out', fadeSaid: 'отсюда звук постепенно стихает',

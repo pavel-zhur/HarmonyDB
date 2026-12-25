@@ -4,6 +4,7 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleOfFifths, MenuItem, NoteAlteration, Popover, Qr, RepresentationSettings, SheetKey } from '../shelf.ts';
+import { Accidental } from './Accidental.tsx';
 import { Sign } from './signs.tsx';
 import { Download, type Material } from './Download.tsx';
 
@@ -54,8 +55,8 @@ export function Tools({ shown, onShow, tonality, chords, title, material }: {
 
     // the key it sounds in, whatever the capo
     const name = tonality && SheetKey.parse(tonality).shown(settingsOf({ ...shown, capo: 0 })).name;
-    const written = (alteration: NoteAlteration | null, name: string) => (
-        <MenuItem on={shown.alteration === alteration} onClick={() => { onShow({ ...shown, alteration }); close(); }}>{name}</MenuItem>
+    const written = (alteration: NoteAlteration | null, sign: 'flat' | 'sharp' | 'clef', name: string) => (
+        <MenuItem on={shown.alteration === alteration} onClick={() => { onShow({ ...shown, alteration }); close(); }}><span className="with-sign"><Accidental of={sign} />{name}</span></MenuItem>
     );
 
     return (
@@ -88,9 +89,9 @@ export function Tools({ shown, onShow, tonality, chords, title, material }: {
             ))}
             {pop('signs', t('signs'), 260, () => (
                 <>
-                    {written(NoteAlteration.Flat, t('flats'))}
-                    {written(NoteAlteration.Sharp, t('sharps'))}
-                    {written(null, t('signsAsWritten'))}
+                    {written(NoteAlteration.Flat, 'flat', t('flats'))}
+                    {written(NoteAlteration.Sharp, 'sharp', t('sharps'))}
+                    {written(null, 'clef', t('signsProper'))}
                     <hr />
                     <MenuItem check on={shown.simple} sub="Cb → B" onClick={() => onShow({ ...shown, simple: !shown.simple })}>{t('simplify')}</MenuItem>
                 </>

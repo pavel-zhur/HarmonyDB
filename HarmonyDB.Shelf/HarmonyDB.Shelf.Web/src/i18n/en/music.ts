@@ -167,7 +167,7 @@ export const music = {
             notCertain: 'Not certain which chord', wordNotCertain: 'Not certain which word', or: 'or',
             second: 'Two voices sing this together',
             swing: { none: 'straight', noneSaid: 'straight rhythm', eighths: 'swing', eighthsSaid: 'swing: the eighths are uneven', sixteenths: 'swing 16', sixteenthsSaid: 'swing: the sixteenths are uneven' },
-            keySaid: 'the key is {{value}}', meterSaid: 'the meter is {{value}}', tempoSaid: 'the tempo is {{value}}',
+            keySaid: 'key', meterSaid: 'meter', tempoSaid: 'tempo', capoSaid: 'capo',
             slowing: 'rit.', slowingSaid: 'slows down',
             quickening: 'accel.', quickeningSaid: 'quickens',
             fade: 'fade out', fadeSaid: 'from here the sound fades away',

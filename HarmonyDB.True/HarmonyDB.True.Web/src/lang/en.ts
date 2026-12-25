@@ -65,7 +65,7 @@ const en = {
     signs: 'Signs',
     flats: 'Flats',
     sharps: 'Sharps',
-    signsAsWritten: 'Original',
+    signsProper: 'Proper',
     simplify: 'Simplify',
     degrees: 'Degrees',
     circle: 'Circle of fifths',

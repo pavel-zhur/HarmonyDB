@@ -61,7 +61,7 @@ const ru: Words = {
     signs: 'Знаки',
     flats: 'Бемоли',
     sharps: 'Диезы',
-    signsAsWritten: 'Оригинал',
+    signsProper: 'Грамотно',
     simplify: 'Упростить',
     degrees: 'Ступени',
     circle: 'Круг квинт',
