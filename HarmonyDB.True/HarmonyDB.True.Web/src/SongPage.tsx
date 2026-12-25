@@ -7,6 +7,7 @@ import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Portrait } from './Portrait.tsx';
 import { drawnColumns } from './answers.ts';
+import { capoOf } from './song/capo.ts';
 import { useHead } from './head.ts';
 import { artistAddress, songPictureAddress, songsAddress } from './places.ts';
 import { ArrangementPage, ChordsViewProvider, PlayerShell, Ring, WaitBox, sheetOf } from './shelf.ts';
@@ -119,8 +120,10 @@ function Found({ song }: { song: Song }) {
 function Music({ song, chords }: { song: Song; chords: Chords }) {
     const { t } = useTranslation();
     const artists = song.artists.join(', ');
-    const [shown, setShown] = useState(asRecorded);
+    const [asked, setShown] = useState(asRecorded);
     const [way, setWay] = useWay(song.id);
+    const { capo, elsewhere, setCapo, takeWay } = capoOf(chords.arrangement, [way, setWay], [asked.capo, fret => setShown(shown => ({ ...shown, capo: fret }))]);
+    const shown = useMemo(() => ({ ...asked, capo: elsewhere }), [asked, elsewhere]);
     // its text with chords: to be copied, to be saved
     const sheet = useMemo(() => sheetOf(chords.arrangement, way, fret => t('capoOn', { fret: fret + shown.capo })), [chords, way, shown.capo, t]);
     const settings = useMemo(() => settingsOf(shown), [shown]);
@@ -184,9 +187,9 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                             onClick={() => open(one)}><Sign of={one} /><span className="named">{t(`view_${one}`)}</span></button>
                     ))}
                 </div>
-                <Tools shown={shown} onShow={show} tonality={chords.key}
+                <Tools shown={shown} onShow={show} capo={capo} onCapo={setCapo} tonality={chords.key}
                     own={work && <>
-                        {view !== 'score' && view !== 'commentary' && <work.Easier chordsId={chords.id} way={way} onWay={setWay} listed={listed} onList={list}
+                        {view !== 'score' && view !== 'commentary' && <work.Easier chordsId={chords.id} way={way} onWay={takeWay} elsewhere={elsewhere} listed={listed} onList={list}
                             instrument={instrument} onInstrument={take} label={t('easier')} listLabel={t('listAllShapes')} instruments={[['guitar', t('onGuitar')], ['piano', t('onPiano')]]} />}
                         {view === 'lead' && <work.LeadWriting chordsId={chords.id} way={way} writing={writing} onWriting={write} label={t('leadNotes')} />}
                         {view === 'score' && <work.ScoreParts chordsId={chords.id} hidden={hiddenParts} onHidden={setHiddenParts} label={t('scoreParts')} />}
@@ -195,7 +198,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
             </div></div>
 
             <section className={`song-view song-${seen}`} ref={box} style={{ '--zoom': zoom } as React.CSSProperties}>
-                {work && <work.Held chordsId={chords.id} view={seen} box={box} way={way} onWay={setWay} instrument={instrument} onInstrument={take} listed={listed} onList={list} />}
+                {work && <work.Held chordsId={chords.id} view={seen} box={box} way={way} onWay={takeWay} elsewhere={elsewhere} instrument={instrument} onInstrument={take} listed={listed} onList={list} />}
                 {seen === 'arrangement'
                     ? <ArrangementPage arrangement={chords.arrangement} zoom={zoom} way={way} columns={drawnColumns()} Following={work?.Sounds}
                         onPress={thing => (work ? work.pressed(thing) : setWanted(Number(thing.getAttribute('data-t'))))} />

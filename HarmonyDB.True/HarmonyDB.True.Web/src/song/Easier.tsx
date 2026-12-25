@@ -13,8 +13,8 @@ import type { List } from './listed.ts';
 import type { Instrument } from './shapes.ts';
 import { Sign } from './signs.tsx';
 
-export function Easier({ chordsId, way, onWay, listed, onList, instrument, onInstrument, label, listLabel, instruments }: {
-    chordsId: string; way: Way; onWay: (way: Way) => void; listed: boolean; onList: List; instrument: Instrument; onInstrument: (instrument: Instrument) => void;
+export function Easier({ chordsId, way, onWay, elsewhere, listed, onList, instrument, onInstrument, label, listLabel, instruments }: {
+    chordsId: string; way: Way; onWay: (way: Way) => void; /** the fret of a capo no way has; 0: none */ elsewhere: number; listed: boolean; onList: List; instrument: Instrument; onInstrument: (instrument: Instrument) => void;
     label: string; listLabel: string; instruments: [Instrument, string][];
 }) {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -27,7 +27,7 @@ export function Easier({ chordsId, way, onWay, listed, onList, instrument, onIns
                 onClick={event => setAnchor(anchor ? null : event.currentTarget)}><Sign of="easier" /><span className="named">{label}</span></button>
             <Popover anchor={anchor} onClose={() => setAnchor(null)} width={320} label={label}>
                 <div className="easier-ways">
-                    <Ways arrangement={arrangement} way={way} onWay={onWay} />
+                    <Ways arrangement={arrangement} way={way} onWay={onWay} elsewhere={elsewhere > 0} />
                     <label className="list-all"><input type="checkbox" checked={listed} onChange={() => onList(!listed, { shown: !listed })} />{listLabel}</label>
                     {listed && <Seg value={instrument} options={instruments} onChange={onInstrument} />}
                 </div>

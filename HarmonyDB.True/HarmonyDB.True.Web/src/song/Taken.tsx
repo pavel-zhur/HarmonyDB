@@ -24,6 +24,8 @@ export interface Held {
     pitches: number[] | null;
     time: number;
     way: Way;
+    /** what the page's chords were shown in */
+    view: RepresentationSettings;
     /** in a score, which is not read by the way: the chord in the recording's key */
     recorded: string | null;
 }
@@ -42,7 +44,7 @@ function useNamed() {
     return (one: Taken) => (one.capo ? `${one.name} · ${t('capoOn', { fret: one.capo })}` : one.name);
 }
 
-interface Choice { way: Way; onWay: (way: Way) => void; instrument: Instrument; onInstrument: (instrument: Instrument) => void; listed: boolean; /** null: the list is not offered there */ onList: ((all: boolean) => void) | null }
+interface Choice { way: Way; onWay: (way: Way) => void; /** the fret of a capo no way has; 0: none */ elsewhere: number; instrument: Instrument; onInstrument: (instrument: Instrument) => void; listed: boolean; /** null: the list is not offered there */ onList: ((all: boolean) => void) | null }
 
 export function TakenChord({ held, chordsId, ...choice }: { held: Held; chordsId: string } & Choice) {
     const { t } = useTranslation();
@@ -51,12 +53,12 @@ export function TakenChord({ held, chordsId, ...choice }: { held: Held; chordsId
     return <Taking held={held} arrangement={arrangement} {...choice} />;
 }
 
-function Taking({ held, arrangement, way, onWay, instrument, onInstrument, listed, onList }: { held: Held; arrangement: Arrangement } & Choice) {
+function Taking({ held, arrangement, way, onWay, elsewhere, instrument, onInstrument, listed, onList }: { held: Held; arrangement: Arrangement } & Choice) {
     const { t } = useTranslation();
     const view = useChordsView(), named = useNamed();
     const variant = variantOf(arrangement, way.variant), fingering = guitarOf(variant, way.fingering), ways = guitars(variant);
 
-    const pressed = heldIn(arrangement, held, view), chord = pressed && soundingAt(variant, pressed);
+    const pressed = heldIn(arrangement, held, held.view), chord = pressed && soundingAt(variant, pressed);
     const name = chord ? chordName(chord.name, view) : held.name;
     const play = () => (chord ? playChord(chordData(chord.name, view), name, null, Promise.resolve(pitchesOf(chord, view)))
         : playChord(held.data, held.name, null, held.pitches && Promise.resolve(held.pitches)));
@@ -76,16 +78,17 @@ function Taking({ held, arrangement, way, onWay, instrument, onInstrument, liste
                 {instrument === 'piano' ? (chord ? <Keys pitches={pitchesOf(chord, view)} /> : <p>{t('noShape')}</p>)
                     : shape ? <Grid name={by!} frets={shape.frets} /> : <p>{t('noShape')}</p>}
                 {instrument === 'guitar' && shape && ways.length === 1 && (fingering!.capo > 0 || !tunedAsUsual(fingering!)) && <p>{named(fingering!)}</p>}
+                {elsewhere > 0 && <p>{t('capoOn', { fret: elsewhere })}</p>}
             </div>
             <Seg value={instrument} options={[['guitar', t('onGuitar')], ['piano', t('onPiano')]]} onChange={onInstrument} />
             {arrangement.variants.length > 1 && <Seg value={variant.id} options={arrangement.variants.map(one => [one.id, one.name])} onChange={id => onWay({ ...way, variant: id === arrangement.variants[0]!.id ? null : id })} />}
-            {instrument === 'guitar' && ways.length > 1 && <Seg value={fingering!.id} options={ways.map(one => [one.id, named(one)])} onChange={id => onWay({ ...way, fingering: id === guitarOf(variant, null)!.id ? null : id })} />}
+            {instrument === 'guitar' && ways.length > 1 && <Seg value={elsewhere ? null : fingering!.id} options={ways.map(one => [one.id, named(one)])} onChange={id => onWay({ ...way, fingering: id === guitarOf(variant, null)!.id ? null : id })} />}
             {onList && <label className="list-all"><input type="checkbox" checked={listed} onChange={() => onList(!listed)} />{t('listShapes')}</label>}
         </div>
     );
 }
 
-export function AllTaken({ chordsId, way, instrument, onClose }: { chordsId: string; way: Way; instrument: Instrument; onClose: () => void }) {
+export function AllTaken({ chordsId, way, elsewhere, instrument, onClose }: { chordsId: string; way: Way; elsewhere: number; instrument: Instrument; onClose: () => void }) {
     const { t } = useTranslation();
     const view = useChordsView(), named = useNamed();
     const { arrangement } = useArrangement(chordsId);
@@ -96,7 +99,7 @@ export function AllTaken({ chordsId, way, instrument, onClose }: { chordsId: str
     return (
         <div className="all-taken">
             <header>
-                <span>{[t(instrument === 'guitar' ? 'onGuitar' : 'onPiano'), arrangement.variants.length > 1 && variant.name, fingering && named(fingering)].filter(Boolean).join(' · ')}</span>
+                <span>{[t(instrument === 'guitar' ? 'onGuitar' : 'onPiano'), arrangement.variants.length > 1 && variant.name, fingering && (elsewhere ? t('capoOn', { fret: elsewhere }) : named(fingering))].filter(Boolean).join(' · ')}</span>
                 <button type="button" className="tool" aria-label={t('unlistShapes')} title={t('unlistShapes')} onClick={onClose}><Icon name="x" /></button>
             </header>
             {none ? <p>{t('noShape')}</p> : (

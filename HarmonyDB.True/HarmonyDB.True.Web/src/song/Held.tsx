@@ -25,7 +25,7 @@ const LEAST = 84, AROUND = 44;
 /** The views made of the song's chords: they can be listed over them. */
 const OF_CHORDS: ReadonlySet<string> = new Set<View>(['arrangement', 'time', 'grid', 'lead', 'ireal', 'band']);
 
-type Pressed = Omit<Chord, 'way'>;
+type Pressed = Omit<Chord, 'way' | 'view'>;
 
 function pressedAt(target: EventTarget | null): Pressed | null {
     // (on the time line a chord is its whole block)
@@ -43,8 +43,8 @@ function pressedAt(target: EventTarget | null): Pressed | null {
 interface Drawn { key: number; left: number; top: number; width: number; height: number; melting: boolean }
 
 /** Stands at the head of the view: all the song's chords are listed there when that is asked for. */
-export function Held({ chordsId, view, box, way, onWay, instrument, onInstrument, listed, onList }: {
-    chordsId: string; view: string; box: RefObject<HTMLElement | null>; way: Way; onWay: (way: Way) => void; instrument: Instrument; onInstrument: (instrument: Instrument) => void;
+export function Held({ chordsId, view, box, way, onWay, elsewhere, instrument, onInstrument, listed, onList }: {
+    chordsId: string; view: string; box: RefObject<HTMLElement | null>; way: Way; onWay: (way: Way) => void; /** the fret of a capo no way has; 0: none */ elsewhere: number; instrument: Instrument; onInstrument: (instrument: Instrument) => void;
     listed: boolean; onList: List;
 }) {
     const [ring, setRing] = useState<Drawn | null>(null);
@@ -53,8 +53,8 @@ export function Held({ chordsId, view, box, way, onWay, instrument, onInstrument
     const [spot, setSpot] = useState<HTMLElement | null>(null);
 
     const { arrangement } = useArrangement(chordsId), shown = useChordsView();
-    const latest = useRef(way), sound = useRef<(chord: Pressed) => void>(() => undefined);
-    latest.current = way;
+    const latest = useRef({ way, view: shown }), sound = useRef<(chord: Pressed) => void>(() => undefined);
+    latest.current = { way, view: shown };
     sound.current = pressed => {
         const { data, name, pitches } = pressed, chord = arrangement && heldIn(arrangement, { ...pressed, way }, shown), own = chord ? pitchesOf(chord, shown) : pitches;
         playChord(data, name, null, own && Promise.resolve(own));
@@ -79,7 +79,7 @@ export function Held({ chordsId, view, box, way, onWay, instrument, onInstrument
                 // (the finger is still down: its going up is no tap)
                 swallowPress();
                 sound.current(chord);
-                setHeld({ ...chord, way: latest.current, spot: { left: at.left / scale, top: at.top / scale, width: at.width / scale, height: at.height / scale } });
+                setHeld({ ...chord, ...latest.current, spot: { left: at.left / scale, top: at.top / scale, width: at.width / scale, height: at.height / scale } });
             }, CLOSES);
             letGo = () => {
                 letGo = null;
@@ -116,10 +116,10 @@ export function Held({ chordsId, view, box, way, onWay, instrument, onInstrument
     return (
         <>
             {ring && createPortal(<Ring key={ring.key} drawn={ring} />, document.getElementById('root')!)}
-            {listed && OF_CHORDS.has(view) && <AllTaken chordsId={chordsId} way={way} instrument={instrument} onClose={() => onList(false)} />}
+            {listed && OF_CHORDS.has(view) && <AllTaken chordsId={chordsId} way={way} elsewhere={elsewhere} instrument={instrument} onClose={() => onList(false)} />}
             {held && createPortal(<span ref={setSpot} className="held-spot" style={held.spot} />, document.getElementById('root')!)}
             <Popover anchor={held && spot} onClose={close} width={250} label={held?.name}>
-                {held && <TakenChord held={held} chordsId={chordsId} way={way} onWay={onWay} instrument={instrument} onInstrument={onInstrument} listed={listed} onList={view === 'lead' || view === 'score' ? null : onList} />}
+                {held && <TakenChord held={held} chordsId={chordsId} way={way} onWay={onWay} elsewhere={elsewhere} instrument={instrument} onInstrument={onInstrument} listed={listed} onList={view === 'lead' || view === 'score' ? null : onList} />}
             </Popover>
         </>
     );

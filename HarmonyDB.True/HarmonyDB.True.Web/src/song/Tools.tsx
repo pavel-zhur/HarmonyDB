@@ -12,7 +12,7 @@ import { searchOf, wayOf } from './way.ts';
 export interface Shown {
     /** semitones from the recording's key, −6…6 */
     tone: number;
-    /** the fret the capo is on; 0: none */
+    /** the fret the capo is on where no way of the arrangement has it (capo.ts); 0: none, or that way's */
     capo: number;
     /** null: as they are written */
     alteration: NoteAlteration | null;
@@ -44,9 +44,12 @@ function Key({ of, by }: { of: 'minus' | 'plus'; by: number }) {
     return <span className="named calc-key"><svg viewBox="0 0 16 16" aria-hidden="true"><path d={of === 'plus' ? 'M8 3v10M3 8h10' : 'M3 8h10'} /></svg></span>;
 }
 
-export function Tools({ shown, onShow, tonality, own, chords, title, material }: {
+export function Tools({ shown, onShow, capo, onCapo, tonality, own, chords, title, material }: {
     shown: Shown;
     onShow: (shown: Shown) => void;
+    /** the fret the capo is on, chosen here or as a way of the arrangement */
+    capo: number;
+    onCapo: (fret: number) => void;
     /** the recording's key ("F#m") */
     tonality: string | null;
     /** the buttons of the arrangement and of the open view (Easier.tsx, OwnTools.tsx), after the signs */
@@ -66,6 +69,7 @@ export function Tools({ shown, onShow, tonality, own, chords, title, material }:
         <Popover anchor={open?.what === what ? open.anchor : null} onClose={close} width={width} label={label}>{open?.what === what && inside()}</Popover>
     );
 
+    const moved = movedBy({ ...shown, capo });
     // the key it sounds in, whatever the capo
     const name = tonality && SheetKey.parse(tonality).shown(settingsOf({ ...shown, capo: 0 })).name;
     const written = (alteration: NoteAlteration | null, sign: 'flat' | 'sharp' | 'clef', name: string) => (
@@ -74,7 +78,7 @@ export function Tools({ shown, onShow, tonality, own, chords, title, material }:
 
     return (
         <div className="tools">
-            {button('tone', shown.capo > 0 ? `${t('key')}, ${t('capoOn', { fret: shown.capo })}` : t('key'), <span className="key-sign"><Key of="minus" by={movedBy(shown)} /><b className="sign">{name ?? '♪'}</b><Key of="plus" by={movedBy(shown)} /></span>, { named: false })}
+            {button('tone', capo > 0 ? `${t('key')}, ${t('capoOn', { fret: capo })}` : t('key'), <span className="key-sign"><Key of="minus" by={moved} /><b className="sign">{name ?? '♪'}</b><Key of="plus" by={moved} /></span>, { named: false })}
             {button('signs', t('signs'), <b className="sign">♭♯</b>, { changed: shown.alteration !== null || shown.simple })}
             {own}
             <button type="button" className={shown.degrees ? 'tool on' : 'tool'} aria-pressed={shown.degrees} aria-label={t('degrees')} title={t('degrees')}
@@ -94,11 +98,11 @@ export function Tools({ shown, onShow, tonality, own, chords, title, material }:
                     </span>
                     <span className="tool-capo">{t('capo')}</span>
                     <span className="step">
-                        <button type="button" aria-label={t('capoLess')} disabled={shown.capo === 0} onClick={() => onShow({ ...shown, capo: shown.capo - 1 })}>−</button>
-                        <b>{shown.capo}</b>
-                        <button type="button" aria-label={t('capoMore')} disabled={shown.capo === LAST_FRET} onClick={() => onShow({ ...shown, capo: shown.capo + 1 })}>+</button>
+                        <button type="button" aria-label={t('capoLess')} disabled={capo === 0} onClick={() => onCapo(capo - 1)}>−</button>
+                        <b>{capo}</b>
+                        <button type="button" aria-label={t('capoMore')} disabled={capo >= LAST_FRET} onClick={() => onCapo(capo + 1)}>+</button>
                     </span>
-                    {(shown.tone !== 0 || shown.capo !== 0) && <button type="button" className="tool-back" onClick={() => onShow({ ...shown, tone: 0, capo: 0 })}>{t('toneBack')}</button>}
+                    {(shown.tone !== 0 || capo !== 0) && <button type="button" className="tool-back" onClick={() => { onShow({ ...shown, tone: 0 }); onCapo(0); }}>{t('toneBack')}</button>}
                 </div>
             ))}
             {pop('signs', t('signs'), 260, () => (
