@@ -123,16 +123,17 @@ public static class Slim
     /// </summary>
     public static object Summary(Content content) => new
     {
-        timeline = content.Timeline is { } t
+        arrangement = content.Arrangement is { } a
             ? new
             {
-                seconds = Math.Round(t.Duration),
-                keys = t.Keys.Select(k => k.Key).Where(k => k != null).Distinct().ToList(),
-                tempos = t.Bars.Where(b => b.Tempo != null).Select(b => Math.Round(b.Tempo!.Bpm)).Distinct().Take(5).ToList(),
-                timeSignatures = t.Bars.Select(b => b.TimeSignature).Distinct().ToList(),
-                bars = t.Bars.Count,
-                chords = t.Chords.Count,
-                sections = t.Sections.Count,
+                seconds = Math.Round(a.End),
+                keys = a.Bars.SelectMany(b => b.Keys).Select(k => k.Key).Where(k => k != null).Distinct().ToList(),
+                tempos = a.Bars.SelectMany(b => b.Tempos).Select(x => Math.Round(x.Bpm)).Distinct().Take(5).ToList(),
+                timeSignatures = a.Bars.Select(b => b.TimeSignature).Where(x => x != null).Distinct().ToList(),
+                bars = a.Bars.Count,
+                sections = a.Sections.Count,
+                variants = a.Variants.Select(v => new { v.Name, chords = v.Chords.Count }).ToList(),
+                lines = a.Page.Count,
             }
             : null,
         lyrics = content.Lyrics is { } l ? new { l.Language, lines = l.Lines.Count, firstLine = Short(l.Lines.FirstOrDefault()?.Text, 80) } : null,

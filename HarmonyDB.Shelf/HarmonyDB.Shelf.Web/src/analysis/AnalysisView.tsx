@@ -1,4 +1,4 @@
-// One view of an analysis, by its name: the chords on the time line, the grid of bars, the lead sheet, iReal Pro, the band
+// One view of an analysis, by its name: the arrangement, the chords on the time line, the grid of bars, the lead sheet, iReal Pro, the band
 // chart, the score, the notes. (The text with chords is the page's own: it is there before the analysis.) An open view
 // tells the player what it sounds as.
 //
@@ -7,6 +7,11 @@
 //                                                                         tone={1}: semitones from the recording's key, for
 //                                                                         the score and the notes (the names of the chords
 //                                                                         are as the chords' view says: chords/view.tsx)
+//                                                                         way={…}: how the arrangement is read, where
+//                                                                         the page has it chosen itself (Ways.tsx):
+//                                                                         the piece is given read so
+//                                                                         writing="notes", hiddenParts={…}: the lead sheet's
+//                                                                         and the score's own, likewise
 //   hasView(analysis, piece)     which views the analysis has something for
 
 import { Component, lazy, Suspense, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
@@ -21,11 +26,15 @@ import { TimePaper } from './views/TimePaper';
 import { GridView } from './views/GridView';
 import { IRealView } from './views/IRealView';
 import { BandView } from './views/BandView';
+import { bandChartOf } from './views/band';
+import type { Way } from './views/arrangement/wayOf';
+import type { Writing } from './views/lead/layout';
 import './analysis.css';
 
 // the larger views (the score's engraver, the lead sheet with its music font, the notes) are loaded when their tab is
 // opened
 const ScoreView = lazy(() => import('./views/ScoreView'));
+const ArrangementView = lazy(() => import('./views/arrangement/ArrangementView').then(m => ({ default: m.ArrangementView })));
 const LeadView = lazy(() => import('./views/lead/LeadView').then(m => ({ default: m.LeadView })));
 const NotesView = lazy(() => import('./views/roll/NotesView').then(m => ({ default: m.NotesView })));
 
@@ -42,15 +51,15 @@ class ViewBoundary extends Component<{ failed: ReactNode; children: ReactNode },
     }
 }
 
-export const viewNames = ['text', 'time', 'grid', 'lead', 'ireal', 'band', 'score', 'notes'] as const;
+export const viewNames = ['text', 'arrangement', 'lead', 'time', 'grid', 'ireal', 'band', 'score', 'notes'] as const;
 export type ViewName = typeof viewNames[number];
 type Analysis = NonNullable<ReturnType<typeof useAnalysis>['data']>;
 
 export function hasView(analysis: Analysis | null, piece: Piece | null): Record<ViewName, boolean> {
     const content = analysis?.content, bars = !!piece?.bars.length;
     return {
-        text: true, time: !!piece, grid: bars, lead: bars, ireal: bars,
-        band: !!content?.chart?.bandChart?.parts.length, score: !!content?.score, notes: !!content?.notes?.parts.length,
+        text: true, arrangement: !!content?.arrangement, time: !!piece, grid: bars, lead: bars, ireal: bars,
+        band: bars, score: !!content?.score, notes: !!content?.notes?.parts.length,
     };
 }
 
@@ -64,22 +73,26 @@ export function useViewSound(name: ViewName): void {
     useEffect(() => { if (can) player.setView(row); }, [name, row, can]);
 }
 
-export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1, tone = 0 }: {
-    name: Exclude<ViewName, 'text'>; analysis: Analysis; piece: Piece; chordsId: string; share?: string | null; zoom?: number; tone?: number;
+export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1, tone = 0, way, writing, hiddenParts }: {
+    name: Exclude<ViewName, 'text'>; analysis: Analysis; piece: Piece; chordsId: string; share?: string | null; zoom?: number; tone?: number; way?: Way; writing?: Writing; hiddenParts?: ReadonlySet<number>;
 }) {
     const { t } = useTranslation();
     const { content, header } = analysis, paper = useOnPaper();
     const notes = useMemo(() => content?.notes && movedNotes(content.notes, tone), [content, tone]);
+    // (the charts that came are of the chords as they are written)
+    const chart = way && (way.variant || way.fingering) ? null : content?.chart;
+    const band = useMemo(() => chart?.bandChart ?? bandChartOf(piece), [chart, piece]);
     return (
         <ViewBoundary key={name} failed={<p className="failed">{t('analysis.viewFailed')}</p>}>
             <Suspense fallback={<p className="loading">{t('common.loading')}</p>}>
                 <div className="an-view" style={{ '--z': zoom } as CSSProperties}>
                     {name === 'time' && (paper ? <TimePaper piece={piece} /> : <TimeView piece={piece} />)}
+                    {name === 'arrangement' && content?.arrangement && <ArrangementView arrangement={content.arrangement} zoom={zoom} way={way} />}
                     {name === 'grid' && <GridView piece={piece} zoom={zoom} />}
-                    {name === 'lead' && <LeadView piece={piece} lyrics={content?.lyrics ?? null} zoom={zoom} />}
-                    {name === 'ireal' && <IRealView piece={piece} link={content?.chart?.iReal ?? null} title={header?.title ?? ''} artists={header?.artists ?? []} zoom={zoom} />}
-                    {name === 'band' && content?.chart?.bandChart && <BandView chart={content.chart.bandChart} zoom={zoom} />}
-                    {name === 'score' && content?.score && <ScoreView score={content.score} zoom={zoom} tone={tone} />}
+                    {name === 'lead' && <LeadView piece={piece} lyrics={content?.lyrics ?? null} arrangement={content?.arrangement ?? null} zoom={zoom} writing={writing} />}
+                    {name === 'ireal' && <IRealView piece={piece} link={chart?.iReal ?? null} title={header?.title ?? ''} artists={header?.artists ?? []} zoom={zoom} />}
+                    {name === 'band' && <BandView chart={band} zoom={zoom} />}
+                    {name === 'score' && content?.score && <ScoreView score={content.score} zoom={zoom} tone={tone} hiddenParts={hiddenParts} />}
                     {name === 'notes' && notes && <NotesView notes={notes} tone={tone} piece={piece} chordsId={chordsId} share={share} />}
                 </div>
             </Suspense>

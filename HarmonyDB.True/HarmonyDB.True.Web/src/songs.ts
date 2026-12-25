@@ -28,7 +28,7 @@ export interface Chords {
     key: string | null;
     meter: string | null;
     beatsPerMinute: number | null;
-    sheet: Schemas['NodeHtml'] | null;
+    arrangement: Schemas['SourceV2Arrangement'];
     /** Whether there is something told about the song (song/Commentary.tsx). */
     told: boolean;
     /** Whether it has a score, and its recording to play with. */
@@ -69,7 +69,9 @@ export async function allSongs(): Promise<Song[]> {
 
 async function chordsOf({ chordsId: id }: Song): Promise<Chords | null> {
     if (!id) return null;
-    const chords = await read<Got<'/api/chords/{id}'>>(`/api/chords/${encodeURIComponent(id)}?kinds=sheet`);
+    const chords = await read<Got<'/api/chords/{id}'>>(`/api/chords/${encodeURIComponent(id)}?kinds=arrangement`);
+    const arrangement = chords.content?.arrangement;
+    if (!arrangement) return null;
     const facts = chords.header?.attributes;
     return {
         id,
@@ -77,7 +79,7 @@ async function chordsOf({ chordsId: id }: Song): Promise<Chords | null> {
         key: facts?.key ?? null,
         meter: facts?.timeSignature ?? null,
         beatsPerMinute: facts?.bpm ?? null,
-        sheet: chords.content?.sheet?.root ?? null,
+        arrangement,
         told: chords.header?.kinds.includes('commentary') ?? false,
         score: chords.header?.kinds.includes('score') ?? false,
         recording: chords.header?.kinds.includes('recording') ?? false,

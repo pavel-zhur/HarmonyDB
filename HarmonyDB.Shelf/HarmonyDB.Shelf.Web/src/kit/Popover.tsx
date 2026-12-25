@@ -1,5 +1,5 @@
-// The anchored menu: opens under (or over, near the bottom) the element that opened it; closes on a tap outside,
-// Escape, or a resize. Inside: <MenuItem>, <MenuTitle>, <hr/>, <p className="note">.
+// The anchored menu: opens under (or over, near the bottom) the element that opened it; closes on a tap outside
+// (which does nothing else: outside.ts), Escape, or a resize. Inside: <MenuItem>, <MenuTitle>, <hr/>, <p className="note">.
 //
 //   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 //   <Chip onClick={e => setAnchor(e.currentTarget)}>…</Chip>
@@ -10,6 +10,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
+import { onPressOutside } from './outside';
 
 /** The interface's size: the app is drawn zoomed, and positions inside it are in its own pixels. */
 function zoom(): number {
@@ -49,15 +50,12 @@ export function Popover({ anchor, onClose, width = 330, children, label }: { anc
 
     useEffect(() => {
         if (!anchor) return;
-        const down = (e: PointerEvent) => {
-            if (!box.current?.contains(e.target as Node) && !anchor.contains(e.target as Node)) onClose();
-        };
+        const stop = onPressOutside(target => !!box.current?.contains(target) || anchor.contains(target), onClose);
         const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-        document.addEventListener('pointerdown', down);
         document.addEventListener('keydown', key);
         addEventListener('resize', onClose);
         return () => {
-            document.removeEventListener('pointerdown', down);
+            stop();
             document.removeEventListener('keydown', key);
             removeEventListener('resize', onClose);
         };

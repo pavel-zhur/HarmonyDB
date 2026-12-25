@@ -58,10 +58,14 @@ export function useStuck(sized: unknown[]): { mark: RefObject<HTMLDivElement>; b
     useBrowserLayoutEffect(() => {
         const watch = new ResizeObserver(measure);
         watch.observe(mark.current!);
+        // (a button that comes later: Easier.tsx)
+        const come = new MutationObserver(measure);
+        come.observe(bar.current!.querySelector('.tools')!, { childList: true });
         void document.fonts.ready.then(() => mark.current && measure());
         addEventListener('scroll', look, { passive: true });
         return () => {
             watch.disconnect();
+            come.disconnect();
             removeEventListener('scroll', look);
         };
     }, [measure, look]);

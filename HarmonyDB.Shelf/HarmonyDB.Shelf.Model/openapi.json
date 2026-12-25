@@ -6787,13 +6787,13 @@
       "ChordsKind": {
         "enum": [
           "sheet",
-          "timeline",
           "lyrics",
           "notes",
           "score",
           "chart",
           "recording",
-          "commentary"
+          "commentary",
+          "arrangement"
         ],
         "type": "string"
       },
@@ -11176,6 +11176,336 @@
         },
         "additionalProperties": false
       },
+      "SourceV2Arrangement": {
+        "required": [
+          "bars",
+          "end",
+          "page",
+          "sections",
+          "silences",
+          "tempoChanges",
+          "variants"
+        ],
+        "type": "object",
+        "properties": {
+          "end": {
+            "type": "number",
+            "format": "double"
+          },
+          "bars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2ArrangementBar"
+            }
+          },
+          "tempoChanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2TempoChange"
+            }
+          },
+          "fadeOut": {
+            "$ref": "#/components/schemas/SourceV2Stretch"
+          },
+          "silences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2Silence"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2ArrangementSection"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2ArrangementVariant"
+            }
+          },
+          "page": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2ArrangementLine"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2ArrangementBar": {
+        "required": [
+          "beats",
+          "fermatas",
+          "keys",
+          "tempos"
+        ],
+        "type": "object",
+        "properties": {
+          "beats": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "timeSignature": {
+            "type": "string",
+            "nullable": true
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2KeyMark"
+            }
+          },
+          "tempos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2TempoMark"
+            }
+          },
+          "swing": {
+            "$ref": "#/components/schemas/SourceV2Swing"
+          },
+          "fermatas": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2ArrangementChord": {
+        "required": [
+          "name",
+          "notes",
+          "place",
+          "shapes"
+        ],
+        "type": "object",
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
+          },
+          "name": {
+            "type": "string"
+          },
+          "degree": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shapes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "unsure": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2ArrangementFingering": {
+        "required": [
+          "capo",
+          "capoChanges",
+          "id",
+          "instrument",
+          "name",
+          "shapes",
+          "transpose",
+          "tuning"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "nullable": true
+          },
+          "instrument": {
+            "$ref": "#/components/schemas/SourceV2FingeringInstrument"
+          },
+          "tuning": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "capo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "capoChanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2CapoChange"
+            }
+          },
+          "transpose": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shapes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2ArrangementLine": {
+        "required": [
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "chords": {
+            "$ref": "#/components/schemas/SourceV2Stretch"
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2ArrangementPiece"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2ArrangementPiece": {
+        "required": [
+          "secondVoice",
+          "style",
+          "unimportant",
+          "wordless"
+        ],
+        "type": "object",
+        "properties": {
+          "syllables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2SungSyllable"
+            },
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "place": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
+          },
+          "section": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "change": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
+          },
+          "unimportant": {
+            "type": "boolean"
+          },
+          "secondVoice": {
+            "type": "boolean"
+          },
+          "wordless": {
+            "type": "boolean"
+          },
+          "unsure": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "style": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2TextStyle"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2ArrangementSection": {
+        "required": [
+          "place"
+        ],
+        "type": "object",
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
+          },
+          "label": {
+            "$ref": "#/components/schemas/SourceV2SectionLabel"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2ArrangementVariant": {
+        "required": [
+          "chords",
+          "fingerings",
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "nullable": true
+          },
+          "fingerings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2ArrangementFingering"
+            }
+          },
+          "chords": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceV2ArrangementChord"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "SourceV2AudioRef": {
         "type": "object",
         "properties": {
@@ -11258,47 +11588,19 @@
         },
         "additionalProperties": false
       },
-      "SourceV2Bar": {
+      "SourceV2CapoChange": {
         "required": [
-          "beats",
-          "end",
-          "fermatas",
-          "start",
-          "timeSignature"
+          "capo",
+          "place"
         ],
         "type": "object",
         "properties": {
-          "start": {
-            "type": "number",
-            "format": "double"
+          "place": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
           },
-          "end": {
-            "type": "number",
-            "format": "double"
-          },
-          "beats": {
-            "type": "array",
-            "items": {
-              "type": "number",
-              "format": "double"
-            }
-          },
-          "timeSignature": {
-            "type": "string"
-          },
-          "tempo": {
-            "$ref": "#/components/schemas/SourceV2Tempo"
-          },
-          "key": {
-            "type": "string",
-            "nullable": true
-          },
-          "fermatas": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
+          "capo": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -11398,9 +11700,6 @@
           "sheet": {
             "$ref": "#/components/schemas/SourceV2SheetContent"
           },
-          "timeline": {
-            "$ref": "#/components/schemas/SourceV2Timeline"
-          },
           "lyrics": {
             "$ref": "#/components/schemas/SourceV2Lyrics"
           },
@@ -11418,6 +11717,9 @@
           },
           "commentary": {
             "$ref": "#/components/schemas/SourceV2Commentary"
+          },
+          "arrangement": {
+            "$ref": "#/components/schemas/SourceV2Arrangement"
           }
         },
         "additionalProperties": false
@@ -11461,34 +11763,6 @@
         },
         "additionalProperties": false
       },
-      "SourceV2Fingering": {
-        "required": [
-          "frets",
-          "instrument"
-        ],
-        "type": "object",
-        "properties": {
-          "instrument": {
-            "$ref": "#/components/schemas/SourceV2FingeringInstrument"
-          },
-          "frets": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          "fingers": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            },
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "SourceV2FingeringInstrument": {
         "enum": [
           "guitar",
@@ -11517,24 +11791,22 @@
         },
         "additionalProperties": false
       },
-      "SourceV2KeySpan": {
+      "SourceV2KeyMark": {
         "required": [
-          "end",
-          "start"
+          "beat"
         ],
         "type": "object",
         "properties": {
+          "beat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "at": {
+            "$ref": "#/components/schemas/SourceV2Fraction"
+          },
           "key": {
             "type": "string",
             "nullable": true
-          },
-          "start": {
-            "type": "number",
-            "format": "double"
-          },
-          "end": {
-            "type": "number",
-            "format": "double"
           }
         },
         "additionalProperties": false
@@ -11693,23 +11965,6 @@
         },
         "additionalProperties": false
       },
-      "SourceV2NoteValue": {
-        "required": [
-          "denominator",
-          "dotted"
-        ],
-        "type": "object",
-        "properties": {
-          "denominator": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "dotted": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
       "SourceV2Notes": {
         "required": [
           "drums",
@@ -11841,41 +12096,6 @@
         },
         "additionalProperties": false
       },
-      "SourceV2Section": {
-        "required": [
-          "end",
-          "start"
-        ],
-        "type": "object",
-        "properties": {
-          "start": {
-            "type": "number",
-            "format": "double"
-          },
-          "end": {
-            "type": "number",
-            "format": "double"
-          },
-          "label": {
-            "$ref": "#/components/schemas/SourceV2SectionLabel"
-          },
-          "name": {
-            "type": "string",
-            "nullable": true
-          },
-          "number": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "part": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "SourceV2SectionLabel": {
         "enum": [
           "intro",
@@ -11909,6 +12129,26 @@
         },
         "additionalProperties": false
       },
+      "SourceV2Silence": {
+        "required": [
+          "from",
+          "kind",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceV2ChordSymbolKind"
+          }
+        },
+        "additionalProperties": false
+      },
       "SourceV2Stem": {
         "enum": [
           "vocals",
@@ -11936,74 +12176,35 @@
         },
         "additionalProperties": false
       },
-      "SourceV2Tempo": {
+      "SourceV2Stretch": {
         "required": [
-          "beatUnit",
-          "bpm"
+          "from",
+          "to"
         ],
         "type": "object",
         "properties": {
-          "bpm": {
-            "type": "number",
-            "format": "double"
+          "from": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
           },
-          "beatUnit": {
-            "$ref": "#/components/schemas/SourceV2NoteValue"
+          "to": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
           }
         },
         "additionalProperties": false
       },
-      "SourceV2Timeline": {
+      "SourceV2SungSyllable": {
         "required": [
-          "bars",
-          "chords",
-          "duration",
-          "keys",
-          "sections"
-        ],
-        "type": "object",
-        "properties": {
-          "duration": {
-            "type": "number",
-            "format": "double"
-          },
-          "keys": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceV2KeySpan"
-            }
-          },
-          "bars": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceV2Bar"
-            }
-          },
-          "chords": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceV2TimelineChord"
-            }
-          },
-          "sections": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceV2Section"
-            }
-          }
-        },
-        "additionalProperties": false
-      },
-      "SourceV2TimelineChord": {
-        "required": [
+          "center",
           "end",
-          "fingerings",
-          "pitches",
+          "places",
           "start",
-          "symbol"
+          "text"
         ],
         "type": "object",
         "properties": {
+          "text": {
+            "type": "string"
+          },
           "start": {
             "type": "number",
             "format": "double"
@@ -12012,38 +12213,113 @@
             "type": "number",
             "format": "double"
           },
-          "symbol": {
-            "$ref": "#/components/schemas/SourceV2ChordSymbol"
+          "center": {
+            "type": "number",
+            "format": "double"
           },
-          "degree": {
-            "type": "string",
-            "nullable": true
-          },
-          "place": {
-            "$ref": "#/components/schemas/SourceV2ChordPlace"
-          },
-          "pitches": {
+          "places": {
             "type": "array",
             "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          "writtenNotes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "nullable": true
-          },
-          "fingerings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceV2Fingering"
+              "$ref": "#/components/schemas/SourceV2SyllablePlace"
             }
           }
         },
         "additionalProperties": false
+      },
+      "SourceV2Swing": {
+        "enum": [
+          "none",
+          "eighths",
+          "sixteenths"
+        ],
+        "type": "string"
+      },
+      "SourceV2SyllablePlace": {
+        "required": [
+          "place",
+          "relation"
+        ],
+        "type": "object",
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
+          },
+          "relation": {
+            "$ref": "#/components/schemas/SourceV2SyllableRelation"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2SyllableRelation": {
+        "enum": [
+          "together",
+          "anticipation",
+          "laidBack",
+          "held",
+          "melisma",
+          "release",
+          "leadIn",
+          "rest",
+          "after",
+          "alone"
+        ],
+        "type": "string"
+      },
+      "SourceV2TempoChange": {
+        "required": [
+          "from",
+          "kind",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/SourceV2ChordPlace"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceV2TempoChangeKind"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2TempoChangeKind": {
+        "enum": [
+          "slowing",
+          "quickening"
+        ],
+        "type": "string"
+      },
+      "SourceV2TempoMark": {
+        "required": [
+          "beat",
+          "bpm"
+        ],
+        "type": "object",
+        "properties": {
+          "beat": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "at": {
+            "$ref": "#/components/schemas/SourceV2Fraction"
+          },
+          "bpm": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SourceV2TextStyle": {
+        "enum": [
+          "bold",
+          "italic",
+          "underline"
+        ],
+        "type": "string"
       },
       "StartSignInRequest": {
         "required": [

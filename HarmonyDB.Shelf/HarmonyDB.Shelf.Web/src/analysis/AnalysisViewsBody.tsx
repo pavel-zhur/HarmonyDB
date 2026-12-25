@@ -1,4 +1,4 @@
-// The views of an analysis, as tabs above its chords: text with chords (the chord sheet, the song page's), chords on
+// The views of an analysis, as tabs above its chords: text with chords (the chord sheet, the song page's), the arrangement, chords on
 // the time line with the waveform, the grid of bars, the lead sheet, iReal Pro, the band chart, the score, the notes. Each lights the
 // chord and the bar that sound and plays from where it is tapped; each shows where the key, the meter or the tempo
 // changes; the lit bar is kept in sight as the music goes (follow.ts). The player goes on as the tabs change. The tab chosen is kept in this browser.

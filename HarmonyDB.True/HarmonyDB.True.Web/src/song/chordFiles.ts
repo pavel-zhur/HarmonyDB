@@ -2,7 +2,8 @@
 // degree and its notes, as they lie in their octaves (JSON); and these notes as a score of one part (MusicXML; midi.ts makes a
 // MIDI file of it).
 
-import type { Score, Timeline } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/data/analysis';
+import type { Score } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/data/analysis';
+import type { Timeline } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/timeline';
 import { movedKey, moveOf, nameAt, octaveOf, placeOf } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/moved';
 import type { Piece } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/piece';
 import { musicOf, type ChordEvent, type MusicBar } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/lead/music';
@@ -37,7 +38,6 @@ const FIELDS = {
 export function chordsJson(timeline: Timeline, about: About, semitones: number, alteration: NoteAlteration | null): string {
     const keyAt = (key: string | null | undefined) => (key && semitones ? movedKey(key, semitones, alteration) : key ?? null);
     const moves = timeline.bars.map(bar => (semitones ? moveOf(parseKey(bar.key ?? null)?.signature ?? 0, semitones, alteration) : 0));
-    const barAt = (time: number) => Math.max(0, timeline.bars.filter(bar => bar.start <= time + 0.001).length - 1);
     return JSON.stringify({
         title: about.title, artists: about.artists, workedOutBy: about.madeBy, from: OURS, link: about.link,
         transposed: semitones,
@@ -47,11 +47,11 @@ export function chordsJson(timeline: Timeline, about: About, semitones: number, 
             number: i + 1, start: bar.start, end: bar.end, beats: bar.beats, meter: bar.timeSignature, tempo: bar.tempo?.bpm ?? null, key: keyAt(bar.key),
         })),
         chords: timeline.chords.map(chord => {
-            const bar = chord.place?.bar ?? barAt(chord.start), move = moves[bar] ?? 0, midi = chord.pitches.map(pitch => pitch + semitones);
+            const { bar, beat, at } = chord.place, move = moves[bar] ?? 0, midi = chord.pitches.map(pitch => pitch + semitones);
             return {
-                bar: bar + 1, beat: chord.place?.beat ?? null, at: chord.place?.at ? `${chord.place.at.numerator}/${chord.place.at.denominator}` : null,
-                start: chord.start, end: chord.end, kind: chord.symbol.kind,
-                name: chord.symbol.name ? movedChord(chord.symbol.name, move) : null, degree: chord.degree ?? null,
+                bar: bar + 1, beat, at: at ? `${at.numerator}/${at.denominator}` : null,
+                start: chord.start, end: chord.end, kind: chord.kind,
+                name: chord.name ? movedChord(chord.name, move) : null, degree: chord.degree ?? null,
                 notes: chord.writtenNotes?.map((note, i) => movedNote(note, midi[i]!, move)) ?? null, midi,
             };
         }),
@@ -108,7 +108,7 @@ function notes(note: Note, duration: number, fermata: boolean): string {
 
 /** The chords' notes as a score of one part, with its times on the recording, in the recording's key. */
 export function chordsScore(piece: Piece, about: About): Score & { times: NonNullable<Score['times']> } {
-    const { bars } = musicOf(piece, null, { chord: name => name, degree: degree => degree, key: key => key, transposed: false });
+    const { bars } = musicOf(piece, null, { chord: name => name, data: name => name, degree: degree => degree, key: key => key, transposed: false });
     let signature: number | null = null;
     const measures = bars.map((bar, b) => {
         const beats = beatsOf(bar);

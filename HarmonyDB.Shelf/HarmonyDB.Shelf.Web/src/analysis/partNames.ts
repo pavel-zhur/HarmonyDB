@@ -6,6 +6,7 @@
 //   partName('Electric guitar')         → "Electric guitar" / "Электрогитара"
 //   numberRepeats(names)                → the same names told apart by a number
 //   scorePartNames(xml, partName)       → a score's parts, as its part list has them
+//   togglePart(hidden, i, count)        → the parts hidden, with this one hidden or shown again
 
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -51,6 +52,14 @@ export function numberRepeats(names: readonly string[]): string[] {
         seen.set(name, n);
         return `${name} ${n}`;
     });
+}
+
+/** (one part at least stays) */
+export function togglePart(hidden: ReadonlySet<number>, i: number, count: number): ReadonlySet<number> {
+    const next = new Set(hidden);
+    if (next.has(i)) next.delete(i);
+    else if (next.size < count - 1) next.add(i);
+    return next;
 }
 
 /** The names of a score's parts. */

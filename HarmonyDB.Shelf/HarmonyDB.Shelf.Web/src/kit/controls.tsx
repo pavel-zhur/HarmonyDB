@@ -9,7 +9,7 @@ export function Switch({ on, onChange, label, disabled }: { on: boolean; onChang
     return <button type="button" className={on ? 'sw on' : 'sw'} role="switch" aria-checked={on} aria-label={label} title={label} disabled={disabled} onClick={() => onChange(!on)} />;
 }
 
-export function Seg<T extends string>({ value, options, onChange, disabled }: { value: T; options: [T, string][]; onChange: (value: T) => void; disabled?: boolean }) {
+export function Seg<T extends string>({ value, options, onChange, disabled }: { /** null: none of them */ value: T | null; options: [T, string][]; onChange: (value: T) => void; disabled?: boolean }) {
     return (
         <span className="seg">
             {options.map(([key, label]) => (

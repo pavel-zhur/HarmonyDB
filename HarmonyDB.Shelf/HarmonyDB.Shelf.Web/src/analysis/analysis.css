@@ -140,6 +140,8 @@
 .an-scorebox { position: relative; overflow-x: auto; background: var(--surface); border-radius: 8px; }
 .an-scorehost svg { display: block; }
 .an-smeasure { position: absolute; cursor: pointer; border-radius: 4px; }
+.an-ssymbol { position: absolute; cursor: pointer; border-radius: 4px; }
+@media (hover: hover) { .an-ssymbol:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); } }
 .an-smeasure.now { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 -2px 0 var(--accent); }
 
 /* the analysis in one line, above its views */

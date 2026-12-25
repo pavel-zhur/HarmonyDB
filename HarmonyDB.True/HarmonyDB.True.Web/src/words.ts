@@ -6,6 +6,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { languages, type Language } from './languages.ts';
 import type { Words } from './lang/en.ts';
+import type { analysis } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/i18n/en/analysis';
 import type { en as Shelf } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/i18n/en';
 
 declare module 'i18next' {
@@ -16,6 +17,8 @@ declare module 'i18next' {
 }
 
 const files = import.meta.glob<{ default: Words }>('./lang/*.ts');
+/** What the arrangement's page says (the shelf's ArrangementPage.tsx): it is drawn with the page. */
+const shelfs = import.meta.glob<{ analysis: typeof analysis }>('../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/i18n/*/analysis.ts');
 
 /** The language of this page. */
 export const language: Language = (() => {
@@ -27,10 +30,12 @@ export const language: Language = (() => {
 
 /** Loads the page's words; the app starts after it. */
 export async function loadWords(): Promise<void> {
-    const words = (await files[`./lang/${language}.ts`]!()).default;
+    const [{ default: words }, { analysis }] = await Promise.all([
+        files[`./lang/${language}.ts`]!(), shelfs[`../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/i18n/${language}/analysis.ts`]!(),
+    ]);
     await i18n.use(initReactI18next).init({
         lng: language,
-        resources: { [language]: { translation: words } },
+        resources: { [language]: { translation: { ...analysis, ...words } } },
         interpolation: { escapeValue: false },
     });
 }

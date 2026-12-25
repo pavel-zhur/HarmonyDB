@@ -59,7 +59,7 @@ public sealed class ShareArea : IShelfArea
             return TypedResults.NoContent();
         }).RequireSignIn().WithName("RemoveShareLink");
 
-        // The kinds are given as "sheet,timeline"; the sheet when none is given.
+        // The kinds are given as "sheet,arrangement"; the sheet when none is given.
         group.MapGet("/{token}/chords", (ClaimsPrincipal user, string token, string? kinds, ShareService share, CancellationToken cancellationToken)
             => share.ContentAsync(user, token, ChordsArea.ParseKinds(kinds), cancellationToken)).RequireRateLimiting(OpenRateLimit).WithName("GetSharedChords");
 

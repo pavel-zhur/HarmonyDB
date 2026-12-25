@@ -7,14 +7,15 @@ import { linesOf } from './lines.ts';
 /** Our name at the end of the text, with the song's address. */
 const OURS = 'True Chords by HarmonyDB';
 
-type Piece = { text: string } | { chord: string };
+/** `over`: over the words that follow it; else in the row with them. */
+type Piece = { text: string } | { chord: string; over: boolean };
 /** A line of the text; `title`: it is a part's name; `mark`: the key, the meter, the tempo. */
 interface Line { pieces: Piece[]; title: boolean; mark: boolean }
 
 function read(sheet: NodeHtml, settings: RepresentationSettings): Line[] {
     return linesOf(sheet.asHtml(settings.with({ showDegrees: false, chordSuperscripts: false }))).map(({ parts }) => ({
         pieces: parts.flatMap((part): Piece[] => (
-            part.is === 'chord' ? [{ chord: part.name.map(({ text }) => text).join('').trim() }]
+            part.is === 'chord' ? [{ chord: part.name.map(({ text }) => text).join('').trim(), over: part.over }]
                 : part.is === 'text' ? [{ text: part.text.replace(/\s/g, ' ') }] : [])),
         title: parts.some(part => part.is === 'text' && part.bold) && !parts.some(part => part.is === 'chord'),
         mark: parts.some(part => part.is === 'sign' || part.is === 'meter' || part.is === 'said'),
@@ -28,6 +29,7 @@ export function plainText(sheet: NodeHtml, settings: RepresentationSettings, tit
         let chords = '', words = '';
         for (const piece of line.pieces) {
             if ('text' in piece) words += piece.text;
+            else if (!piece.over) words += piece.chord;
             else {
                 // a chord that has no room over its word moves right, a space after the one before
                 chords = chords.padEnd(words.length);

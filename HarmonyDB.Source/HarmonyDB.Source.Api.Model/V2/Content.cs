@@ -10,8 +10,6 @@ public record Content
 {
     public SheetContent? Sheet { get; init; }
 
-    public Timeline? Timeline { get; init; }
-
     public Lyrics? Lyrics { get; init; }
 
     public Notes? Notes { get; init; }
@@ -23,4 +21,6 @@ public record Content
     public Recording? Recording { get; init; }
 
     public Commentary? Commentary { get; init; }
+
+    public Arrangement? Arrangement { get; init; }
 }

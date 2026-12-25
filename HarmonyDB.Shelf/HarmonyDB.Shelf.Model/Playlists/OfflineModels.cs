@@ -50,7 +50,7 @@ public record OfflineContentsRequest
     /// The kinds kept offline: the text with chords and what the song page shows with it, tens of kilobytes an item. The
     /// notes and the score (hundreds of kilobytes to megabytes an item) and the recording (media) are not.
     /// </summary>
-    public static readonly IReadOnlySet<ChordsKind> KeptKinds = new HashSet<ChordsKind> { ChordsKind.Sheet, ChordsKind.Timeline, ChordsKind.Lyrics, ChordsKind.Chart };
+    public static readonly IReadOnlySet<ChordsKind> KeptKinds = new HashSet<ChordsKind> { ChordsKind.Sheet, ChordsKind.Arrangement, ChordsKind.Lyrics, ChordsKind.Chart };
 
     /// <summary>
     /// Ids of chords of the person's library, each once; at most <see cref="MaxChords"/>.
@@ -58,7 +58,7 @@ public record OfflineContentsRequest
     public required IReadOnlyList<string> Chords { get; init; }
 
     /// <summary>
-    /// The kinds wanted, of <see cref="KeptKinds"/> (sheet, timeline, lyrics, chart); the sheet when none is given.
+    /// The kinds wanted, of <see cref="KeptKinds"/> (sheet, arrangement, lyrics, chart); the sheet when none is given.
     /// Another kind (notes, score, recording) is refused: 400.
     /// </summary>
     public IReadOnlyList<ChordsKind>? Kinds { get; init; }

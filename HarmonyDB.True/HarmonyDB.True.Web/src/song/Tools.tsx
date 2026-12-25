@@ -1,66 +1,86 @@
-// What a song's chords are shown in — the key, the capo, flats or sharps, degrees —, the circle of fifths they stand on,
+// What a song's chords are shown in — the key, the capo, flats or sharps, simplified or not, degrees —, the circle of fifths they stand on,
 // and what can be taken from the page: a link, the files (Download.tsx).
 
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleOfFifths, NoteAlteration, Popover, Qr, RepresentationSettings, SheetKey } from '../shelf.ts';
+import { CircleOfFifths, MenuItem, NoteAlteration, Popover, Qr, RepresentationSettings, SheetKey } from '../shelf.ts';
+import { Accidental } from './Accidental.tsx';
 import { Sign } from './signs.tsx';
 import { Download, type Material } from './Download.tsx';
+import { searchOf, wayOf } from './way.ts';
 
 export interface Shown {
     /** semitones from the recording's key, −6…6 */
     tone: number;
-    /** the fret the capo is on; 0: none */
+    /** the fret the capo is on where no way of the arrangement has it (capo.ts); 0: none, or that way's */
     capo: number;
+    /** null: as they are written */
     alteration: NoteAlteration | null;
+    /** Cb as B, C## as D */
+    simple: boolean;
     degrees: boolean;
 }
-export const asRecorded: Shown = { tone: 0, capo: 0, alteration: null, degrees: false };
+export const asRecorded: Shown = { tone: 0, capo: 0, alteration: null, simple: false, degrees: false };
 
 const LAST_FRET = 11;
 /** The same key within half an octave of the recording's. */
 const near = (semitones: number) => ((semitones % 12) + 18) % 12 - 6;
 
-/** The chords as they are played: with a capo, those the fingers take. */
-export function settingsOf({ tone, capo, alteration, degrees }: Shown): RepresentationSettings {
+/** By how many semitones the chords are moved in the end: with a capo, those the fingers take. */
+const movedBy = ({ tone, capo }: Shown) => near(tone - capo);
+
+/** The chords as they are played. */
+export function settingsOf(shown: Shown): RepresentationSettings {
+    const { alteration, simple, degrees } = shown;
     return new RepresentationSettings(
-        { transpose: near(tone - capo), alteration },
-        { showDegrees: degrees, chordSuperscripts: true, showNotesAsWritten: alteration === null },
+        { transpose: movedBy(shown), alteration },
+        { showDegrees: degrees, chordSuperscripts: true, showNotesAsWritten: alteration === null && !simple, simplifyDoubles: simple },
     );
 }
 
-export function Tools({ shown, onShow, tonality, chords, title, material }: {
+/** A key of a calculator: a minus, a plus; with how far the chords are moved its way, when they are: −3, +2. */
+function Key({ of, by }: { of: 'minus' | 'plus'; by: number }) {
+    if (of === 'plus' ? by > 0 : by < 0) return <span className="named calc-key moved">{of === 'plus' ? '+' : '−'}{Math.abs(by)}</span>;
+    return <span className="named calc-key"><svg viewBox="0 0 16 16" aria-hidden="true"><path d={of === 'plus' ? 'M8 3v10M3 8h10' : 'M3 8h10'} /></svg></span>;
+}
+
+export function Tools({ shown, onShow, capo, onCapo, tonality, own, chords, title, material }: {
     shown: Shown;
     onShow: (shown: Shown) => void;
+    /** the fret the capo is on, chosen here or as a way of the arrangement */
+    capo: number;
+    onCapo: (fret: number) => void;
     /** the recording's key ("F#m") */
     tonality: string | null;
+    /** the buttons of the arrangement and of the open view (Easier.tsx, OwnTools.tsx), after the signs */
+    own: ReactNode;
     chords: () => readonly string[];
     title: string;
     material: Material;
 }) {
     const { t } = useTranslation();
-    const [open, setOpen] = useState<{ what: 'tone' | 'circle' | 'share' | 'download'; anchor: HTMLElement } | null>(null);
+    const [open, setOpen] = useState<{ what: 'tone' | 'signs' | 'circle' | 'share' | 'download'; anchor: HTMLElement } | null>(null);
     const close = () => setOpen(null);
-    const button = (what: NonNullable<typeof open>['what'], label: string, sign: ReactNode) => (
-        <button type="button" className={open?.what === what ? 'tool on' : 'tool'} aria-expanded={open?.what === what} aria-label={label} title={label}
-            onClick={(event: MouseEvent<HTMLButtonElement>) => setOpen(open?.what === what ? null : { what, anchor: event.currentTarget })}>{sign}<span className="named">{label}</span></button>
+    const button = (what: NonNullable<typeof open>['what'], label: string, sign: ReactNode, { changed = false, named = true } = {}) => (
+        <button type="button" className={open?.what === what || changed ? 'tool on' : 'tool'} aria-expanded={open?.what === what} aria-label={label} title={label}
+            onClick={(event: MouseEvent<HTMLButtonElement>) => setOpen(open?.what === what ? null : { what, anchor: event.currentTarget })}>{sign}{named && <span className="named">{label}</span>}</button>
     );
     const pop = (what: NonNullable<typeof open>['what'], label: string, width: number, inside: () => ReactNode) => (
         <Popover anchor={open?.what === what ? open.anchor : null} onClose={close} width={width} label={label}>{open?.what === what && inside()}</Popover>
     );
 
+    const moved = movedBy({ ...shown, capo });
     // the key it sounds in, whatever the capo
     const name = tonality && SheetKey.parse(tonality).shown(settingsOf({ ...shown, capo: 0 })).name;
-    const signs = (alteration: NoteAlteration, sign: string, name: string, label: string) => (
-        <button type="button" className={shown.alteration === alteration ? 'tool on' : 'tool'} aria-pressed={shown.alteration === alteration} aria-label={label} title={label}
-            onClick={() => onShow({ ...shown, alteration: shown.alteration === alteration ? null : alteration })}><b className="sign">{sign}</b><span className="named">{name}</span></button>
+    const written = (alteration: NoteAlteration | null, sign: 'flat' | 'sharp' | 'clef', name: string) => (
+        <MenuItem on={shown.alteration === alteration} onClick={() => { onShow({ ...shown, alteration }); close(); }}><span className="with-sign"><Accidental of={sign} />{name}</span></MenuItem>
     );
 
     return (
         <div className="tools">
-            {button('tone', shown.capo > 0 ? `${t('key')}, ${t('capoOn', { fret: shown.capo })}` : t('key'), <b className="sign">{name ?? '♪'}</b>)}
-            {signs(NoteAlteration.Flat, '♭', t('flatsNamed'), t('flats'))}
-            {signs(NoteAlteration.Sharp, '♯', t('sharpsNamed'), t('sharps'))}
+            {button('tone', capo > 0 ? `${t('key')}, ${t('capoOn', { fret: capo })}` : t('key'), <span className="key-sign"><Key of="minus" by={moved} /><b className="sign">{name ?? '♪'}</b><Key of="plus" by={moved} /></span>, { named: false })}
+            {button('signs', t('signs'), <b className="sign">♭♯</b>, { changed: shown.alteration !== null || shown.simple })}
+            {own}
             <button type="button" className={shown.degrees ? 'tool on' : 'tool'} aria-pressed={shown.degrees} aria-label={t('degrees')} title={t('degrees')}
                 onClick={() => onShow({ ...shown, degrees: !shown.degrees })}><Sign of="degrees" /><span className="named">{t('degrees')}</span></button>
             {button('circle', t('circle'), <Sign of="circle" />)}
@@ -78,12 +98,21 @@ export function Tools({ shown, onShow, tonality, chords, title, material }: {
                     </span>
                     <span className="tool-capo">{t('capo')}</span>
                     <span className="step">
-                        <button type="button" aria-label={t('capoLess')} disabled={shown.capo === 0} onClick={() => onShow({ ...shown, capo: shown.capo - 1 })}>−</button>
-                        <b>{shown.capo}</b>
-                        <button type="button" aria-label={t('capoMore')} disabled={shown.capo === LAST_FRET} onClick={() => onShow({ ...shown, capo: shown.capo + 1 })}>+</button>
+                        <button type="button" aria-label={t('capoLess')} disabled={capo === 0} onClick={() => onCapo(capo - 1)}>−</button>
+                        <b>{capo}</b>
+                        <button type="button" aria-label={t('capoMore')} disabled={capo >= LAST_FRET} onClick={() => onCapo(capo + 1)}>+</button>
                     </span>
-                    {(shown.tone !== 0 || shown.capo !== 0) && <button type="button" className="tool-back" onClick={() => onShow({ ...shown, tone: 0, capo: 0 })}>{t('toneBack')}</button>}
+                    {(shown.tone !== 0 || capo !== 0) && <button type="button" className="tool-back" onClick={() => { onShow({ ...shown, tone: 0 }); onCapo(0); }}>{t('toneBack')}</button>}
                 </div>
+            ))}
+            {pop('signs', t('signs'), 260, () => (
+                <>
+                    {written(NoteAlteration.Flat, 'flat', t('flats'))}
+                    {written(NoteAlteration.Sharp, 'sharp', t('sharps'))}
+                    {written(null, 'clef', t('signsProper'))}
+                    <hr />
+                    <MenuItem check on={shown.simple} sub="Cb → B" onClick={() => onShow({ ...shown, simple: !shown.simple })}>{t('simplify')}</MenuItem>
+                </>
             ))}
             {pop('circle', t('circle'), 340, () => <CircleOfFifths chords={chords()} onPlayed={() => undefined} />)}
             {pop('share', t('share'), 320, () => <Share title={title} />)}
@@ -95,7 +124,7 @@ export function Tools({ shown, onShow, tonality, chords, title, material }: {
 function Share({ title }: { title: string }) {
     const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
-    const link = location.origin + location.pathname;
+    const link = location.origin + location.pathname + searchOf(wayOf(new URLSearchParams(location.search)));
     return (
         <div className="tool-share">
             <Qr text={link} size={180} />

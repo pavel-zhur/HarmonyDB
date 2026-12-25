@@ -12,7 +12,7 @@ const timeline = madeTimeline([{ meter: '4/4', beats: 4 }, { meter: '4/4', beats
     { name: 'G7/F', bar: 1, beat: 3, pitches: [41, 55, 59, 62] },
     { name: null, kind: 'noChord', bar: 2, beat: 2 },
 ]);
-const name = (place: SheetPlace) => timelineChordAt(timeline, place)?.symbol.name;
+const name = (place: SheetPlace) => timelineChordAt(timeline, place)?.name;
 
 describe('a sheet chord\'s chord in the time line', () => {
     it('is the one beginning at its place: the sheet\'s bar one more, the same beat, the same fraction (none is 0)', () => {
@@ -28,13 +28,13 @@ describe('a sheet chord\'s chord in the time line', () => {
         assert.equal(name(new SheetPlace(2, 1)), 'Dm7');
         assert.equal(name(new SheetPlace(2, 3, '3/4')), 'G7/F');
         assert.equal(name(new SheetPlace(3, 1)), 'G7/F');
-        assert.equal(timelineChordAt(timeline, new SheetPlace(3, 3))?.symbol.kind, 'noChord');
+        assert.equal(timelineChordAt(timeline, new SheetPlace(3, 3))?.kind, 'noChord');
     });
 
     it('is none before the first chord, past the time line\'s bars, or where the place is not one', () => {
         const late = madeTimeline([{ meter: '4/4', beats: 4 }], [{ name: 'C', bar: 0, beat: 2 }]);
         assert.equal(timelineChordAt(late, new SheetPlace(1, 1)), null);
-        assert.equal(timelineChordAt(late, new SheetPlace(1, 2))?.symbol.name, 'C');
+        assert.equal(timelineChordAt(late, new SheetPlace(1, 2))?.name, 'C');
         assert.equal(timelineChordAt(timeline, new SheetPlace(4, 1)), null);
         assert.equal(timelineChordAt(timeline, new SheetPlace(3, 4)), null);
         assert.equal(timelineChordAt(timeline, new SheetPlace(0, 1)), null);

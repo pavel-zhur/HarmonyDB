@@ -10,9 +10,9 @@ const SLOW = new Set(['score', 'lead']);
 /** The time line stretches in time, by itself. */
 const OWN = new Set(['time']);
 /** What a finger may be on: it keeps its place on the screen. */
-const PIECES = '.chords-line, .an-gbar, .an-irb, .an-bbar, .an-smeasure, .ls-hit';
+const PIECES = '.ar-syllable, .ar-chord, .told > *, .an-gbar, .an-irb, .an-bbar, .an-smeasure:not(.told *), .ls-hit';
 const WHEEL_REST_MS = 250;
-/** A view may come out of its drawing in several steps, for this long. */
+/** A view may come out of its drawing in several steps, this long after one another. */
 const DRAWING_MS = 2000;
 
 const key = (view: string) => `zoom ${view}`;
@@ -25,6 +25,8 @@ export function useZoom(box: RefObject<HTMLElement | null>, view: string): numbe
     latest.current = zoom;
     // the piece under the fingers, by its number (a drawing made anew has others in their places), and where it stands
     const held = useRef<{ number: number; top: number } | null>(null);
+    // drawn anew, and not yet at rest: what was held is still held
+    const settling = useRef(false);
     const keepPlace = useRef(() => {
         const piece = held.current && box.current?.querySelectorAll(PIECES)[held.current.number];
         if (piece) scrollBy(0, piece.getBoundingClientRect().top - held.current!.top);
@@ -40,39 +42,72 @@ export function useZoom(box: RefObject<HTMLElement | null>, view: string): numbe
     useLayoutEffect(() => {
         if (!held.current) return;
         keepPlace();
-        const watch = new ResizeObserver(keepPlace);
-        watch.observe(box.current!);
-        const drawn = setTimeout(() => watch.disconnect(), DRAWING_MS);
+        let drawn: ReturnType<typeof setTimeout>;
         // the page moved by hand is let go
-        const letGo = () => watch.disconnect();
-        addEventListener('touchstart', letGo, { passive: true });
-        addEventListener('wheel', letGo, { passive: true });
-        return () => {
+        const letGo = () => {
+            settling.current = false;
             clearTimeout(drawn);
             watch.disconnect();
+            placed.disconnect();
+        };
+        // (a long drawing ends after its time is out: the place is looked at once more)
+        const turned = (event: WheelEvent) => {
+            if (!event.ctrlKey) letGo();
+        };
+        const wait = () => {
+            settling.current = true;
+            clearTimeout(drawn);
+            drawn = setTimeout(() => {
+                keepPlace();
+                letGo();
+            }, DRAWING_MS);
+        };
+        const watch = new ResizeObserver(() => {
+            keepPlace();
+            wait();
+        });
+        watch.observe(box.current!);
+        // (the score's bars are put in their places after its drawing)
+        const placed = new MutationObserver(keepPlace);
+        placed.observe(box.current!, { subtree: true, attributeFilter: ['style'] });
+        wait();
+        addEventListener('touchstart', letGo, { passive: true });
+        addEventListener('wheel', turned, { passive: true });
+        return () => {
+            letGo();
             removeEventListener('touchstart', letGo);
-            removeEventListener('wheel', letGo);
+            removeEventListener('wheel', turned);
         };
     }, [zoom]);
 
     useEffect(() => {
         const element = box.current;
         if (!element || OWN.has(view)) return;
-        let gesture: { from: number; value: number; spread: number; stretched: HTMLElement | null } | null = null;
+        let gesture: { from: number; value: number; spread: number; y: number; stretched: HTMLElement | null } | null = null;
         let drawing = 0;
         let rest: ReturnType<typeof setTimeout> | undefined;
         let fingers = new AbortController();
 
         const begin = (x: number, y: number, spread: number) => {
             const stretched = SLOW.has(view) ? element.firstElementChild as HTMLElement | null : null;
-            gesture = { from: latest.current, value: latest.current, spread, stretched };
+            gesture = { from: latest.current, value: latest.current, spread, y, stretched };
             if (stretched) {
                 const place = stretched.getBoundingClientRect();
                 const size = place.width / stretched.offsetWidth;      // (the site's own: src/scale.ts)
                 stretched.style.transformOrigin = `${(x - place.left) / size}px ${(y - place.top) / size}px`;
             }
-            const piece = document.elementsFromPoint(x, y).map(one => one.closest(PIECES)).find(one => one && element.contains(one));
-            held.current = piece ? { number: [...element.querySelectorAll(PIECES)].indexOf(piece), top: piece.getBoundingClientRect().top } : null;
+            // (the one nearest to the fingers: they may stand between two)
+            if (settling.current && held.current) return;
+            let nearest = Infinity;
+            held.current = null;
+            element.querySelectorAll(PIECES).forEach((piece, number) => {
+                const { left, right, top, bottom } = piece.getBoundingClientRect();
+                const away = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+                if (away < nearest) {
+                    nearest = away;
+                    held.current = { number, top };
+                }
+            });
         };
         const go = (value: number) => {
             if (!gesture) return;
@@ -88,11 +123,11 @@ export function useZoom(box: RefObject<HTMLElement | null>, view: string): numbe
         const finish = () => {
             fingers.abort();
             if (!gesture) return;
-            const { value, stretched } = gesture;
+            const { from, value, y, stretched } = gesture;
             gesture = null;
             if (stretched) {
-                const piece = held.current && element.querySelectorAll(PIECES)[held.current.number];
-                if (piece) held.current!.top = piece.getBoundingClientRect().top;
+                // (where the stretching has brought it)
+                if (held.current) held.current.top = y + (held.current.top - y) * value / from;
                 stretched.style.transform = stretched.style.transformOrigin = '';
             }
             setZooms(all => ({ ...all, [view]: value }));

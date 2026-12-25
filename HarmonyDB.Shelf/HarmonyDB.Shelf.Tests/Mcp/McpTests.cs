@@ -577,20 +577,18 @@ public sealed class McpTests(ShelfDatabaseFixture database) : IClassFixture<Shel
     public async Task AContentKindIsASummaryAndALinkThatOpensOnlyWhileTheClientMay()
     {
         // a stored analysis of ten minutes: 300 bars
-        var timeline = new Timeline
+        var arrangement = new Arrangement
         {
-            Duration = 600,
-            Keys = [new() { Key = "Am", Start = 0, End = 600 }],
-            Bars = Enumerable.Range(0, 300).Select(i => new Bar
+            End = 600,
+            Bars = Enumerable.Range(0, 300).Select(i => new ArrangementBar
             {
-                Start = i * 2,
-                End = i * 2 + 2,
                 Beats = [i * 2, i * 2 + 0.5, i * 2 + 1, i * 2 + 1.5],
-                TimeSignature = "4/4",
-                Tempo = new() { Bpm = 120, BeatUnit = new() { Denominator = 4 } },
+                TimeSignature = i == 0 ? "4/4" : null,
+                Keys = i == 0 ? [new() { Beat = 1, Key = "Am" }] : [],
+                Tempos = i == 0 ? [new() { Beat = 1, Bpm = 120 }] : [],
             }).ToList(),
-            Chords = [],
-            Sections = [],
+            Variants = [new() { Id = "full", Name = "Full", Chords = [] }],
+            Page = [],
         };
         var index = new FakeIndex
         {
@@ -598,8 +596,8 @@ public sealed class McpTests(ShelfDatabaseFixture database) : IClassFixture<Shel
             {
                 Id = body.GetProperty("id").GetString()!,
                 State = ItemState.Open,
-                Header = FakeIndex.Header(body.GetProperty("id").GetString()!, "Analyses") with { Kinds = [ContentKind.Sheet, ContentKind.Timeline] },
-                Content = new() { Timeline = timeline },
+                Header = FakeIndex.Header(body.GetProperty("id").GetString()!, "Analyses") with { Kinds = [ContentKind.Sheet, ContentKind.Arrangement] },
+                Content = new() { Arrangement = arrangement },
             }),
         };
         await _api.DisposeAsync();
@@ -613,12 +611,12 @@ public sealed class McpTests(ShelfDatabaseFixture database) : IClassFixture<Shel
         string url;
         await using (var client = await ConnectAsync(access))
         {
-            var result = await client.CallToolAsync("get_chords", new Dictionary<string, object?> { ["chordsId"] = "a1", ["kind"] = "timeline" });
+            var result = await client.CallToolAsync("get_chords", new Dictionary<string, object?> { ["chordsId"] = "a1", ["kind"] = "arrangement" });
             var text = ((TextContentBlock)result.Content[0]).Text;
             Assert.True(Encoding.UTF8.GetByteCount(text) < 1024, text);
             var answer = Json(result);
-            Assert.Equal(300, answer.GetProperty("summary").GetProperty("timeline").GetProperty("bars").GetInt32());
-            Assert.Equal("Am", answer.GetProperty("summary").GetProperty("timeline").GetProperty("keys")[0].GetString());
+            Assert.Equal(300, answer.GetProperty("summary").GetProperty("arrangement").GetProperty("bars").GetInt32());
+            Assert.Equal("Am", answer.GetProperty("summary").GetProperty("arrangement").GetProperty("keys")[0].GetString());
             url = new Uri(answer.GetProperty("url").GetString()!).PathAndQuery;
         }
 

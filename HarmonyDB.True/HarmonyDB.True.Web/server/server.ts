@@ -54,6 +54,10 @@ for (const { code } of languages) {
     renders.set(code, render);
 }
 
+/** How many letters of a song's page stand in a row: on a phone, and elsewhere. The browser sets it right where it is otherwise. */
+const PHONE = 32, WIDE = 115;
+const columnsOf = (request: IncomingMessage) => (/Mobi/.test(request.headers['user-agent'] ?? '') ? PHONE : WIDE);
+
 function languageOf(request: IncomingMessage): Language {
     const chosen = /(?:^|;\s*)lang=([a-z]+)/.exec(request.headers.cookie ?? '')?.[1];
     const asked = (request.headers['accept-language'] ?? '').split(',').map(one => one.trim().split(/[-;]/)[0]!.toLowerCase());
@@ -78,7 +82,7 @@ async function sitemap(): Promise<string> {
 /** The picture at this address; null when there is none. */
 async function pictureAt(address: string): Promise<Uint8Array | null> {
     const site = languages.find(({ code }) => address === `/pictures/${code}.png`);
-    if (site) return sitePicture(await renders.get(site.code)!.sitePictured(new URL(`${origin}/${site.code}/`)));
+    if (site) return sitePicture(await renders.get(site.code)!.sitePictured(new URL(`${origin}/${site.code}/`), WIDE));
     const song = await renders.get(source)!.pictured(address);
     return song && songPicture(song);
 }
@@ -110,7 +114,7 @@ async function answer(request: IncomingMessage, response: ServerResponse): Promi
         return;
     }
 
-    const { body, head, answers } = await renders.get(language)!.draw(address);
+    const { body, head, answers } = await renders.get(language)!.draw(address, columnsOf(request));
     const page = documentOf(html, {
         language,
         title: head.title,
@@ -126,7 +130,7 @@ async function answer(request: IncomingMessage, response: ServerResponse): Promi
         answers,
     });
     const status = Object.values(answers).includes('failed') ? 503 : head.missing ? 404 : 200;
-    response.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }).end(page);
+    response.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'User-Agent' }).end(page);
 }
 
 const server = createServer((request, response) => {

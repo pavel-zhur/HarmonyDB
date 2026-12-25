@@ -72,7 +72,7 @@ public sealed class ChordsTests(ShelfDatabaseFixture database) : IClassFixture<S
         using var api = index.Api(new ShelfApiFactory(), new Dictionary<string, string?> { ["ConnectionStrings:Shelf"] = database.ConnectionString });
         using var client = api.CreateClient();
 
-        var closed = await ReadAsync<ChordsContentResponse>(await client.GetAsync("/api/chords/closed?kinds=sheet,timeline"));
+        var closed = await ReadAsync<ChordsContentResponse>(await client.GetAsync("/api/chords/closed?kinds=sheet,arrangement"));
         Assert.Equal(ChordsState.NotOpen, closed.State);
         Assert.Null(closed.Header);
         Assert.Null(closed.Content);

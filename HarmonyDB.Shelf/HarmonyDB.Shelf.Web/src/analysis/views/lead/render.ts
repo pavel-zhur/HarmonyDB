@@ -8,7 +8,8 @@
 //               sound through the beat (a note that lasts four beats is among the marks of each of them)
 //
 // Every beat has a target (ls-hit) that is pressed with the pointer, or reached with Tab and pressed with Enter or Space;
-// its data-t is the beat's time.
+// its data-t is the beat's time. A chord symbol has one of its own over them, with the chord (data-chord, data-shown) and
+// when it begins.
 
 import { GLYPH, LINE, MUSIC_FONT } from './glyphs';
 import type { DrawnPart, Engraving, System, TextRun } from './layout';
@@ -142,8 +143,18 @@ function renderSystem(system: System, sheet: Engraving, music: Music, bars: BarR
         glyph(drawing, warn.bottom, warn.bottomX, warn.bottomY, sizes.music);
     }
 
-    for (const c of system.chords) runsText(drawing, c.runs, c.x, c.y, sizes.chord, 600, c.reminder ? 'ls-soft' : undefined);
-    for (const w of system.words) plainText(drawing, w.text, w.x, w.y, sizes.lyric, 400);
+    for (const c of system.chords) {
+        runsText(drawing, c.runs, c.x, c.y, sizes.chord, 600, c.reminder ? 'ls-soft' : undefined);
+        const { chord, text } = c.event;
+        if (chord) {
+            // (one that still sounds from before is pressed where it stands: at its bar's beginning)
+            el('rect', { class: 'ls-hit', 'data-t': String(c.reminder ? music.bars[c.bar]!.beats[0]! : chord.time), 'data-chord': chord.data, 'data-shown': text,
+                x: c.x, y: c.y - sizes.chord, width: c.w, height: 1.3 * sizes.chord, rx: 3 }, hits);
+        }
+    }
+    for (const w of system.words) plainText(drawing, w.text, w.x, w.y, sizes.lyric, 400).setAttribute('font-style', w.wordless ? 'italic' : 'normal');
+    for (const h of system.hyphens) plainText(drawing, '-', h.x, h.y, sizes.lyric, 400);
+    for (const l of system.lines) el('rect', { class: 'ls-solid', x: l.x, y: l.y, width: l.w, height: LINE.staff * S }, drawing);
     if (system.section) {
         const s = system.section;
         el('rect', { class: 'ls-section', x: s.x + 0.5, y: s.y + 0.5, width: s.w, height: s.h, rx: 0.3 * S, 'stroke-width': LINE.thin * S }, drawing);
@@ -155,20 +166,20 @@ function renderSystem(system: System, sheet: Engraving, music: Music, bars: BarR
         const note = t.unit === 2 ? GLYPH.metHalf : t.unit === 8 ? GLYPH.metEighth : GLYPH.metQuarter;
         const unit = sizes.tempoNote / 4;
         let tx = t.x + note.w * unit;
-        glyph(drawing, note.ch, t.x, t.y, sizes.tempoNote);
+        const pale = t.pale ? 'ls-pale' : undefined;
+        glyph(drawing, note.ch, t.x, t.y, sizes.tempoNote, pale);
         if (t.dotted) {
-            glyph(drawing, GLYPH.metDot.ch, tx + 0.25 * unit, t.y, sizes.tempoNote);
+            glyph(drawing, GLYPH.metDot.ch, tx + 0.25 * unit, t.y, sizes.tempoNote, pale);
             tx += (0.25 + GLYPH.metDot.w) * unit;
         }
-        plainText(drawing, `= ${t.bpm}`, tx + 0.5 * S, t.y, sizes.tempo, 400);
+        plainText(drawing, `= ${t.bpm}`, tx + 0.5 * S, t.y, sizes.tempo, 400, pale);
     }
-    for (const t of system.texts) plainText(drawing, words.free, t.x, t.y, sizes.tempo, 400).setAttribute('font-style', 'italic');
+    for (const t of system.texts) plainText(drawing, t.text, t.x, t.y, sizes.tempo, 400).setAttribute('font-style', ['straight', 'eighths', 'sixteenths'].includes(t.said) ? 'normal' : 'italic');
     return svg;
 }
 
-/** The words the sheet writes: over a free bar, and the name of a beat's target. */
+/** The words the sheet writes: the name of a beat's target. */
 export interface SheetWords {
-    free: string;
     beat: (bar: number, beat: number) => string;
 }
 

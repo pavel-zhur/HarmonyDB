@@ -10,18 +10,25 @@ import type { Score } from '../../data/analysis';
 import { analysisPlayer, useAnalysisClock } from '../clock';
 import { useThemeChange } from '../redraw';
 import { useOnPaper } from '../paper';
-import { scorePartNames, usePartName } from '../partNames';
+import { scorePartNames, togglePart, usePartName } from '../partNames';
 import { movedScore } from '../moved';
-import { useChordsView } from '../../chords/view';
-import { shareIn } from '../head';
+import { chordData, useChordsView } from '../../chords/view';
+import { RepresentationSettings } from '../../lib/representations';
+import { shareIn, timeIn } from '../head';
 import { doubleSigns, freeTime, placeHarmonies, staffPlaces, teachEngraver } from './score/engraving';
 import { placeOf, stopsOf, type Stop } from './score/places';
+
+/** A chord's name read as it is. */
+const asNamed = new RepresentationSettings();
 
 // On paper (paper.ts) the score is drawn in parts a page of A4 holds, px.
 const PAPER = { width: 700, height: 860 };
 
 /** A bar's place, px; and where in it the music is at each of its moments (0 … 1 of its length). */
 interface Box { left: number; top: number; width: number; height: number; stops: Stop[] }
+
+/** A chord symbol's place, px; its name as written; the bar, and where in it the chord begins (0 … 1 of its length). */
+interface ChordSymbol { left: number; top: number; width: number; height: number; name: string; bar: number; at: number }
 
 /** The score with its parts named as the person reads them (partNames.ts): in the part list, and so as the engraving writes them. */
 function namedScore(xml: string, names: readonly string[]): string {
@@ -38,7 +45,8 @@ function namedScore(xml: string, names: readonly string[]): string {
  * `tone`: semitones from the recording's key it is written in. `excerpt`: it is a few bars standing in a text, the first of
  * this number: no parts to choose from, and nothing said of its times.
  */
-export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score; zoom: number; tone: number; excerpt?: number }) {
+/** `hiddenParts`: the parts not shown, where the page has them chosen itself. */
+export default function ScoreView({ score, zoom, tone, excerpt, hiddenParts }: { score: Score; zoom: number; tone: number; excerpt?: number; hiddenParts?: ReadonlySet<number> }) {
     const { t } = useTranslation();
     const host = useRef<HTMLDivElement>(null);
     const osmd = useRef<OpenSheetMusicDisplay | null>(null);
@@ -46,8 +54,10 @@ export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score
     const { alteration } = useChordsView();
     const names = useMemo(() => scorePartNames(score.musicXml, partName), [score, partName]);
     const xml = useMemo(() => namedScore(movedScore(score.musicXml, tone, alteration), names), [score, names, tone, alteration]);
-    const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
+    const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
+    const hidden = hiddenParts ?? chosen;
     const [boxes, setBoxes] = useState<Box[]>([]);
+    const [symbols, setSymbols] = useState<ChordSymbol[]>([]);
     const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
     // counts the scores loaded: one that takes another's place is engraved too
     const [loads, setLoads] = useState(0);
@@ -81,6 +91,14 @@ export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score
             const stops = stopsOf(drawn.map(staffPlaces), length, drawn[0]!.beginInstructionsWidth, first.Size.width).map(({ at, x }) => ({ at: at / length, x: x * unit }));
             return { left: first.AbsolutePosition.x * unit, top: (top - 2) * unit, width: first.Size.width * unit, height: (bottom - top + 4) * unit, stops };
         });
+        setSymbols(list.flatMap((staves, bar) => staves.flatMap(measure => (measure?.ParentStaff?.ParentInstrument?.Visible ? measure.staffEntries : []).flatMap(entry =>
+            entry.graphicalChordContainers.filter(one => one.GetChordSymbolContainer.RootPitch).map((one): ChordSymbol => {
+                const { AbsolutePosition: { x, y }, BorderLeft, BorderRight, BorderTop, BorderBottom } = one.GraphicalLabel.PositionAndShape;
+                return {
+                    left: (x + BorderLeft) * unit, top: (y + BorderTop) * unit, width: (BorderRight - BorderLeft) * unit, height: (BorderBottom - BorderTop) * unit,
+                    name: one.GraphicalLabel.Label.text, bar, at: entry.relInMeasureTimestamp.RealValue / entry.parentMeasure.parentSourceMeasure.Duration.RealValue,
+                };
+            })))));
         // the line goes on over the bar line to the next bar's first note, while the row does
         setBoxes(placed.map((box, i) => {
             const next = placed[i + 1];
@@ -168,19 +186,11 @@ export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score
     }, [boxes]);
     useAnalysisClock(onTime);
 
-    // (one part at least stays)
-    const toggle = (i: number) => setHidden(prev => {
-        const next = new Set(prev);
-        if (next.has(i)) next.delete(i);
-        else if (next.size < names.length - 1) next.add(i);
-        return next;
-    });
-
     return (
         <div className="an-scorev">
-            {names.length > 1 && excerpt === undefined && (
+            {!hiddenParts && names.length > 1 && excerpt === undefined && (
                 <div className="chips">
-                    {names.map((name, i) => <button type="button" key={i} className={hidden.has(i) ? 'chip' : 'chip on'} aria-pressed={!hidden.has(i)} onClick={() => toggle(i)}>{name}</button>)}
+                    {names.map((name, i) => <button type="button" key={i} className={hidden.has(i) ? 'chip' : 'chip on'} aria-pressed={!hidden.has(i)} onClick={() => setChosen(prev => togglePart(prev, i, names.length))}>{name}</button>)}
                 </div>
             )}
             {!times && excerpt === undefined && <p className="muted small">{t('analysis.scoreNoTimes')}</p>}
@@ -193,6 +203,12 @@ export default function ScoreView({ score, zoom, tone, excerpt }: { score: Score
                         style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
                         onClick={() => analysisPlayer.playFrom(times.bars[i]!.beats[0]!)}><span className="an-ghead" /></div>
                 ) : null))}
+                {/* (data-recorded: the chord in the recording's key) */}
+                {times && excerpt === undefined && symbols.map(({ name, bar, at, ...place }, i) => {
+                    if (bar >= times.bars.length) return null;
+                    const time = timeIn(times.bars[bar]!.beats, times.bars[bar + 1]?.beats[0] ?? times.end, at, times.bars[bar]!.timeSignature);
+                    return <div key={i} className="an-ssymbol" style={place} data-at={time} data-chord={chordData(name, asNamed)} data-recorded={chordData(name, asNamed.with({ transpose: -tone }))} data-shown={name} onClick={() => analysisPlayer.playFrom(time)} />;
+                })}
             </div>
         </div>
     );

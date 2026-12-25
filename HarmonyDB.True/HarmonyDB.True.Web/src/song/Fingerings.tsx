@@ -1,6 +1,7 @@
 // Guitar fingerings drawn from their text, one a line: "Em7 022030", the frets from the lowest string to the highest, x for a
 // string that is not played; "Dm x-10-12-10-11-x" where a fret is over 9.
 
+/** `name`: what is written over it, nothing when empty. */
 export interface Fingering { name: string; frets: (number | null)[] }
 
 const STRINGS = 6, FRETS = 4, STEP = 14, FRET = 17, TOP = 16, LEFT = 20;
@@ -16,7 +17,7 @@ export function readFingerings(text: string): Fingering[] | null {
     return read.length && read.every(one => one !== null) ? read : null;
 }
 
-function Grid({ name, frets }: Fingering) {
+export function Grid({ name, frets }: Fingering) {
     const pressed = frets.filter((one): one is number => !!one), highest = Math.max(0, ...pressed);
     // near the nut from the nut; higher up from the lowest finger
     const first = highest <= FRETS ? 1 : Math.min(...pressed), rows = Math.max(FRETS, highest - first + 1);
@@ -24,7 +25,7 @@ function Grid({ name, frets }: Fingering) {
     const right = x(STRINGS - 1), bottom = TOP + rows * FRET;
     return (
         <figure className="fret">
-            <figcaption>{name}</figcaption>
+            {name && <figcaption>{name}</figcaption>}
             <svg width={right + 10} height={bottom + 4} viewBox={`0 0 ${right + 10} ${bottom + 4}`} role="img" aria-label={`${name}: ${frets.map(one => one ?? 'x').join(' ')}`}>
                 {frets.map((_, i) => <path key={i} d={`M${x(i)} ${TOP}V${bottom}`} />)}
                 {Array.from({ length: rows + 1 }, (_, i) => <path key={i} className={i === 0 && first === 1 ? 'nut' : undefined} d={`M${LEFT} ${TOP + i * FRET}H${right}`} />)}

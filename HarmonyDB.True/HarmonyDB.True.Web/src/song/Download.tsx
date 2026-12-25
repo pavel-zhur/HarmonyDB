@@ -5,15 +5,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { SheetKey, WaitBox, type NodeHtml } from '../shelf.ts';
+import { WaitBox, type NodeHtml } from '../shelf.ts';
 import type { Chords, Song } from '../songs.ts';
-import { plainOf } from './Plain.tsx';
+import { heldIn, plainOf } from './Plain.tsx';
 import { settingsOf, type Shown } from './Tools.tsx';
+import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 import type * as Work from './work.tsx';
 import type { View } from './views.ts';
 import { zip } from './zip.ts';
 
-export interface Material { song: Song; chords: Chords; sheet: NodeHtml | null; shown: Shown; view: View; told: string | null; draw: (view: View | null) => void; work: typeof Work | null }
+export interface Material { song: Song; chords: Chords; sheet: NodeHtml; shown: Shown; view: View; told: string | null; draw: (view: View | null) => void; work: typeof Work | null; way: Way }
 type Format = 'pdf' | 'png' | 'txt' | 'cho' | 'html' | 'musicxml' | 'mid' | 'lrc' | 'flac' | 'json' | 'md';
 type What = View | 'words' | 'chordFiles' | 'tracks';
 type File = { name: string; bytes: Uint8Array<ArrayBuffer> };
@@ -64,7 +65,7 @@ function save(blob: Blob, name: string): void {
     setTimeout(() => URL.revokeObjectURL(address), 60_000);
 }
 
-export function Download({ song, chords, sheet, shown, view, told, draw, work, onClose }: Material & { onClose: () => void }) {
+export function Download({ song, chords, sheet, shown, view, told, draw, work, way, onClose }: Material & { onClose: () => void }) {
     const { t } = useTranslation();
     const [there, setThere] = useState<Awaited<ReturnType<typeof Work.material>> | null>(null);
     const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set([`${view}.pdf`]));
@@ -73,21 +74,21 @@ export function Download({ song, chords, sheet, shown, view, told, draw, work, o
     const left = useRef<AbortController>();
 
     useEffect(() => {
-        work?.material(chords.id, { title: song.title, artists: song.artists, madeBy: chords.madeBy, link: location.origin + location.pathname }, chords.told).then(setThere, (error: unknown) => {
+        work?.material(chords.id, { title: song.title, artists: song.artists, madeBy: chords.madeBy, link: location.origin + location.pathname }, chords.told, way).then(setThere, (error: unknown) => {
             console.error(error);
             setFailed(true);
         });
-    }, [work, song, chords]);
+    }, [work, song, chords, way]);
     useEffect(() => () => left.current?.abort(), []);
 
     const rows: [What, Format[]][] = !there ? [] : ([
-        ['text', sheet ? ['pdf', 'png', 'txt', 'cho'] : []],
+        ['arrangement', ['pdf', 'png', 'txt', 'cho']],
         ['words', there.words ? ['lrc'] : []],
+        ['lead', ['pdf', 'png']],
         ['time', ['pdf', 'png']],
         ['grid', ['pdf', 'png']],
-        ['lead', ['pdf', 'png']],
         ['ireal', ['pdf', 'png', ...there.ireal ? ['html' as const] : []]],
-        ['band', there.has.band ? ['pdf', 'png'] : []],
+        ['band', ['pdf', 'png']],
         ['score', there.has.score ? ['pdf', 'png', 'musicxml', ...there.midi ? ['mid' as const] : []] : []],
         ['commentary', there.told ? ['pdf', 'png', 'md'] : []],
         ['chordFiles', there.chords ? ['json', 'musicxml', 'mid'] : []],
@@ -114,11 +115,11 @@ export function Download({ song, chords, sheet, shown, view, told, draw, work, o
 
         const { textFile, chordPro, lrc, irealFile } = await import('./texts.ts');
         const link = location.origin + location.pathname;
-        const settings = settingsOf(shown), key = chords.key && SheetKey.parse(chords.key).shown(settings).name;
-        if (sheet && wanted('text', 'txt')) add('text', 'txt', textFile(plainOf({ song, chords, sheet, shown }, t), link));
-        if (sheet && wanted('text', 'cho')) add('text', 'cho', chordPro(sheet, settings, { title: song.title, artists: song.artists, key, capo: shown.capo, meter: chords.meter, tempo: chords.beatsPerMinute, link }));
+        const settings = settingsOf(shown), { key, capo } = heldIn({ chords, shown, way });
+        if (wanted('arrangement', 'txt')) add('arrangement', 'txt', textFile(plainOf({ song, chords, sheet, shown, way }, t), link));
+        if (wanted('arrangement', 'cho')) add('arrangement', 'cho', chordPro(sheet, settings, { title: song.title, artists: song.artists, key, capo, meter: chords.meter, tempo: chords.beatsPerMinute, link }));
         if (wanted('words', 'lrc')) add('words', 'lrc', lrc(there!.words!, song.title, artists));
-        if (wanted('ireal', 'html')) add('ireal', 'html', irealFile(there!.ireal!, title));
+        if (wanted('ireal', 'html')) add('ireal', 'html', irealFile(there!.ireal!(shown.tone, shown.alteration), title));
         if (wanted('score', 'musicxml')) add('score', 'musicxml', there!.musicXml(shown.tone, shown.alteration));
         if (wanted('commentary', 'md')) add('commentary', 'md', there!.told!(told));
         if (wanted('chordFiles', 'json')) add('chordFiles', 'json', there!.chords!.json(shown.tone, shown.alteration));

@@ -7,43 +7,18 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Schemas } from '../../api/client';
 import { analysisPlayer, useAnalysisClock } from '../clock';
 import { ChordLabel } from '../marks';
+import { passagesOf } from './passages';
 import { useChordsView } from '../../chords/view';
 
 type Chart = Schemas['SourceV2BandChart'];
 type Bar = Schemas['SourceV2BandChartBar'];
 
-/** Bars written together: every time they are played, bar by bar. */
-interface Passage { times: Bar[][] }
-
 const says = (bar: Bar) => JSON.stringify([bar.chords.map(chord => [chord.kind, chord.name]), bar.note ?? null]);
-
-/** A part's bars, those played over again at once written once: 4 or 8 bars, from a group's beginning. */
-function passagesOf(bars: Bar[]): Passage[] {
-    const written = bars.map(says), out: Passage[] = [];
-    let plain: Bar[] = [];
-    const flush = () => {
-        if (plain.length) out.push({ times: [plain] });
-        plain = [];
-    };
-    for (let i = 0; i < bars.length;) {
-        const length = plain.length % 4 === 0 && [4, 8].find(n => i + 2 * n <= bars.length && written.slice(i, i + n).every((one, k) => one === written[i + n + k]));
-        if (!length) {
-            plain.push(bars[i++]!);
-            continue;
-        }
-        flush();
-        const times = [bars.slice(i, i + length)];
-        for (i += length; i + length <= bars.length && written.slice(i, i + length).every((one, k) => one === says(times[0]![k]!)); i += length) times.push(bars.slice(i, i + length));
-        out.push({ times });
-    }
-    flush();
-    return out;
-}
 
 interface Place { part: number; passage: number; bar: number; time: number }
 
 export function BandView({ chart, zoom }: { chart: Chart; zoom: number }) {
-    const parts = useMemo(() => chart.parts.map(part => ({ ...part, passages: passagesOf(part.bars) })), [chart]);
+    const parts = useMemo(() => chart.parts.map(part => ({ ...part, passages: passagesOf(part.bars, says) })), [chart]);
     const played = useMemo(() => parts.flatMap((part, p) => part.passages.flatMap((passage, g) => passage.times.flatMap((bars, time) =>
         bars.map((bar, b) => ({ start: bar.start, end: bar.end, place: { part: p, passage: g, bar: b, time } as Place }))))), [parts]);
 
@@ -102,7 +77,7 @@ export function BandView({ chart, zoom }: { chart: Chart; zoom: number }) {
                                             <button type="button" key={b} className={`an-bbar${b % 4 === 3 ? ' group' : ''}${here?.bar === b ? ' now' : ''}`}
                                                 onClick={() => analysisPlayer.playFrom(passage.times[here?.time ?? 0]![b]!.start)}>
                                                 {bar.note && <span className="an-bnote" title={bar.note}>{bar.note}</span>}
-                                                {bar.chords.map((chord, i) => (chord.name ? <ChordLabel key={i} name={chord.name} /> : <span key={i}>{chord.kind === 'stop' ? 'X' : 'N.C.'}</span>))}
+                                                {bar.chords.map((chord, i) => (chord.name ? <ChordLabel key={i} name={chord.name} time={passage.times[here?.time ?? 0]![b]!.start} /> : <span key={i}>{chord.kind === 'stop' ? 'X' : 'N.C.'}</span>))}
                                                 {here?.bar === b && <span className="an-ghead" key={now} data-played={now} ref={placeHead} />}
                                             </button>
                                         ))}

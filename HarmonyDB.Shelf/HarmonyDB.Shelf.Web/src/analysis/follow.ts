@@ -3,7 +3,7 @@
 // that what comes next is in sight too. At once after a jump, smoothly while playing; not for a while after the person
 // scrolls by hand (the wheel, a finger, the keys), so as not to pull the page from under them. When play begins or goes on,
 // and when another view is opened while it plays, what sounds is brought into sight at once. In the text with chords
-// the line that sounds is followed; in the other views, the bar.
+// and in the arrangement the line that sounds is followed; in the other views, the bar.
 //
 //   useFollowLit(bodyRef, view)      bodyRef: the element the views are drawn in; view: which of them is open
 
@@ -16,8 +16,8 @@ const HOLD_MS = 2500;
 const JUMP_SECONDS = 1;
 /** A view just opened takes its place in a few steps: what sounds is kept in sight until it has stood still for this long. */
 const SETTLED_MS = 300;
-/** What the views light as what sounds: the text's line, a bar. */
-const LIT = '.chords-line.lnow, .an-gbar.now, .ls-barbg.now, .an-irb.now, .an-bbar.now, .an-smeasure.now';
+/** What the views light as what sounds: a line, a bar. */
+const LIT = '.chords-line.lnow, .an-gbar.now, .ls-barbg.now, .an-irb.now, .an-bbar.now, .an-smeasure.now, .ar-row.now';
 /** Room kept free above the player for its "to top" button, and below the top edge. */
 const ROOM_BELOW = 56, ROOM_ABOVE = 12;
 

@@ -41,10 +41,9 @@ public sealed record PutAnalysisRequest
     public string? Language { get; init; }
 
     /// <summary>
-    /// Its content in the source contract's kinds, each kept and given as it is put. The timeline is required; the sheet,
-    /// when there is one, is to be one that can be read and drawn. A file of the analysis (<see cref="FileRef"/>: the
-    /// recording, a separate instrument, a MIDI file) is named by its <see cref="FileRef.Name"/> and put next, in the
-    /// content type given here.
+    /// Its content in the source contract's kinds, each kept and given as it is put. The arrangement is required; the
+    /// sheet is made of it and is not put. A file of the analysis (<see cref="FileRef"/>: the recording, a separate
+    /// instrument, a MIDI file) is named by its <see cref="FileRef.Name"/> and put next, in the content type given here.
     /// </summary>
     public required Content Content { get; init; }
 }
@@ -100,11 +99,14 @@ public static class AnalysesErrorCodes
     /// <summary>400: the request is not whole (a key, a title, artists, the content).</summary>
     public const string BadRequest = "bad_request";
 
-    /// <summary>400: the content has no timeline.</summary>
-    public const string TimelineMissing = "timeline_missing";
+    /// <summary>400: the content has no arrangement.</summary>
+    public const string ArrangementMissing = "arrangement_missing";
 
-    /// <summary>400: the sheet is not one that can be read and drawn.</summary>
-    public const string BadSheet = "bad_sheet";
+    /// <summary>400: the arrangement is not one whose text with chords can be made and drawn.</summary>
+    public const string BadArrangement = "bad_arrangement";
+
+    /// <summary>400: the content has a sheet, which is made of the arrangement.</summary>
+    public const string SheetNotAccepted = "sheet_not_accepted";
 
     /// <summary>400: the commentary has no text, a text is empty or of no language, or two are of one language.</summary>
     public const string BadCommentary = "bad_commentary";

@@ -29,7 +29,7 @@ public class ChordsItem
     public string? OldAddress { get; set; }
 
     /// <summary>
-    /// The content kinds the item has, as the source contract's wire format writes them ("sheet", "timeline" …).
+    /// The content kinds the item has, as the source contract's wire format writes them ("sheet", "arrangement" …).
     /// </summary>
     public List<string> Kinds { get; set; } = [];
 

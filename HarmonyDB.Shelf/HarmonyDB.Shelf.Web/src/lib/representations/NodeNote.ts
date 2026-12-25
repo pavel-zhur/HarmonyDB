@@ -23,11 +23,11 @@ export class NodeNote extends NodeBase {
     }
 
     representation(representationSettings: RepresentationSettings): string {
-        // Not transposed and with no sharps or flats asked for, a note written with two or more signs is shown as written, as it always was;
-        // with one sign, when the setting says so.
+        // Not transposed and with no sharps or flats asked for, a note written with two or more signs is shown as written, as it always was,
+        // unless they are to be simplified; with one sign, when the setting says so.
         const accidentals = this.accidentals;
         if (accidentals !== null
-            && (representationSettings.showNotesAsWritten || Math.abs(accidentals) > 1)
+            && (Math.abs(accidentals) > 1 ? !representationSettings.simplifyDoubles : representationSettings.showNotesAsWritten)
             && representationSettings.transpose === 0 && representationSettings.alteration === null
             && representationSettings.relativeTo === null && !representationSettings.testOnlyX)
             return Note.written(this.note.value, accidentals);

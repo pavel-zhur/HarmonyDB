@@ -1,0 +1,9 @@
+/* the circle of fifths */
+.cof { max-width: 320px; width: 100%; margin: 0 auto; display: block; }
+.cof text { font: 600 11px var(--sans); fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.cof text.mi { font-size: 9.5px; }
+.cof path { cursor: pointer; stroke: var(--line); }
+.cof .seg0 { fill: var(--surface); }
+.cof .seg1 { fill: var(--surface2); }
+.cof .u { fill: var(--chord-bg); }
+.cof .b { fill: var(--here-soft); }

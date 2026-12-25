@@ -347,7 +347,7 @@ main.map h1 {
 .player text { font-family: var(--plain); font-size: 11.5px; font-weight: 500; fill: var(--ink); }
 .player .off { fill: var(--quiet); }
 .player .p-v { font-weight: 650; fill: var(--chord); }
-.player .sw { fill: var(--chord); }
+.player .sw-on { fill: var(--chord); }
 .player .sw-off { fill: var(--rule); }
 .player .kn { fill: var(--page); }
 

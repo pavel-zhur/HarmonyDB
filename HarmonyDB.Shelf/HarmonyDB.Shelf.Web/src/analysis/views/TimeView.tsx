@@ -224,7 +224,7 @@ export function TimeView({ piece }: { piece: Piece }) {
                             <button type="button" key={i} ref={el => { chordEls.current[i] = el; }} className={c.name ? 'an-tch' : 'an-tch nc'}
                                 style={{ left: c.start * pps, width: Math.max(2, (c.end - c.start) * pps - 2) }}
                                 title={c.name ?? ''} onClick={e => { e.stopPropagation(); analysisPlayer.playFrom(c.start); }}>
-                                {c.name ? <ChordLabel name={c.name} degree={c.degree} /> : c.kind === 'stop' ? '‖' : 'N.C.'}
+                                {c.name ? <ChordLabel name={c.name} degree={c.degree} time={c.start} /> : c.kind === 'stop' ? '‖' : 'N.C.'}
                             </button>
                         ))}
                     </div>

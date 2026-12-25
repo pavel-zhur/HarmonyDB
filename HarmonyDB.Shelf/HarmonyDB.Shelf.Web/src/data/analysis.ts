@@ -1,15 +1,11 @@
 // An analysis of a recording, as an item of chords has it: the typed kinds of its content (the source contract's
-// version 2) — its time line (keys, bars and beats, chords, sections), words with times, notes, a score, charts, and the
-// recording with its separate instruments. The sheet (text with chords) is the song page's.
+// version 2) — its arrangement (bars and beats, keys, chords, words, sections: analysis/timeline.ts makes the time line of it), words with
+// times, notes, a score, charts, and the recording with its separate instruments.
 
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { api, call, type Schemas } from '../api/client';
 import { addressOf } from './address';
 
-export type Timeline = Schemas['SourceV2Timeline'];
-export type TimelineBar = Schemas['SourceV2Bar'];
-export type TimelineChord = Schemas['SourceV2TimelineChord'];
-export type TimelineSection = Schemas['SourceV2Section'];
 export type Lyrics = Schemas['SourceV2Lyrics'];
 export type Notes = Schemas['SourceV2Notes'];
 export type Score = Schemas['SourceV2Score'];
@@ -18,11 +14,11 @@ export type Recording = Schemas['SourceV2Recording'];
 export type ChordsKind = Schemas['ChordsKind'];
 
 /** The kinds the views of an analysis read. */
-export const analysisKinds: ChordsKind[] = ['timeline', 'lyrics', 'notes', 'score', 'chart', 'recording'];
+export const analysisKinds: ChordsKind[] = ['arrangement', 'lyrics', 'notes', 'score', 'chart', 'recording'];
 
-/** Whether an item of chords is an analysis: it has a time line. */
+/** Whether an item of chords is an analysis: it has an arrangement. */
 export function isAnalysis(kinds: readonly ChordsKind[] | null | undefined): boolean {
-    return !!kinds?.includes('timeline');
+    return !!kinds?.includes('arrangement');
 }
 
 /** How the analysis is read, by its id — or, opened by a share link (`share`: its token), through the link: for useAnalysis, and for one who waits for it outside a component. */

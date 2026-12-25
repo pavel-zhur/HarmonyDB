@@ -1,10 +1,10 @@
-// The device's copy of a person's library: one IndexedDB database per account ("shelf-device-<account id>"), with
+// The device's copy of a person's library: one IndexedDB database per account ("shelf-copy-<account id>"), with
 // one store of entries — each an answer of the API kept under its key (offline/keys.ts) with its size — and one of
 // the copy's own state. Nothing here knows what the answers mean: offline/index.ts does.
 
-const prefix = 'shelf-device-';
-/** The copies of the earlier form (kept by a switch, chords by their id alone): deleted once. */
-const earlierPrefix = 'shelf-offline-';
+const prefix = 'shelf-copy-';
+/** The copies of the earlier forms (kept by a switch, chords by their id alone; analyses without their arrangements): deleted once. */
+const earlierPrefixes = ['shelf-offline-', 'shelf-device-'];
 const version = 1;
 
 export interface Entry<T = unknown> {
@@ -132,6 +132,8 @@ export async function hasCopy(accountId: string): Promise<boolean> {
 /** Deletes the copies of every account but `keep` (none: all of them). */
 export async function deleteCopies(keep: string | null): Promise<void> {
     if (typeof indexedDB === 'undefined') return;
-    const names = (await indexedDB.databases()).map(x => x.name).filter((x): x is string => !!x && (x.startsWith(prefix) || x.startsWith(earlierPrefix)));
-    await Promise.all(names.filter(name => name !== (keep === null ? null : prefix + keep)).map(name => request(indexedDB.deleteDatabase(name)).catch(() => undefined)));
+    const names = (await indexedDB.databases()).map(x => x.name).filter((x): x is string => !!x);
+    // (not waited for: a tab still open on the earlier app holds its copy till it is closed)
+    for (const name of names) if (earlierPrefixes.some(one => name.startsWith(one))) indexedDB.deleteDatabase(name);
+    await Promise.all(names.filter(name => name.startsWith(prefix) && name !== (keep === null ? null : prefix + keep)).map(name => request(indexedDB.deleteDatabase(name)).catch(() => undefined)));
 }

@@ -101,6 +101,12 @@ describe('Sheet', () => {
         });
     }
 
+    for (const [value, expected] of [['Cb', 'B'], ['C##', 'D'], ['F##m', 'Gm'], ['Bbb7', 'A7'], ['D#/F##', 'D#/G'], ['Bbb5', 'Bbb5']] as const) {
+        it(`signs simplified: ${value}`, () => {
+            assert.equal(visible(sheet(chord(value)).asHtml(settings({}, { chordSuperscripts: false, simplifyDoubles: true }))).trim(), expected);
+        });
+    }
+
     it('times', () => {
         const html = sheet(chord('Am', null, null, 1.25), new NodeText('\n'), new NodeText('hello ', 1.3), new NodeText('world', 2)).asHtml(settings());
         assert.ok(html.includes('chord-data=\'[!0!]m\' data-time=\'1.25\'>'));

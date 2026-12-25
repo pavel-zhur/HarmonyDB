@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { onPressOutside } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/outside';
 import { useTranslation } from 'react-i18next';
 import { languages } from './languages.ts';
 import { addressIn, language, remember } from './words.ts';
@@ -59,16 +60,13 @@ function Languages() {
     // open: a press outside it, or Escape, closes it
     useEffect(() => {
         if (!open) return;
-        const outside = (event: PointerEvent) => {
-            if (!menu.current?.contains(event.target as Node)) setOpen(false);
-        };
+        const stop = onPressOutside(target => !!menu.current?.contains(target), () => setOpen(false));
         const escape = (event: KeyboardEvent) => {
             if (event.key === 'Escape') setOpen(false);
         };
-        document.addEventListener('pointerdown', outside);
         document.addEventListener('keydown', escape);
         return () => {
-            document.removeEventListener('pointerdown', outside);
+            stop();
             document.removeEventListener('keydown', escape);
         };
     }, [open]);
