@@ -176,11 +176,6 @@ export const music = {
             slowing: 'rit.', slowingSaid: 'замедляется',
             quickening: 'accel.', quickeningSaid: 'ускоряется',
             fade: 'fade out', fadeSaid: 'отсюда звук постепенно стихает',
-            relations: {
-                together: 'Вместе со слогом', anticipation: 'Слог чуть раньше аккорда', laidBack: 'Слог чуть позже аккорда',
-                held: 'Пока тянется слог', melisma: 'Пока слог поётся на нескольких нотах', release: 'Когда слог кончается',
-                leadIn: 'Перед слогом', rest: 'В паузе голоса', after: 'После слога', alone: 'Пока голос молчит',
-            },
             parts: { intro: 'Вступление', verse: 'Куплет', chorus: 'Припев', bridge: 'Бридж', instrumental: 'Инструментал', solo: 'Соло', break: 'Брейк', outro: 'Концовка' },
         },
         roll: {

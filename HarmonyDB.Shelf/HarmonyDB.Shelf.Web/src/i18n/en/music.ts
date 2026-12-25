@@ -172,11 +172,6 @@ export const music = {
             slowing: 'rit.', slowingSaid: 'slows down',
             quickening: 'accel.', quickeningSaid: 'quickens',
             fade: 'fade out', fadeSaid: 'from here the sound fades away',
-            relations: {
-                together: 'With the syllable', anticipation: 'The syllable comes a little before the chord', laidBack: 'The syllable comes a little after the chord',
-                held: 'While the syllable is held', melisma: 'While the syllable is sung over several notes', release: 'As the syllable ends',
-                leadIn: 'Before the syllable', rest: 'In a pause of the voice', after: 'After the syllable', alone: 'While the voice is silent',
-            },
             parts: { intro: 'Intro', verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge', instrumental: 'Instrumental', solo: 'Solo', break: 'Break', outro: 'Outro' },
         },
         roll: {

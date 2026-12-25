@@ -16,7 +16,7 @@ import { ON, UNDER, type ChordItem, type Item, type Line, type Relation, type Sy
 
 const CHORD_GAP = 1;
 
-export interface Fly { col: number; item: Item; relation: Relation | null }
+export interface Fly { col: number; item: Item }
 export type Run = { gap: number; mark: 'line' | 'hyphen' | null } | { text: string; item: Unit };
 export type Row =
     | { kind: 'blank' }
@@ -50,27 +50,27 @@ function put(row: Open, unit: Atom[], span: How['span']): Open {
     };
     const last = () => r.runs[r.runs.length - 1];
     const held = () => { const run = last(); return !!run && 'gap' in run && run.mark === 'line'; };
-    const fly = (item: Item, col: number, relation: Relation | null) => {
-        r.flies.push({ col, item, relation });
+    const fly = (item: Item, col: number) => {
+        r.flies.push({ col, item });
         r.free = col + span(item) + CHORD_GAP;
     };
     const over = (items: Item[], at: number) => {
         for (const item of items) {
             const col = Math.max(at, r.aboveFree);
-            r.above.push({ col, item, relation: null });
+            r.above.push({ col, item });
             r.aboveFree = col + span(item) + CHORD_GAP;
         }
     };
 
     for (const { piece, text: written } of unit) {
         if (piece.kind === 'change') {
-            fly(piece, Math.max(r.col, r.free), null);
+            fly(piece, Math.max(r.col, r.free));
             continue;
         }
         if (piece.kind === 'chord') {               // one that still sounds
             const col = Math.max(r.col, r.free);
             part(col + 1, null);
-            fly(piece, col, null);
+            fly(piece, col);
             continue;
         }
         if (piece.kind !== 'syllable') {
@@ -85,40 +85,40 @@ function put(row: Open, unit: Atom[], span: How['span']): Open {
             const to = silent ? (relation === 'leadIn' || (items[0]!.time ?? 0) < piece.time ? before : after) : ON.has(relation) && !on.length ? on : under;
             to.push(place);
         }
-        const each = (list: SyllableItem['places'], act: (chord: ChordItem, relation: Relation) => void) => {
-            for (const { relation, items } of list) {
+        const each = (list: SyllableItem['places'], act: (chord: ChordItem) => void) => {
+            for (const { items } of list) {
                 const chord = items.find((item): item is ChordItem => item.kind === 'chord');
-                if (chord) act(chord, relation);
+                if (chord) act(chord);
                 // (over the chord of its place; without one, over where the words have come to)
                 over(items.filter(item => item.kind !== 'chord'), chord ? r.flies[r.flies.length - 1]!.col : Math.max(0, r.col - 1));
             }
         };
-        each(before, (chord, relation) => {
+        each(before, chord => {
             const col = Math.max(r.space && r.col > 0 ? r.col - 1 : r.col, r.free);
             part(col + 1, null);
-            fly(chord, col, relation);
+            fly(chord, col);
         });
         if (on[0]) {
-            const { relation, items } = on[0], vowel = Math.max(piece.vowel, first), chord = items.find(item => item.kind === 'chord');
+            const { items } = on[0], vowel = Math.max(piece.vowel, first), chord = items.find(item => item.kind === 'chord');
             if (chord) {
                 // (a hyphen the word itself has there is enough)
                 const run = last(), hyphened = /^[-–]/.test(piece.text) || (!!run && 'text' in run && /[-–]$/.test(run.text));
                 part(r.free - vowel, r.space ? null : held() ? 'line' : piece.inside && !hyphened ? 'hyphen' : null);
-                fly(chord, r.col + vowel, relation);
+                fly(chord, r.col + vowel);
             }
             over(items.filter(item => item.kind !== 'chord'), r.col + vowel);
         }
         text(piece, chars.slice(0, stop).join(''));
-        each(under, (chord, relation) => {
+        each(under, chord => {
             const col = Math.max(r.col, r.free);
             part(col + 1, 'line');
-            fly(chord, col, relation);
+            fly(chord, col);
         });
         let tail = chars.slice(stop).join('');
-        each(after, (chord, relation) => {
+        each(after, chord => {
             const col = Math.max(r.col, r.free);
             part(col, null);
-            fly(chord, col, relation);
+            fly(chord, col);
             if (tail) text(piece, tail);
             else part(col + 1, null);
             tail = '';
@@ -181,7 +181,7 @@ export function layoutPage(lines: Line[], { columns, span }: How): Row[] {
             for (const item of line.items) {
                 const width = span(item);
                 if (flies.length && col + width > columns) close();
-                flies.push({ col, item, relation: null });
+                flies.push({ col, item });
                 col += width + CHORD_GAP;
             }
             close();

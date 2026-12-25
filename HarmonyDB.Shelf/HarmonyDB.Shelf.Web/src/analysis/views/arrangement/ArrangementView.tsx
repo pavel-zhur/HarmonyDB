@@ -177,11 +177,11 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         const { short, long } = changeWords(item);
         return <span key={key} className={item.unimportant ? 'ar-change ar-pale' : 'ar-change'} title={long.join(', ')} style={col === undefined ? undefined : { left: `${col}ch` }} {...pressed(item.time)} {...tells(long)}>{short.join(' · ')}</span>;
     };
-    const fly = ({ col, item, relation }: Fly, key: number) => {
+    const fly = ({ col, item }: Fly, key: number) => {
         if (item.kind === 'change') return <span key={key} className="ar-fly" style={{ left: `${col}ch` }}>{change(item, 0)}</span>;
         if (item.kind === 'text') return <span key={key} className={['ar-fly', 'ar-said', ...styles(item), item.unimportant ? 'ar-pale' : ''].join(' ')} style={{ left: `${col}ch` }}>{item.text.trim()}</span>;
         const { text, html, degree } = shownChord(item);
-        const title = [item.still && t('analysis.page.still'), relation && t(`analysis.page.relations.${relation}`), doubt(item.unsure?.map(name => chordName(name, behind(item.capo))) ?? null)].filter(Boolean).join('. ');
+        const title = [item.still && t('analysis.page.still'), doubt(item.unsure?.map(name => chordName(name, behind(item.capo))) ?? null)].filter(Boolean).join('. ');
         const own = behind(item.capo), names = [item.name, ...item.unsure ?? []].map(name => (/^[A-G]/.test(name) ? <b dangerouslySetInnerHTML={{ __html: chordNameHtml(name, own) }} /> : <b>{name}</b>));
         const said = [item.still && t('analysis.page.still'), item.unsure && t('analysis.page.notCertain')].filter(one => typeof one === 'string');
         return (
