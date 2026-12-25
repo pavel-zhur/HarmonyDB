@@ -8,13 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { WaitBox, type NodeHtml } from '../shelf.ts';
 import type { Chords, Song } from '../songs.ts';
 import { heldIn, plainOf } from './Plain.tsx';
-import { settingsOf, type Shown } from './Tools.tsx';
+import { settingsOf, type Shown } from './shown.ts';
 import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 import type * as Work from './work.tsx';
 import type { View } from './views.ts';
 import { zip } from './zip.ts';
 
-export interface Material { song: Song; chords: Chords; sheet: NodeHtml; shown: Shown; view: View; told: string | null; draw: (view: View | null) => void; work: typeof Work | null; way: Way }
+export interface Material { song: Song; chords: Chords; sheet: NodeHtml; shown: Shown; view: View; part: number | null; capo: number; told: string | null; draw: (view: View | null) => void; work: typeof Work | null; way: Way }
 type Format = 'pdf' | 'png' | 'txt' | 'cho' | 'html' | 'musicxml' | 'mid' | 'lrc' | 'flac' | 'json' | 'md';
 type What = View | 'words' | 'chordFiles' | 'tracks';
 type File = { name: string; bytes: Uint8Array<ArrayBuffer> };
@@ -65,7 +65,7 @@ function save(blob: Blob, name: string): void {
     setTimeout(() => URL.revokeObjectURL(address), 60_000);
 }
 
-export function Download({ song, chords, sheet, shown, view, told, draw, work, way, onClose }: Material & { onClose: () => void }) {
+export function Download({ song, chords, sheet, shown, view, capo: pageCapo, told, draw, work, way, onClose }: Material & { onClose: () => void }) {
     const { t } = useTranslation();
     const [there, setThere] = useState<Awaited<ReturnType<typeof Work.material>> | null>(null);
     const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set([`${view}.pdf`]));
@@ -90,7 +90,7 @@ export function Download({ song, chords, sheet, shown, view, told, draw, work, w
         ['ireal', ['pdf', 'png', ...there.ireal ? ['html' as const] : []]],
         ['band', ['pdf', 'png']],
         ['score', there.has.score ? ['pdf', 'png', 'musicxml', ...there.midi ? ['mid' as const] : []] : []],
-        ['tabs', there.has.tabs ? ['pdf', 'png'] : []],
+        ['tabs', there.has.tabs ? ['pdf', 'png', 'musicxml'] : []],
         ['commentary', there.told ? ['pdf', 'png', 'md'] : []],
         ['chordFiles', there.chords ? ['json', 'musicxml', 'mid'] : []],
         ['tracks', ['flac']],
@@ -122,6 +122,7 @@ export function Download({ song, chords, sheet, shown, view, told, draw, work, w
         if (wanted('words', 'lrc')) add('words', 'lrc', lrc(there!.words!, song.title, artists));
         if (wanted('ireal', 'html')) add('ireal', 'html', irealFile(there!.ireal!(shown.tone, shown.alteration), title));
         if (wanted('score', 'musicxml')) add('score', 'musicxml', there!.musicXml(shown.tone, shown.alteration));
+        if (wanted('tabs', 'musicxml')) add('tabs', 'musicxml', there!.tabs(shown.tone, shown.alteration, pageCapo));
         if (wanted('commentary', 'md')) add('commentary', 'md', there!.told!(told));
         if (wanted('chordFiles', 'json')) add('chordFiles', 'json', there!.chords!.json(shown.tone, shown.alteration));
         if (wanted('chordFiles', 'musicxml')) add('chordFiles', 'musicxml', there!.chords!.musicXml(shown.tone, shown.alteration));

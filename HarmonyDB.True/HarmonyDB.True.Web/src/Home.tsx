@@ -603,6 +603,58 @@ export function Home() {
                     </li>
                     <li>
                         <svg className="pic" viewBox="0 0 120 64" aria-hidden="true">
+                            <rect className="bx" x="63" y="3" width="54" height="52" rx="3" />
+                            <text className="t-7" x="20" y="10.5">
+                                Am7
+                            </text>
+                            <text className="t-7" x="67" y="10.5">
+                                Dm7
+                            </text>
+                            <path className="l-q1" d="M3 17H102M110 17H117M3 24H50M58 24H90M98 24H117M3 31H40M48 31H79M87 31H117M3 38H30M38 38H68M76 38H117M3 45H20M28 45H117M3 52H117" />
+                            <path className="l-k1" d="M3 17V52M63 17V52M117 17V52" />
+                            <text className="t-7 t-k" x="10" y="28.6" textAnchor="middle">
+                                T
+                            </text>
+                            <text className="t-7 t-k" x="10" y="37.1" textAnchor="middle">
+                                A
+                            </text>
+                            <text className="t-7 t-k" x="10" y="45.6" textAnchor="middle">
+                                B
+                            </text>
+                            <text className="t-7 t-k" x="24" y="47.6" textAnchor="middle">
+                                0
+                            </text>
+                            <text className="t-7 t-k" x="34" y="40.6" textAnchor="middle">
+                                2
+                            </text>
+                            <text className="t-7 t-k" x="44" y="33.6" textAnchor="middle">
+                                0
+                            </text>
+                            <text className="t-7 t-k" x="54" y="26.6" textAnchor="middle">
+                                1
+                            </text>
+                            <text className="t-7 t-k" x="72" y="40.6" textAnchor="middle">
+                                0
+                            </text>
+                            <text className="t-7 t-k" x="83" y="33.6" textAnchor="middle">
+                                2
+                            </text>
+                            <text className="t-7 t-k" x="94" y="26.6" textAnchor="middle">
+                                1
+                            </text>
+                            <text className="t-7 t-k" x="106" y="19.6" textAnchor="middle">
+                                1
+                            </text>
+                        </svg>
+                        <b>
+                            {t('tabs')}
+                        </b>
+                        <span>
+                            {t('tabsHow')}
+                        </span>
+                    </li>
+                    <li>
+                        <svg className="pic" viewBox="0 0 120 64" aria-hidden="true">
                             <rect className="bx" x="21" y="34" width="48.5" height="22" rx="2" />
                             <rect className="bx-o" x="2.5" y="6.5" width="13" height="13" rx="2" />
                             <text className="t-k" x="9" y="16.3" textAnchor="middle">
@@ -688,6 +740,31 @@ export function Home() {
                         </b>
                         <span>
                             {t('noteHow')}
+                        </span>
+                    </li>
+                    <li>
+                        <svg className="pic" viewBox="0 0 120 64" aria-hidden="true">
+                            <path className="l-q" d="M4 9V11M8 8V12M12 6V14M16 5V15M20 7V13M24 5V15M28 6V14M32 8V12M36 9V11M40 9.4V10.6M44 9.4V10.6M48 8V12M52 6V14M56 5V15M60 6V14M64 7V13M68 8V12M72 9V11" />
+                            <path className="l-r3" d="M84 10H115" />
+                            <path className="l-c" d="M84 10H114" />
+                            <circle className="f-k" cx="114" cy="10" r="3.4" />
+                            <path className="l-q" d="M4 20V30M8 23.5V26.5M12 22V28M16 23.5V26.5M20 20V30M24 23.5V26.5M28 22V28M32 23.5V26.5M36 20V30M40 23.5V26.5M44 22V28M48 23.5V26.5M52 20V30M56 23.5V26.5M60 22V28M64 23.5V26.5M68 20V30M72 23.5V26.5" />
+                            <path className="l-r3" d="M84 25H115" />
+                            <path className="l-c" d="M84 25H104" />
+                            <circle className="f-k" cx="104" cy="25" r="3.4" />
+                            <path className="l-q" d="M4 37V43M8 37V43M12 37V43M16 37.5V42.5M20 38V42M24 37V43M28 37V43M32 37V43M36 37.5V42.5M40 38V42M44 37V43M48 37V43M52 37V43M56 37.5V42.5M60 38V42M64 37V43M68 37V43M72 38V42" />
+                            <path className="l-r3" d="M84 40H115" />
+                            <path className="l-c" d="M84 40H110" />
+                            <circle className="f-k" cx="110" cy="40" r="3.4" />
+                            <path className="l-q1" d="M4 53V57M8 52V58M12 53V57M16 51V59M20 52V58M24 53V57M28 52V58M32 51V59M36 53V57M40 52V58M44 53V57M48 51V59M52 52V58M56 53V57M60 52V58M64 51V59M68 52V58M72 53V57" />
+                            <path className="l-r3" d="M84 55H115" />
+                            <circle className="f-q" cx="84" cy="55" r="3.4" />
+                        </svg>
+                        <b>
+                            {t('tracksApart')}
+                        </b>
+                        <span>
+                            {t('tracksApartHow')}
                         </span>
                     </li>
                 </ol>

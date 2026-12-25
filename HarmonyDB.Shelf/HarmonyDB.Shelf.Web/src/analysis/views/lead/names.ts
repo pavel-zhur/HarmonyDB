@@ -3,19 +3,22 @@
 // sheet's names are formed.
 
 import { useMemo } from 'react';
-import { chordData, useChordsView } from '../../../chords/view';
-import { shownKey, useChordText } from '../../marks';
+import { chordData, chordName, keyName, useChordsView } from '../../../chords/view';
+import type { RepresentationSettings } from '../../../lib/representations';
 import type { Names } from './music';
 import { shownDegree, withSigns } from './spelling';
 
+export function namesIn(view: RepresentationSettings): Names {
+    return {
+        chord: name => withSigns(chordName(name, view)),
+        data: name => chordData(name, view),
+        degree: degree => shownDegree(degree, view),
+        key: key => keyName({ tonic: key.replace(/m$/, ''), isMinor: key.endsWith('m') }, view),
+        transposed: view.transpose !== 0,
+    };
+}
+
 export function useNames(): Names {
     const view = useChordsView();
-    const chordText = useChordText();
-    return useMemo(() => ({
-        chord: (name: string) => withSigns(chordText(name)),
-        data: (name: string) => chordData(name, view),
-        degree: (degree: string | null) => shownDegree(degree, view),
-        key: (key: string) => shownKey(key, view),
-        transposed: view.transpose !== 0,
-    }), [view, chordText]);
+    return useMemo(() => namesIn(view), [view]);
 }

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { SheetKey, chosen, type NodeHtml, type Way } from '../shelf.ts';
 import type { Chords, Song } from '../songs.ts';
 import { plainText } from './texts.ts';
-import { settingsOf, type Shown } from './Tools.tsx';
+import { settingsOf, type Shown } from './shown.ts';
 
 interface Material { song: Song; chords: Chords; sheet: NodeHtml; shown: Shown; way: Way }
 

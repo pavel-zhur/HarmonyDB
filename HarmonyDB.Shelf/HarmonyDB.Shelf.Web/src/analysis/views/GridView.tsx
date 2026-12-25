@@ -9,29 +9,14 @@ import { planLabels } from '../fit';
 import { useTranslation } from 'react-i18next';
 import { analysisPlayer, useAnalysisClock } from '../clock';
 import { beatIn } from '../head';
-import { barAt, type Piece, type Bar, type Part } from '../piece';
-import { ChordLabel, partName, useChangeWords } from '../marks';
+import { barAt, partName, type Piece, type Bar } from '../piece';
+import { slotsOf } from './slots';
+import { ChordLabel, useChangeWords } from '../marks';
 
 /** Bars in a row for the width the grid has. */
 function perRow(width: number): number {
     const fit = Math.floor(width / 150);
     return fit >= 8 ? 8 : fit >= 4 ? 4 : fit >= 2 ? 2 : 1;
-}
-
-interface Slot { time: number; part: Part; label: string | null; share: number; degree: string | null }
-
-/** Every beat's parts with the name written where the chord changes (or a chord written again is struck again). */
-function slotsOf(bars: Bar[]): Slot[][][] {
-    let prevName: string | null = null, prevRun: Part['run'] = null;
-    return bars.map(bar => bar.parts.map(parts => parts.map((part, j) => {
-        const name = partName(part);
-        const fresh = name !== prevName || (!!part.run && part.run !== prevRun);
-        prevName = name;
-        prevRun = part.run;
-        const next = parts[j + 1];
-        const from = part.at[0] / part.at[1], to = next ? next.at[0] / next.at[1] : 1;
-        return { time: part.time, part, label: fresh ? name : null, share: to - from, degree: part.chord?.degree ?? null };
-    })));
 }
 
 export function GridView({ piece, zoom }: { piece: Piece; zoom: number }) {

@@ -3,6 +3,7 @@
 //
 //   stringParts(score)               → the score's parts played on a guitar or a bass, in its order
 //   tabbed(xml, part, reading)       → the MusicXML of that part's tab, the tuning and the capo it is for
+//   tabsFile(xml, parts, readingOf)  → all of them in one MusicXML, for other programs: each a staff of tab
 //
 // Where the score says how a note is taken (<technical><string/><fret/></technical>, in the tuning and with the capo of
 // its <staff-details>, frets counted from the capo), it is taken so; the rest is placed beside it (strings.ts), by the
@@ -17,16 +18,18 @@ export interface StringPart { index: number; kind: Kind }
 /** A way the song's chords are taken on the guitar, as the arrangement tells it: its tuning, its capo, the frets from the nut at a time. */
 export interface ChordsWay { strings: number[]; capo: number; shapeAt: (seconds: number) => readonly number[] | null }
 
-export interface Reading {
+export interface Taking {
     /** semitones the score has been moved by */
     tone: number;
     /** null: the one that suits it best */
     capo: number | null;
+    ways: readonly ChordsWay[];
+    times: Score['times'];
+}
+export interface Reading extends Taking {
     /** the notes written above the tab; the voice with its words above them */
     notes: boolean;
     words: boolean;
-    ways: readonly ChordsWay[];
-    times: Score['times'];
 }
 
 export interface Tabbed {
@@ -71,7 +74,7 @@ function partsIn(xml: string): StringPart[] {
 }
 
 /** A part's notes with a pitch, each at its time; those tied are one. */
-function soundsOf(part: Element, strings: number, reading: Reading) {
+function soundsOf(part: Element, strings: number, reading: Taking) {
     const sounds: Sound[] = [], notes = new Map<Element, number>(), tied = new Map<string, number>();
     const starts: number[] = [];
     let divisions = 1, transposed = 0, start = 0;
@@ -129,7 +132,7 @@ function statedNeck(part: Element): { strings: number[]; capo: number } | null {
     return { strings, capo: numberIn(details, 'capo') };
 }
 
-function necksFor(kind: Kind, sounds: readonly Sound[], stated: ReturnType<typeof statedNeck>, { tone, capo, ways }: Reading): Neck[] {
+function necksFor(kind: Kind, sounds: readonly Sound[], stated: ReturnType<typeof statedNeck>, { tone, capo, ways }: Taking): Neck[] {
     const known = stated ? [stated] : kind === 'guitar' && ways.length ? ways : [{ strings: kind === 'guitar' ? GUITAR : BASS, capo: 0 }];
     const lowest = Math.min(...sounds.map(one => one.pitch));
     const tunings = [...known.map(one => one.strings), ...stated ? [] : lowerNecks(kind, lowest)];
@@ -155,24 +158,54 @@ function necksFor(kind: Kind, sounds: readonly Sound[], stated: ReturnType<typeo
 
 const STEPS = [['C', 0], ['C', 1], ['D', 0], ['E', -1], ['E', 0], ['F', 0], ['F', 1], ['G', 0], ['A', -1], ['A', 0], ['B', -1], ['B', 0]] as const;
 
-export function tabbed(xml: string, { index, kind }: StringPart, reading: Reading): Tabbed {
+/** A score to be written anew: its parts, in the order of its list, with what is said of each. */
+function opened(xml: string) {
     const doc = parsed(xml), root = doc.documentElement, list = doc.querySelector('part-list')!;
-    const make = (name: string, text?: string | number, inside: Element[] = []) => {
+    const make: Make = (name, text, inside = []) => {
         const el = doc.createElementNS(root.namespaceURI, name);
         if (text !== undefined) el.textContent = String(text);
         el.append(...inside);
         return el;
     };
     const abouts = children(list, 'score-part'), parts = abouts.map(about => children(root, 'part').find(part => part.getAttribute('id') === about.getAttribute('id'))!);
-    const part = parts[index]!, stated = statedNeck(part);
+    return { doc, root, list, make, abouts, parts };
+}
+
+/** Where a part's notes are taken. */
+function placed(part: Element, kind: Kind, reading: Taking) {
+    const stated = statedNeck(part);
     const { sounds, notes } = soundsOf(part, stated?.strings.length ?? (kind === 'guitar' ? 6 : 4), reading);
     const neck = bestNeck(sounds, necksFor(kind, sounds, stated, reading)), { places } = taken(sounds, neck);
+    return { sounds, notes, neck, places };
+}
+
+export function tabsFile(xml: string, strung: readonly StringPart[], readingOf: (part: StringPart) => Taking): string {
+    const { doc, list, make, abouts, parts } = opened(xml);
+    for (const one of strung) {
+        const part = parts[one.index]!, { notes, neck, places } = placed(part, one.kind, readingOf(one));
+        for (const note of part.querySelectorAll('note')) writeTab(note, note, notes, places, neck, make);
+        // (its key and how it sounds beside what is written stay: other programs make the notes of the tab)
+        writeStrings(part, neck, make, ['clef', 'staff-details']);
+    }
+    const kept = new Set(strung.map(one => one.index)), others = parts.filter((_, i) => !kept.has(i));
+    markTop(parts[strung[0]!.index]!, others, make);
+    for (const one of others) one.remove();
+    list.replaceChildren(...abouts.filter((_, i) => kept.has(i)));
+    return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(doc.documentElement)}`;
+}
+
+export function tabbed(xml: string, { index, kind }: StringPart, reading: Reading): Tabbed {
+    const { doc, root, list, make, abouts, parts } = opened(xml);
+    const part = parts[index]!, { sounds, notes, neck, places } = placed(part, kind, reading);
 
     // the parts shown: the voice with its words, the part's notes, its tab
     const tab = part.cloneNode(true) as Element, about = abouts[index]!.cloneNode(true) as Element;
     const written = [...part.querySelectorAll('note')], copies = [...tab.querySelectorAll('note')];
-    written.forEach((note, i) => writeTab(copies[i]!, note, notes, places, neck, make));
-    writeStrings(tab, neck, make);
+    written.forEach((note, i) => {
+        writeTab(copies[i]!, note, notes, places, neck, make);
+        writeHeld(copies[i]!, note, make);
+    });
+    writeStrings(tab, neck, make, ['key', 'clef', 'staff-details', 'staves', 'transpose', 'instruments']);
     tab.setAttribute('id', 'tab');
     about.setAttribute('id', 'tab');
     const words = reading.words ? parts.findIndex((one, i) => i !== index && one.querySelector('lyric')) : -1;
@@ -204,12 +237,12 @@ function sameChord(one: Element, other: Element): boolean {
     return true;
 }
 
-type Make = (name: string, text?: string | number, inside?: Element[]) => Element;
+export type Make = (name: string, text?: string | number, inside?: Element[]) => Element;
 
 /** A note of the tab: its string and fret, and nothing that is of the notes alone. */
 function writeTab(note: Element, source: Element, notes: ReadonlyMap<Element, number>, places: readonly (Place | null)[], neck: Neck, make: Make): void {
     const i = notes.get(source);
-    for (const name of ['accidental', 'lyric', 'stem', 'instrument']) for (const el of children(note, name)) el.remove();
+    for (const name of ['accidental', 'lyric', 'stem']) for (const el of children(note, name)) el.remove();
     if (i === undefined) return;
     const place = places[i];
     if (!place) {
@@ -231,25 +264,29 @@ function writeTab(note: Element, source: Element, notes: ReadonlyMap<Element, nu
     if (!technical) notations.append(technical = make('technical'));
     for (const name of ['string', 'fret', 'fingering']) for (const el of children(technical, name)) el.remove();
     technical.prepend(make('string', neck.strings.length - place.string), make('fret', place.fret));
-    // held on by a tie, it is not struck: no number, or one in brackets where a bar begins
-    if (children(note, 'tie').some(tie => tie.getAttribute('type') === 'stop')) {
-        if (beginsBar(source)) {
-            const head = child(note, 'notehead') ?? make('notehead', 'normal');
-            head.setAttribute('parentheses', 'yes');
-            if (!head.parentNode) note.insertBefore(head, notations);
-        } else notations.setAttribute('print-object', 'no');
-    }
 }
 
-/** The tab's own staff: a line a string, its tuning and its capo. */
-function writeStrings(tab: Element, neck: Neck, make: Make): void {
+/** One held on by a tie is not struck: no number, or one in brackets where a bar begins. */
+function writeHeld(note: Element, source: Element, make: Make): void {
+    const notations = child(note, 'notations');
+    if (!notations || !child(note, 'pitch') || !children(note, 'tie').some(tie => tie.getAttribute('type') === 'stop')) return;
+    if (beginsBar(source)) {
+        const head = child(note, 'notehead') ?? make('notehead', 'normal');
+        head.setAttribute('parentheses', 'yes');
+        if (!head.parentNode) note.insertBefore(head, notations);
+    } else notations.setAttribute('print-object', 'no');
+}
+
+/** The tab's own staff: a line a string, its tuning and its capo; without what is told of the notes' staff in `dropped`. */
+function writeStrings(tab: Element, neck: Neck, make: Make, dropped: readonly string[]): void {
     for (const attributes of tab.querySelectorAll('attributes')) {
-        for (const name of ['key', 'clef', 'staff-details', 'staves', 'transpose', 'instruments']) for (const el of children(attributes, name)) el.remove();
+        for (const name of dropped) for (const el of children(attributes, name)) el.remove();
     }
     const measure = child(tab, 'measure')!;
     let attributes = child(measure, 'attributes');
     if (!attributes) measure.prepend(attributes = make('attributes'));
-    attributes.append(
+    const after = child(attributes, 'transpose');
+    for (const el of [
         make('clef', undefined, [make('sign', 'TAB'), make('line', Math.ceil(neck.strings.length / 2))]),
         make('staff-details', undefined, [
             make('staff-lines', neck.strings.length),
@@ -262,11 +299,11 @@ function writeStrings(tab: Element, neck: Neck, make: Make): void {
             }),
             ...neck.capo ? [make('capo', neck.capo)] : [],
         ]),
-    );
+    ]) attributes.insertBefore(el, after);
 }
 
 /** The chord symbols, the sections and the tempo, written over the top part, each at its time, when they stand in one not shown. */
-function markTop(top: Element, others: readonly Element[], make: Make): void {
+export function markTop(top: Element, others: readonly Element[], make: Make): void {
     const measures = children(top, 'measure');
     const has = (name: string) => !!top.querySelector(name);
     const wanted = [['harmony', has('harmony')], ['rehearsal', has('rehearsal')], ['metronome', has('metronome')]] as const;

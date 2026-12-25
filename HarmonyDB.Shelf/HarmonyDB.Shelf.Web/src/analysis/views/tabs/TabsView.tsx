@@ -6,10 +6,12 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Score } from '../../../data/analysis';
 import { scorePartNames, usePartName } from '../../partNames';
-import { orderOf, timeOf, type Arrangement, pitchOf } from '../arrangement/read';
+import type { Arrangement } from '../arrangement/read';
 import ScoreView from '../ScoreView';
+import { chosen } from './chosen';
 import { BASS, GUITAR } from './strings';
-import { stringParts, tabbed, type ChordsWay, type Tabbed } from './tabs';
+import { stringParts, tabbed, type Tabbed } from './tabs';
+import { waysOf } from './ways';
 
 /** What is written with the tab, for any song, in this browser. */
 const KEPT = 'tabs';
@@ -22,58 +24,40 @@ function kept(): Kept {
         return { notes: false, words: false };
     }
 }
-/** The part and the capo chosen for a song, while the page stands. */
-const chosen = new WeakMap<Score, { part?: number; capo?: number | null }>();
-
 const HIGHEST = 7;
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const named = (strings: readonly number[]) => strings.map(open => NAMES[open % 12]).join(' ');
 
-/** The ways the recording's chords are taken on the guitar, as the arrangement tells them. */
-function waysOf(arrangement: Arrangement | null): ChordsWay[] {
-    const variant = arrangement?.variants[0];
-    if (!arrangement || !variant) return [];
-    return variant.fingerings.filter(one => one.instrument === 'guitar' && !one.transpose).map(({ id, tuning, capo, shapes }) => {
-        const chords = [...variant.chords].sort((a, b) => orderOf(a.place) - orderOf(b.place)).map(chord => {
-            const shape = shapes[chord.shapes[id] ?? ''];
-            return { time: timeOf(arrangement, chord.place), frets: shape ? shape.map(fret => (fret < 0 ? -1 : fret + capo)) : null };
-        });
-        const shapeAt = (seconds: number) => {
-            let from = 0, to = chords.length;
-            while (from < to) {
-                const middle = (from + to) >> 1;
-                if (chords[middle]!.time <= seconds) from = middle + 1;
-                else to = middle;
-            }
-            return chords[from - 1]?.frets ?? null;
-        };
-        return { strings: tuning.map(pitchOf), capo, shapeAt };
-    });
-}
-
 /** The page's own capo, where it has one: the fret it is on (0: none chosen), and how it is put elsewhere. */
 export interface PageCapo { fret: number; put: (fret: number) => void }
 
-export default function TabsView({ score, arrangement, zoom, tone, pageCapo }: { score: Score; arrangement: Arrangement | null; zoom: number; tone: number; pageCapo?: PageCapo }) {
+/** The part the page's address names (null: none), and how it is named there. */
+export interface PagePart { index: number | null; put: (index: number) => void }
+
+export default function TabsView({ score, arrangement, zoom, tone, pageCapo, pagePart }: { score: Score; arrangement: Arrangement | null; zoom: number; tone: number; pageCapo?: PageCapo; pagePart?: PagePart }) {
     const { t } = useTranslation();
     const partName = usePartName();
     const parts = useMemo(() => stringParts(score), [score]);
     const names = useMemo(() => scorePartNames(score.musicXml, partName), [score, partName]);
-    const [part, setPart] = useState(() => parts.find(one => one.index === chosen.get(score)?.part) ?? parts[0]);
+    const [last, setLast] = useState(() => chosen.get(score)?.part);
+    const asked = pagePart ? pagePart.index : last, part = parts.find(one => one.index === asked) ?? parts[0];
     const [own, setOwn] = useState<number | null>(() => chosen.get(score)?.capo ?? null);
     const [{ notes, words }, setWith] = useState(kept);
     const [made, setMade] = useState<Tabbed | null>(null);
     const ways = useMemo(() => waysOf(arrangement), [arrangement]);
     const sung = useMemo(() => score.musicXml.includes('<lyric'), [score]);
 
-    const choose = (next: { part?: number; capo?: number | null }) => {
-        chosen.set(score, { ...chosen.get(score), ...next });
-        if ('part' in next) setPart(parts.find(one => one.index === next.part));
-        setOwn(next.capo ?? null);
+    const choose = (index: number) => {
+        chosen.set(score, { part: index });
+        setLast(index);
+        pagePart?.put(index);
+        setOwn(null);
     };
     const put = (fret: number) => {
         // (none is told here: on the page it is as none chosen, and the tab is then for the one that suits it)
-        choose({ capo: pageCapo && fret ? null : fret });
+        const here = pageCapo && fret ? null : fret;
+        chosen.set(score, { part: part!.index, capo: here });
+        setOwn(here);
         pageCapo?.put(fret);
     };
     const capo = part?.kind === 'guitar' ? pageCapo?.fret || own : null;
@@ -97,7 +81,7 @@ export default function TabsView({ score, arrangement, zoom, tone, pageCapo }: {
         <div className="an-tabs">
             <div className="chips">
                 {parts.length > 1 && parts.map(one => (
-                    <button type="button" key={one.index} className={one === part ? 'chip on' : 'chip'} aria-pressed={one === part} onClick={() => choose({ part: one.index, capo: null })}>{names[one.index]}</button>
+                    <button type="button" key={one.index} className={one === part ? 'chip on' : 'chip'} aria-pressed={one === part} onClick={() => choose(one.index)}>{names[one.index]}</button>
                 ))}
                 {parts.length > 1 && <span className="an-tabsgap" />}
                 <button type="button" className={notes ? 'chip on' : 'chip'} aria-pressed={notes} onClick={() => write({ notes: !notes, words })}>{t('analysis.tabs.notes')}</button>

@@ -31,6 +31,9 @@ import { Held as HeldChord } from './Held.tsx';
 import { midi } from './midi.ts';
 import { PartsTool, WritingTool } from './OwnTools.tsx';
 import type { View as Seen } from './views.ts';
+import { capoFor } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/tabs/chosen';
+import { stringParts, tabsFile } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/tabs/tabs';
+import { waysOf } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/tabs/ways';
 
 await i18n.changeLanguage(language);
 
@@ -97,7 +100,7 @@ function Followed({ view, box }: { view: Exclude<Seen, 'commentary'>; box: RefOb
     return <Sounding view={view} />;
 }
 
-interface Reading { chordsId: string; zoom: number; tone: number; way: Way; writing: Writing; hiddenParts: ReadonlySet<number>; pageCapo: { fret: number; put: (fret: number) => void }; waiting: ReactNode; failed: ReactNode }
+interface Reading { chordsId: string; zoom: number; tone: number; way: Way; writing: Writing; hiddenParts: ReadonlySet<number>; pageCapo: { fret: number; put: (fret: number) => void }; pagePart: { index: number | null; put: (index: number) => void }; waiting: ReactNode; failed: ReactNode }
 
 /** `told`: the language chosen for what is told of the song; null: the page's. */
 export function View({ name, told, onTold, ...rest }: {
@@ -129,6 +132,11 @@ export async function material(chordsId: string, about: About, told: boolean, wa
         words: content?.lyrics?.lines.some(line => line.start != null) ? content.lyrics : null,
         ireal: timeline ? (tone: number, alteration: NoteAlteration | null) => chart?.iReal ?? irealShown(pieceOf(timeline), about, tone, alteration) : null,
         musicXml: (tone: number, alteration: NoteAlteration | null) => movedScore(score!.musicXml, tone, alteration),
+        /** The tabs of all its guitars and basses; `capo`: the page's, 0: none. */
+        tabs: (tone: number, alteration: NoteAlteration | null, capo: number) => {
+            const strung = stringParts(score!), ways = waysOf(arrangement ?? null);
+            return tabsFile(movedScore(score!.musicXml, tone, alteration), strung, part => ({ tone, ways, times: score!.times, capo: capoFor(score!, part, strung[0]!.index, capo) }));
+        },
         chords: timeline ? {
             json: (tone: number, alteration: NoteAlteration | null) => chordsJson(timeline, about, tone, alteration),
             musicXml: (tone: number, alteration: NoteAlteration | null) => movedScore(chordsScore(pieceOf(timeline), about).musicXml, tone, alteration),

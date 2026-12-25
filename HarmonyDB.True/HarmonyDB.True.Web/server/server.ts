@@ -4,7 +4,8 @@
 //
 //   /<code>/…       that language's page; 404 when there is nothing at the address, 503 when the API did not answer
 //   /robots.txt, /sitemap.xml   for search engines
-//   /pictures/<artist>/<song>.png, /pictures/<code>.png   the picture a link to a song, to another page is shown with
+//   /pictures/<artist>/<song>.png, /pictures/<artist>/<song>/<view>.png, /pictures/<code>.png   the picture a link to a song,
+//                   to a view of it (src/places.ts), to another page is shown with
 //   anything else   sent to the same address in the reader's language: the one they chose (the cookie "lang"), else the
 //                   first of ours their browser asks for, else the source
 //
@@ -16,9 +17,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { Worker } from 'node:worker_threads';
 import { languages, source, type Language } from '../src/languages.ts';
 import { documentOf, escaped } from './page.ts';
-import { sitePicture, songPicture } from './picture.ts';
+import type { Answered, Asked } from './pictures.ts';
 
 const origin = process.env.TRUE_SITE_ORIGIN ?? '';
 if (!/^https?:\/\/[A-Za-z0-9.-]+(:[0-9]+)?$/.test(origin)) throw new Error(`TRUE_SITE_ORIGIN is not set right: '${origin}'`);
@@ -79,12 +81,28 @@ async function sitemap(): Promise<string> {
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>\n`;
 }
 
+const painter = new Worker(new URL('./pictures.js', import.meta.url));
+const painted = new Map<number, { resolve: (picture: Uint8Array) => void; reject: (reason: unknown) => void }>();
+let asked = 0;
+painter.on('message', (answer: Answered) => {
+    const { resolve, reject } = painted.get(answer.id)!;
+    painted.delete(answer.id);
+    if ('picture' in answer) resolve(answer.picture);
+    else reject(answer.failed);
+});
+const paint = (what: Asked) => new Promise<Uint8Array>((resolve, reject) => {
+    painted.set(++asked, { resolve, reject });
+    painter.postMessage({ id: asked, asked: what });
+});
+
 /** The picture at this address; null when there is none. */
 async function pictureAt(address: string): Promise<Uint8Array | null> {
     const site = languages.find(({ code }) => address === `/pictures/${code}.png`);
-    if (site) return sitePicture(await renders.get(site.code)!.sitePictured(new URL(`${origin}/${site.code}/`), WIDE));
-    const song = await renders.get(source)!.pictured(address);
-    return song && songPicture(song);
+    if (site) return paint({ site: await renders.get(site.code)!.sitePictured(new URL(`${origin}/${site.code}/`), WIDE) });
+    // (a picture with words of a language says which)
+    const said = languages.find(({ code }) => address.endsWith(`-${code}.png`))?.code ?? source;
+    const song = await renders.get(said)!.pictured(address);
+    return song && paint({ song });
 }
 
 async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -123,6 +141,7 @@ async function answer(request: IncomingMessage, response: ServerResponse): Promi
             origin,
             rest: address.pathname.slice(language.length + 1).replace(/\/+$/, '') || '/',
             picture: head.picture ?? `/pictures/${language}.png`,
+            shows: head.shows,
             about: head.about,
         },
         counters,

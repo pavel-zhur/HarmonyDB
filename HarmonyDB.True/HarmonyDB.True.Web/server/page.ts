@@ -4,7 +4,7 @@
 //   title, description
 //   canonical              this page in this language
 //   alternate hreflang     this page in every language, and x-default: the address with no language
-//   og:…, twitter:card     the preview a messenger shows with its picture (picture.ts), og:locale and the other languages' og:locale:alternate
+//   og:… (og:url: with the view the link shows, as its picture), twitter:card     the preview a messenger shows with its picture (picture.ts), og:locale and the other languages' og:locale:alternate
 //   application/ld+json    the song and who plays it, or the artist, as search engines read them (schema.org)
 //
 // A page there is not has no addresses, and is about nothing.
@@ -18,8 +18,8 @@ export interface Page {
     language: Language;
     title: string;
     description: string;
-    /** The site's origin, the page's path after the language, its picture's address on the site and what it is about; null when there is no such page. */
-    place: { origin: string; rest: string; picture: string; about: About | null } | null;
+    /** The site's origin, the page's path after the language, its picture's address on the site, what of it the link shows (src/head.ts) and what it is about; null when there is no such page. */
+    place: { origin: string; rest: string; picture: string; shows: string; about: About | null } | null;
     /** The visit counters' numbers, by the names src/counters.ts reads them by. */
     counters: Record<string, string>;
     body: string;
@@ -54,7 +54,7 @@ function headOf({ language, title, description, place, counters }: Page): string
             `<link rel="canonical" href="${at(language)}">`,
             ...languages.map(one => `<link rel="alternate" hreflang="${one.code}" href="${at(one.code)}">`),
             `<link rel="alternate" hreflang="x-default" href="${escaped(place.origin + place.rest)}">`,
-            `<meta property="og:url" content="${at(language)}">`,
+            `<meta property="og:url" content="${at(language)}${escaped(place.shows)}">`,
             `<meta property="og:image" content="${escaped(place.origin + place.picture)}">`,
             `<meta property="og:image:width" content="${pictureSize.width}">`,
             `<meta property="og:image:height" content="${pictureSize.height}">`,

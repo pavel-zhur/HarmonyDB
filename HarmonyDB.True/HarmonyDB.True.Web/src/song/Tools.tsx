@@ -5,38 +5,11 @@ import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleOfFifths, MenuItem, NoteAlteration, Popover, Qr, RepresentationSettings, SheetKey } from '../shelf.ts';
 import { Accidental } from './Accidental.tsx';
+import { settingsOf, LAST_FRET, near, movedBy, type Shown } from './shown.ts';
 import { Sign } from './signs.tsx';
 import { Download, type Material } from './Download.tsx';
-import { searchOf, wayOf } from './way.ts';
-
-export interface Shown {
-    /** semitones from the recording's key, −6…6 */
-    tone: number;
-    /** the fret the capo is on where no way of the arrangement has it (capo.ts); 0: none, or that way's */
-    capo: number;
-    /** null: as they are written */
-    alteration: NoteAlteration | null;
-    /** Cb as B, C## as D */
-    simple: boolean;
-    degrees: boolean;
-}
-export const asRecorded: Shown = { tone: 0, capo: 0, alteration: null, simple: false, degrees: false };
-
-const LAST_FRET = 11;
-/** The same key within half an octave of the recording's. */
-const near = (semitones: number) => ((semitones % 12) + 18) % 12 - 6;
-
-/** By how many semitones the chords are moved in the end: with a capo, those the fingers take. */
-const movedBy = ({ tone, capo }: Shown) => near(tone - capo);
-
-/** The chords as they are played. */
-export function settingsOf(shown: Shown): RepresentationSettings {
-    const { alteration, simple, degrees } = shown;
-    return new RepresentationSettings(
-        { transpose: movedBy(shown), alteration },
-        { showDegrees: degrees, chordSuperscripts: true, showNotesAsWritten: alteration === null && !simple, simplifyDoubles: simple },
-    );
-}
+import { linkSearch } from './way.ts';
+import type { View } from './views.ts';
 
 /** A key of a calculator: a minus, a plus; with how far the chords are moved its way, when they are: −3, +2. */
 function Key({ of, by }: { of: 'minus' | 'plus'; by: number }) {
@@ -115,16 +88,17 @@ export function Tools({ shown, onShow, capo, onCapo, tonality, own, chords, titl
                 </>
             ))}
             {pop('circle', t('circle'), 340, () => <CircleOfFifths chords={chords()} onPlayed={() => undefined} />)}
-            {pop('share', t('share'), 320, () => <Share title={title} />)}
+            {pop('share', t('share'), 320, () => <Share title={title} view={material.view} part={material.part} />)}
             {pop('download', t('download'), 460, () => <Download {...material} onClose={close} />)}
         </div>
     );
 }
 
-function Share({ title }: { title: string }) {
+function Share({ title, view, part }: { title: string; view: View; part: number | null }) {
     const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
-    const link = location.origin + location.pathname + searchOf(wayOf(new URLSearchParams(location.search)));
+    // (the view is named whichever it is: whoever follows the link sees this one, not their own last)
+    const link = location.origin + location.pathname + linkSearch(new URLSearchParams(location.search), view, part);
     return (
         <div className="tool-share">
             <Qr text={link} size={180} />

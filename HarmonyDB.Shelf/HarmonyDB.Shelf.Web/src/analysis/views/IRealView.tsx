@@ -13,7 +13,7 @@ import { analysisPlayer, useAnalysisClock } from '../clock';
 import { beatIn } from '../head';
 import { barAt, type Piece } from '../piece';
 import { useChangeWords } from '../marks';
-import { cellPlace, chordPieces, irealBass, kindLines, rowsOf, writtenBars, type Entry, type WrittenBar } from './ireal';
+import { cellPlace, chordPieces, irealBass, kindLines, marksOf, rowsOf, writtenBars, type Entry, type WrittenBar } from './ireal';
 import { irealText } from './irealText';
 
 /** The piece as iReal Pro's text, in the key it is shown in: so many semitones from its own, in these signs. */
@@ -21,17 +21,6 @@ export function irealShown(piece: Piece, about: { title: string; artists: string
     // (the kinds of the chords as the analysis names them)
     const names = new RepresentationSettings({ transpose, alteration });
     return irealText(piece, { ...about, name: chord => chordName(chord, names) });
-}
-
-/** A section's mark: the intro "i", the others a letter each label, in the order the labels come; at its part's first bar. */
-function marksOf(piece: Piece): Map<number, string> {
-    const letters = new Map<string, string>(), marks = new Map<number, string>();
-    piece.sections.forEach((section, i) => {
-        const label = section.label ?? section.name;
-        if (!letters.has(label)) letters.set(label, label === 'intro' ? 'i' : String.fromCharCode(65 + [...letters.values()].filter(l => l !== 'i').length));
-        marks.set(i === 0 ? 0 : section.from, letters.get(label)!);
-    });
-    return marks;
 }
 
 // How a chord is drawn where it does not fit its cells, from the first to the narrowest: its bass under it, its kind on

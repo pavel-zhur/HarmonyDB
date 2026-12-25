@@ -17,6 +17,8 @@ export interface Head {
     about: About | null;
     /** The address of the picture its link is shown with; null: the site's own. */
     picture: string | null;
+    /** What of the page its link shows, as the address has it ("?view=tabs"); empty: the page as it is. */
+    shows: string;
     /** There is nothing at this address. */
     missing: boolean;
 }
@@ -25,11 +27,11 @@ export interface Head {
 export const drawn: { head: Head | null } = { head: null };
 
 /** The page's title (the site's name is added to it) and its description; without one, the site's own. */
-export function useHead(title: string, { description, about = null, picture = null, missing = false }: Partial<Omit<Head, 'title'>> = {}): void {
+export function useHead(title: string, { description, about = null, picture = null, shows = '', missing = false }: Partial<Omit<Head, 'title'>> = {}): void {
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const whole = `${title} | ${t('title')}`;
-    if (import.meta.env.SSR) drawn.head = { title: whole, description: description ?? t('description'), about, picture, missing };
+    if (import.meta.env.SSR) drawn.head = { title: whole, description: description ?? t('description'), about, picture, shows, missing };
 
     useEffect(() => {
         document.title = whole;
