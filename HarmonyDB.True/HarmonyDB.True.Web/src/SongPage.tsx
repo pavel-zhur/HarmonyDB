@@ -3,7 +3,7 @@
 // browser (song/work.tsx) is loaded after the page is shown; a tap made before it is there is kept for it.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Portrait } from './Portrait.tsx';
 import { drawnColumns } from './answers.ts';
@@ -18,11 +18,12 @@ import { Sign } from './song/signs.tsx';
 import { PaperName } from './song/PaperName.tsx';
 import { Plain } from './song/Plain.tsx';
 import { useStuck } from './song/stuck.ts';
-import { Tools, asRecorded, settingsOf, type Shown } from './song/Tools.tsx';
-import { views, type View } from './song/views.ts';
+import { Tools } from './song/Tools.tsx';
+import { asRecorded, settingsOf, type Shown } from './song/shown.ts';
+import { offeredIn, seenIn, withSeen, type View } from './song/views.ts';
 import { useListed } from './song/listed.ts';
 import type { Instrument } from './song/shapes.ts';
-import { useWay } from './song/way.ts';
+import { useAsked } from './song/way.ts';
 import { useZoom } from './song/zoom.ts';
 import type { Writing } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/lead/layout';
 import type * as Work from './song/work.tsx';
@@ -67,16 +68,19 @@ function Found({ song }: { song: Song }) {
         chords.beatsPerMinute && t('factTempo', { number: Math.round(chords.beatsPerMinute) }),
     ].filter(Boolean).join(', ');
 
+    const [address] = useSearchParams(), asked = seenIn(address, chords ? offeredIn(chords) : []);
     const named = { song: song.title, artist: song.artists.join(', ') };
-    useHead(t(song.language ? 'songHead' : 'songHeadNoWords', named), {
+    useHead(t(`songHead${chords?.score ? 'Score' : ''}${song.language ? '' : 'NoWords'}` as const, named), {
         description: [
             t(song.language ? 'songSays' : 'songSaysNoWords', named),
-            facts && `${facts}.`,
             chords?.score && t('songHasScore'),
+            chords && t('songHasCharts'),
+            facts && `${facts}.`,
             chords?.recording && t('songHasRecording'),
         ].filter(Boolean).join(' '),
         about: { is: 'song', name: song.title, artists: song.artists.map(name => ({ name, address: artistAddress(name) })), language: song.language },
-        picture: songPictureAddress(song),
+        picture: songPictureAddress(song, asked.view ?? 'arrangement', asked.part),
+        shows: asked.view ? `?${withSeen(new URLSearchParams(), asked.view, asked.part)}` : '',
     });
 
     useEffect(() => {
@@ -121,14 +125,14 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     const { t } = useTranslation();
     const artists = song.artists.join(', ');
     const [asked, setShown] = useState(asRecorded);
-    const [way, setWay] = useWay(song.id);
+    const offered = useMemo(() => offeredIn(chords), [chords]);
+    // (the server does not know the view last chosen: a page whose address names none comes as its arrangement)
+    const { way, setWay, view, part, open: see } = useAsked(song.id, offered, () => keptChoice().view);
     const { capo, elsewhere, setCapo, takeWay } = capoOf(chords.arrangement, [way, setWay], [asked.capo, fret => setShown(shown => ({ ...shown, capo: fret }))]);
     const shown = useMemo(() => ({ ...asked, capo: elsewhere }), [asked, elsewhere]);
     // its text with chords: to be copied, to be saved
     const sheet = useMemo(() => sheetOf(chords.arrangement, way, fret => t('capoOn', { fret: fret + shown.capo })), [chords, way, shown.capo, t]);
     const settings = useMemo(() => settingsOf(shown), [shown]);
-    const [view, setView] = useState<View>('arrangement');
-    const offered = useMemo(() => views.filter(one => (one === 'commentary' ? chords.told : one === 'tabs' ? chords.score : true)), [chords]);
     // the language what is told of the song is read in; null: the page's
     const [told, setTold] = useState<string | null>(null);
     // what the chords held down are shown on, for any song
@@ -136,10 +140,9 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     // how the lead sheet writes the chords, for any song; the parts of this score not shown
     const [writing, setWriting] = useState<Writing>('slashes');
     const [hiddenParts, setHiddenParts] = useState<ReadonlySet<number>>(new Set());
-    // the view last chosen, and how the chords were shown, for any song (the server does not know them: the page comes as its arrangement)
+    // how the chords were shown last, for any song (the server does not know it)
     useEffect(() => {
         const kept = keptChoice();
-        if (kept.view && offered.includes(kept.view)) setView(kept.view);
         setShown(shown => ({ ...shown, ...kept.shown }));
         if (kept.instrument) setInstrument(kept.instrument);
         if (kept.writing) setWriting(kept.writing);
@@ -162,8 +165,10 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     const box = useRef<HTMLDivElement>(null);
     // the views to choose from stay above when the page is scrolled past them: another view then opens at its beginning
     const { mark, bar, toViewsStart } = useStuck([shown, chords]);
+    const lastPart = useRef(part);
+    if (view === 'tabs') lastPart.current = part;
     const open = (next: View) => {
-        setView(next);
+        see(next, next === 'tabs' ? lastPart.current : null);
         keepChoice({ view: next });
         toViewsStart();
     };
@@ -194,7 +199,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                         {view === 'lead' && <work.LeadWriting chordsId={chords.id} way={way} writing={writing} onWriting={write} label={t('leadNotes')} />}
                         {view === 'score' && <work.ScoreParts chordsId={chords.id} hidden={hiddenParts} onHidden={setHiddenParts} label={t('scoreParts')} />}
                     </>} chords={() => sheet.asChords(settings)}
-                    title={`${artists} – ${song.title}`} material={{ song, chords, sheet, shown, view, told, draw, work, way }} />
+                    title={`${artists} – ${song.title}`} material={{ song, chords, sheet, shown, view, part, capo, told, draw, work, way }} />
             </div></div>
 
             <section className={`song-view song-${seen}`} ref={box} style={{ '--zoom': zoom } as React.CSSProperties}>
@@ -202,7 +207,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                 {seen === 'arrangement'
                     ? <ArrangementPage arrangement={chords.arrangement} zoom={zoom} way={way} columns={drawnColumns()} Following={work?.Sounds}
                         onPress={thing => (work ? work.pressed(thing) : setWanted(Number(thing.getAttribute('data-t'))))} />
-                    : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} way={way} writing={writing} hiddenParts={hiddenParts} pageCapo={{ fret: capo, put: setCapo }} told={told} onTold={setTold} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
+                    : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} way={way} writing={writing} hiddenParts={hiddenParts} pageCapo={{ fret: capo, put: setCapo }} pagePart={{ index: part, put: index => see('tabs', index) }} told={told} onTold={setTold} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
                 {/* (a piece without words states no language) */}
                 {seen === 'arrangement' && song.language && <Plain song={song} chords={chords} sheet={sheet} shown={shown} way={way} />}
             </section>

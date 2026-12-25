@@ -2,7 +2,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pages } from './build/pages.ts';
 
-export default defineConfig(({ isSsrBuild }) => ({
+// The server is built in two (package.json): the pages', and in the mode "pictures" the thread that draws the pictures
+// (server/pictures.ts). Together, what both have would go into files of their own, one for all the languages.
+export default defineConfig(({ isSsrBuild, mode }) => ({
     plugins: [react(), pages()],
     // the shelf's files lie outside this folder: they find their packages here, the same ones as the app
     resolve: {
@@ -16,7 +18,8 @@ export default defineConfig(({ isSsrBuild }) => ({
     ssr: { noExternal: true },
     build: {
         outDir: isSsrBuild ? 'dist/server' : 'dist/web',
-        ...(isSsrBuild && { rollupOptions: { input: { server: 'server/server.ts', render: 'src/render.tsx' }, output: { entryFileNames: '[name].js' } } }),
+        emptyOutDir: mode !== 'pictures',
+        ...(isSsrBuild && { rollupOptions: { input: mode === 'pictures' ? ['server/pictures.ts'] : ['server/server.ts', 'src/render.tsx'], output: { entryFileNames: '[name].js' } } }),
         // every file a file of its own (no data: addresses: the page's content policy allows the app's own files only)
         assetsInlineLimit: 0,
     },

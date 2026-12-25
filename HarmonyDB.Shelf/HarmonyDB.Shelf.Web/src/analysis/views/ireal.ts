@@ -183,6 +183,17 @@ export function writtenBars(piece: Piece): WrittenBar[] {
     return out;
 }
 
+/** A section's mark: the intro "i", the others a letter each label, in the order the labels come; at its part's first bar. */
+export function marksOf(piece: Piece): Map<number, string> {
+    const letters = new Map<string, string>(), marks = new Map<number, string>();
+    piece.sections.forEach((section, i) => {
+        const label = section.label ?? section.name;
+        if (!letters.has(label)) letters.set(label, label === 'intro' ? 'i' : String.fromCharCode(65 + [...letters.values()].filter(l => l !== 'i').length));
+        marks.set(i === 0 ? 0 : section.from, letters.get(label)!);
+    });
+    return marks;
+}
+
 // ---- the rows ----------------------------------------------------------------------------------------------
 
 const ROW = 16, LEAST = 4;

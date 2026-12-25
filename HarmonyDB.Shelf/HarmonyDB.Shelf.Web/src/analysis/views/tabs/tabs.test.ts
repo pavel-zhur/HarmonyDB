@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DOMParser } from 'linkedom';
 import { BASS, GUITAR, taken } from './strings';
-import { stringParts, tabbed, type Reading } from './tabs';
+import { stringParts, tabbed, tabsFile, type Reading } from './tabs';
 
 // (the page's own reader and writer of XML: here those of a DOM of its own)
 Object.assign(globalThis, { DOMParser, XMLSerializer: class { serializeToString(doc: { toString(): string }) { return doc.toString(); } } });
@@ -79,5 +79,29 @@ describe('tabs of a score', () => {
     it('writes the chords of a part not shown once, over what is shown', () => {
         const xml = partwise([{ program: 1, bars: [symbol + note('E5')] }, { program: 26, bars: [note('E3')] }]);
         for (const notes of [false, true]) assert.equal(tabbed(xml, { index: 1, kind: 'guitar' }, { ...reading, notes }).xml.match(/<harmony/g)?.length, 1);
+    });
+});
+
+describe('the file for other programs', () => {
+    const xml = partwise([
+        { program: 1, bars: [symbol + note('C5', '', false, 4)] },
+        { program: 26, bars: [note('E4', '<tie type="start"/>', false, 2) + note('E4', '<tie type="stop"/>', false, 2)], about: '<key><fifths>1</fifths></key><clef><sign>G</sign></clef><transpose><chromatic>0</chromatic><octave-change>-1</octave-change></transpose>' },
+        { program: 34, bars: [note('E2', '', false, 4)] },
+    ]);
+    const file = tabsFile(xml, stringParts({ musicXml: xml } as Parameters<typeof stringParts>[0]), () => reading);
+    it('has every guitar and bass, and no other part', () => {
+        assert.deepEqual([...file.matchAll(/<part id="(P\d)"/g)].map(one => one[1]), ['P1', 'P2']);
+        assert.equal(file.match(/<sign>TAB<\/sign>/g)!.length, 2);
+        assert.doesNotMatch(file, /<sign>G<\/sign>/);
+    });
+    it('keeps the key and how the part sounds, in their order', () => {
+        assert.match(file, /<key>.*<clef>.*<staff-details>.*<\/staff-details><transpose>/);
+    });
+    it('says of a held note, too, where it is', () => {
+        assert.equal(frets(file).length, 3);
+        assert.doesNotMatch(file, /print-object|parentheses/);
+    });
+    it('has the chords over its first part', () => {
+        assert.match(file, /<part id="P1">.*<harmony>/);
     });
 });

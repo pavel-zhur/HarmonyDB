@@ -28,7 +28,7 @@ import { IRealView } from './views/IRealView';
 import { BandView } from './views/BandView';
 import { bandChartOf } from './views/band';
 import { stringParts } from './views/tabs/tabs';
-import type { PageCapo } from './views/tabs/TabsView';
+import type { PageCapo, PagePart } from './views/tabs/TabsView';
 import type { Way } from './views/arrangement/wayOf';
 import type { Writing } from './views/lead/layout';
 import './analysis.css';
@@ -76,8 +76,8 @@ export function useViewSound(name: ViewName): void {
     useEffect(() => { if (can) player.setView(row); }, [name, row, can]);
 }
 
-export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1, tone = 0, way, writing, hiddenParts, pageCapo }: {
-    name: Exclude<ViewName, 'text'>; analysis: Analysis; piece: Piece; chordsId: string; share?: string | null; zoom?: number; tone?: number; way?: Way; writing?: Writing; hiddenParts?: ReadonlySet<number>; pageCapo?: PageCapo;
+export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1, tone = 0, way, writing, hiddenParts, pageCapo, pagePart }: {
+    name: Exclude<ViewName, 'text'>; analysis: Analysis; piece: Piece; chordsId: string; share?: string | null; zoom?: number; tone?: number; way?: Way; writing?: Writing; hiddenParts?: ReadonlySet<number>; pageCapo?: PageCapo; pagePart?: PagePart;
 }) {
     const { t } = useTranslation();
     const { content, header } = analysis, paper = useOnPaper();
@@ -96,7 +96,7 @@ export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1,
                     {name === 'ireal' && <IRealView piece={piece} link={chart?.iReal ?? null} title={header?.title ?? ''} artists={header?.artists ?? []} zoom={zoom} />}
                     {name === 'band' && <BandView chart={band} zoom={zoom} />}
                     {name === 'score' && content?.score && <ScoreView score={content.score} zoom={zoom} tone={tone} hiddenParts={hiddenParts} />}
-                    {name === 'tabs' && content?.score && <TabsView score={content.score} arrangement={content.arrangement ?? null} zoom={zoom} tone={tone} pageCapo={pageCapo} />}
+                    {name === 'tabs' && content?.score && <TabsView score={content.score} arrangement={content.arrangement ?? null} zoom={zoom} tone={tone} pageCapo={pageCapo} pagePart={pagePart} />}
                     {name === 'notes' && notes && <NotesView notes={notes} tone={tone} piece={piece} chordsId={chordsId} share={share} />}
                 </div>
             </Suspense>

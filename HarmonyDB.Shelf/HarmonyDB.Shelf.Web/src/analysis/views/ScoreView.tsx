@@ -126,6 +126,8 @@ export default function ScoreView({ score, zoom, tone, excerpt, hiddenParts, rew
             autoGenerateMultipleRestMeasuresFromRestMeasures: false,
         });
         doubleSigns(engraver);
+        // (the strings are for the tabs: not over the notes)
+        engraver.EngravingRules.RenderStringNumbersClassical = false;
         if (rewrite) writeTabs(engraver);
         osmd.current = engraver;
         let alive = true;

@@ -12,6 +12,7 @@ import { picturedOf, type Pictured, type SitePictured } from './pictured.ts';
 import { artistAddress, home, privacyAddress, requestsAddress, songAddress, songPictureAddress, songsAddress } from './places.ts';
 import { routes } from './routes.tsx';
 import { allSongs } from './songs.ts';
+import { views } from './song/views.ts';
 import { loadWords } from './words.ts';
 
 export interface Drawn {
@@ -62,10 +63,13 @@ export async function pages(): Promise<{ address: string; since?: string }[]> {
     ];
 }
 
-/** What the picture at this address shows of its song; null when there is no such song. */
+/** What the picture at this address shows of its song; null when there is no such song, or no such view of it. */
 export async function pictured(address: string): Promise<Pictured | null> {
-    const song = (await allSongs()).find(one => songPictureAddress(one) === address);
-    return song ? picturedOf(song) : null;
+    const [, name, more] = /^(\/pictures\/[^/]+\/[^/]+?)(?:\/([^/]+))?\.png$/.exec(address) ?? [];
+    const song = (await allSongs()).find(one => songPictureAddress(one) === `${name}.png`);
+    const [asked = 'arrangement', number] = more?.split('-') ?? [], view = views.find(one => one === asked);
+    const part = view === 'tabs' && number ? Number(number) - 1 : null;
+    return song && view && songPictureAddress(song, view, part) === address ? picturedOf(song, view, part) : null;
 }
 
 /** The home page's words and small drawings (SVG, with the classes home.css colours): what a song is worked out from, and what comes out. */
