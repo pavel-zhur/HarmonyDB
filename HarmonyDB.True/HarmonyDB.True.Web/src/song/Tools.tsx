@@ -45,9 +45,9 @@ export function Tools({ shown, onShow, tonality, chords, title, material }: {
     const { t } = useTranslation();
     const [open, setOpen] = useState<{ what: 'tone' | 'signs' | 'circle' | 'share' | 'download'; anchor: HTMLElement } | null>(null);
     const close = () => setOpen(null);
-    const button = (what: NonNullable<typeof open>['what'], label: string, sign: ReactNode, changed = false) => (
+    const button = (what: NonNullable<typeof open>['what'], label: string, sign: ReactNode, { changed = false, named = label } = {}) => (
         <button type="button" className={open?.what === what || changed ? 'tool on' : 'tool'} aria-expanded={open?.what === what} aria-label={label} title={label}
-            onClick={(event: MouseEvent<HTMLButtonElement>) => setOpen(open?.what === what ? null : { what, anchor: event.currentTarget })}>{sign}<span className="named">{label}</span></button>
+            onClick={(event: MouseEvent<HTMLButtonElement>) => setOpen(open?.what === what ? null : { what, anchor: event.currentTarget })}>{sign}<span className="named">{named}</span></button>
     );
     const pop = (what: NonNullable<typeof open>['what'], label: string, width: number, inside: () => ReactNode) => (
         <Popover anchor={open?.what === what ? open.anchor : null} onClose={close} width={width} label={label}>{open?.what === what && inside()}</Popover>
@@ -61,8 +61,8 @@ export function Tools({ shown, onShow, tonality, chords, title, material }: {
 
     return (
         <div className="tools">
-            {button('tone', shown.capo > 0 ? `${t('key')}, ${t('capoOn', { fret: shown.capo })}` : t('key'), <b className="sign">{name ?? '♪'}</b>)}
-            {button('signs', t('signs'), <b className="sign">♭♯</b>, shown.alteration !== null || shown.simple)}
+            {button('tone', shown.capo > 0 ? `${t('key')}, ${t('capoOn', { fret: shown.capo })}` : t('key'), <b className="sign">{name ?? '♪'}</b>, { named: '+ −' })}
+            {button('signs', t('signs'), <b className="sign">♭♯</b>, { changed: shown.alteration !== null || shown.simple })}
             <button type="button" className={shown.degrees ? 'tool on' : 'tool'} aria-pressed={shown.degrees} aria-label={t('degrees')} title={t('degrees')}
                 onClick={() => onShow({ ...shown, degrees: !shown.degrees })}><Sign of="degrees" /><span className="named">{t('degrees')}</span></button>
             {button('circle', t('circle'), <Sign of="circle" />)}
