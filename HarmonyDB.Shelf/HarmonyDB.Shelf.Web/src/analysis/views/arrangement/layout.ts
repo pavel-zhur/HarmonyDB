@@ -6,7 +6,7 @@
 //
 // - The words have the spaces they are written with. Where a chord needs room — it comes later in a held syllable, it
 //   sounds in a silence, the chord before it is still being written — the words part there: where the voice holds a
-//   syllable, by a line; inside a word that parts only to make room, by a hyphen; elsewhere by empty room.
+//   syllable and inside a word, by a line; elsewhere by empty room.
 // - A text that has a place among the sung words stands above the chords, over its place: it moves nothing.
 // - A row wider than the page is broken between words, each with all that belongs to it; a word is never torn.
 //
@@ -18,7 +18,7 @@ const CHORD_GAP = 1;
 
 export interface Fly { col: number; item: Item }
 /** `of`: the syllable a gap inside a word goes on. */
-export type Run = { gap: number; mark: 'line' | 'hyphen' | null; of: SyllableItem | null } | { text: string; item: Unit };
+export type Run = { gap: number; mark: 'line' | null; of: SyllableItem | null } | { text: string; item: Unit };
 export type Row =
     | { kind: 'blank' }
     | { kind: 'free'; pieces: Unit[] }
@@ -43,7 +43,7 @@ function put(row: Open, unit: Atom[], span: How['span']): Open {
         r.col += size(words);
         r.space = /\s$/.test(words);
     };
-    const part = (to: number, mark: 'line' | 'hyphen' | null) => {
+    const part = (to: number, mark: 'line' | null) => {
         if (to <= r.col) return;
         const written = r.runs.flatMap(run => ('item' in run ? run.item : [])).at(-1);
         r.runs.push({ gap: to - r.col, mark, of: mark && written?.kind === 'syllable' ? written : null });
@@ -105,7 +105,7 @@ function put(row: Open, unit: Atom[], span: How['span']): Open {
             if (chord) {
                 // (a hyphen the word itself has there is enough)
                 const run = last(), hyphened = /^[-–]/.test(piece.text) || (!!run && 'text' in run && /[-–]$/.test(run.text));
-                part(r.free - vowel, r.space ? null : held() ? 'line' : piece.inside && !hyphened ? 'hyphen' : null);
+                part(r.free - vowel, r.space ? null : held() || (piece.inside && !hyphened) ? 'line' : null);
                 fly(chord, r.col + vowel);
             }
             over(items.filter(item => item.kind !== 'chord'), r.col + vowel);

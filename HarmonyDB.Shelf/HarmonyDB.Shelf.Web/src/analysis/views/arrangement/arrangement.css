@@ -39,9 +39,8 @@
 /* (the line itself is pressed: as thick as a finger can hit, and no thicker than the room between the rows) */
 .ar-second::before { content: ""; position: absolute; inset: -.4em 0 auto; height: .75em; cursor: pointer; }
 
-/* where the words part for a chord: a line where the voice holds the syllable, a hyphen in a word that parts only to make room */
+/* where the words part for a chord: a line inside a word, and where the voice holds its last syllable */
 .ar-gap { display: inline-block; text-align: center; color: var(--muted); }
-.ar-hyphen::before { content: "-"; }
 .ar-line::before { content: ""; display: inline-block; width: 100%; vertical-align: .3em; border-top: 1px solid var(--muted); }
 
 /* a change told: what is written, in one column, and what it is, in the other */
