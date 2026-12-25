@@ -168,6 +168,32 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     font-weight: 650;
     line-height: 1.25rem;
 }
+.key-sign {
+    --key: 1.5rem;
+    --apart: 0.4rem;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--apart);
+}
+.calc-key {
+    display: grid;
+    place-items: center;
+    width: var(--key);
+    height: var(--key);
+    border-radius: 0.4rem;
+    background: var(--surface2);
+}
+.on > .key-sign > .calc-key, .tool:hover > .key-sign > .calc-key {
+    background: var(--page);
+}
+.calc-key svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+}
 @media (hover: hover) {
     .song-tabs button:hover { color: var(--chord); }
     .tool:not(.on):hover { background: var(--surface2); }
@@ -196,6 +222,10 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
         padding: 0.3rem 0;
         font-size: 0.78rem;
         line-height: 1.2;
+    }
+    .key-sign {
+        --key: 1.2rem;
+        --apart: 0.2rem;
     }
     .song-bar.short :is(.song-tabs, .tools) {
         grid-template-columns: none;
@@ -252,6 +282,13 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     width: var(--w0);
     height: calc(var(--name) * var(--kept));
     opacity: calc(1 - 3.5 * var(--gone, 0));
+}
+.glides .key-sign {
+    gap: calc(var(--apart) * var(--kept));
+}
+.glides .calc-key {
+    width: calc(var(--key) * var(--kept));
+    overflow: hidden;
 }
 .tool-tone {
     display: grid;
