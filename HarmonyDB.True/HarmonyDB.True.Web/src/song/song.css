@@ -297,6 +297,33 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     width: calc(var(--key) * var(--kept));
     overflow: hidden;
 }
+/* the arrangement easier: a little yellow among the tools, wholly so once it is chosen */
+.tools > .tool.easier {
+    background: color-mix(in srgb, #ffd02e 28%, transparent);
+    color: var(--ink);
+}
+.tools > .tool.easier.on {
+    background: #ffd02e;
+    color: #2b2100;
+}
+.easier-ways {
+    padding: 0.4rem;
+}
+.easier-ways .ar-tools {
+    flex-direction: column;
+    margin: 0;
+}
+.easier-ways .seg {
+    display: flex;
+}
+.easier-ways .seg button {
+    flex: 1;
+    line-height: 1.2;
+}
+.held-spot {
+    position: fixed;
+    visibility: hidden;
+}
 /* a chord held: yellow, apart from the page's blue; the whole ring is bright at once, and closes in a deeper tone */
 .held-ring, .pop:has(.held-chord) {
     --held: #ffd02e;

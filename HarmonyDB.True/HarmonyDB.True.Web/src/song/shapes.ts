@@ -1,10 +1,10 @@
 // How a chord of a song is taken: on the guitar by the shapes its arrangement writes, on the piano by the notes it writes.
-// Of the arrangement's variants one is chosen, and of the variant's ways to take the chords on the guitar one (a Way).
+// Of the arrangement's variants one is chosen, and of the variant's ways to take the chords on the guitar one (the shelf's Way).
 //
 //   chordAt(arrangement, 'v1', '[!0!]m7', 12.4, view)   // the variant's chord by this data (as the page shows it) nearest to that time
 //   soundingAt(arrangement, variant, chord)             // what another variant has in its place
 //   takenAs(chord, fingering, view)                     // its shape { name, frets }; null: none is written
-//   allTaken(arrangement, way, view)                    // every chord of the song so, one after another
+//   allTaken(variant, fingering, view)                  // every chord of the song so, one after another
 
 import { chordData, chordName } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/view';
 import { orderOf, pitchOf, timeOf, type Arrangement, type Fingering as Taken, type Variant } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/read';
@@ -14,7 +14,7 @@ import type { Fingering } from './Fingerings.tsx';
 export type { Arrangement, Taken, Variant };
 export type Chord = Schemas['SourceV2ArrangementChord'];
 
-export interface Way { instrument: 'guitar' | 'piano'; variant: string; fingering: string | null }
+export type Instrument = 'guitar' | 'piano';
 
 const SAME = 1e-6;
 const asWritten = new RepresentationSettings();
@@ -62,8 +62,8 @@ export const pitchesOf = (chord: Chord, view: RepresentationSettings): number[] 
 
 export interface Listed { name: string; shape: Fingering | null; pitches: number[] }
 
-export function allTaken(arrangement: Arrangement, way: Way, view: RepresentationSettings): Listed[] {
-    const variant = variantOf(arrangement, way.variant), fingering = way.instrument === 'guitar' ? guitarOf(variant, way.fingering) : null;
+/** `fingering`: null on the piano. */
+export function allTaken(variant: Variant, fingering: Taken | null, view: RepresentationSettings): Listed[] {
     const found = new Map<string, Listed>();
     for (const chord of variant.chords) {
         const name = chordName(chord.name, view), shape = fingering && takenAs(chord, fingering, view);

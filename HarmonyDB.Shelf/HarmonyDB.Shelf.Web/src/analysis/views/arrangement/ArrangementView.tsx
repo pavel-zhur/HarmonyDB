@@ -11,7 +11,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useTranslation } from 'react-i18next';
 import { chordData, chordName, chordNameHtml, useChordsView } from '../../../chords/view';
 import { playChord } from '../../../chords/sound';
-import { Seg } from '../../../kit/controls';
 import { Popover } from '../../../kit/Popover';
 import { NodeMark, SheetKey } from '../../../lib/representations';
 import { analysisPlayer, useAnalysisClock } from '../../clock';
@@ -21,6 +20,7 @@ import { useRedraw } from '../../redraw';
 import { Beamed, Facts, Meter, type Fact } from './Facts';
 import { layoutPage, type Fly, type Run } from './layout';
 import { pitchOf, readPage, type Arrangement, type ChangeItem, type Item, type SectionItem, type SyllableItem, type TextItem, type Unit } from './read';
+import { asWritten, chosen, Ways, type Way } from './Ways';
 import './arrangement.css';
 
 /** A chord this much before its time is already the one that sounds, seconds. */
@@ -30,15 +30,12 @@ const DEGREE = 0.62, ROOM = 1;
 /** The room of a key's signature: of its staff alone, and of each sign on it. */
 const STAFF = 2.2, SIGN = 0.7;
 
-export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangement; zoom: number }) {
+/** `way`: how it is read, where the page itself has it chosen; none: it is chosen here. */
+export function ArrangementView({ arrangement, zoom, way: given }: { arrangement: Arrangement; zoom: number; way?: Way }) {
     const { t } = useTranslation();
     const view = useChordsView();
-    const [variantId, setVariant] = useState<string | null>(null);
-    const [fingeringId, setFingering] = useState<string | null>(null);
-    const variant = arrangement.variants.find(one => one.id === variantId) ?? arrangement.variants[0]!;
-    // (a way to take the chords is offered where it has a capo: without one they are written as they sound)
-    const taken = variant.fingerings.filter(one => one.capo || one.capoChanges.length);
-    const fingering = taken.find(one => one.id === fingeringId) ?? null;
+    const [own, setOwn] = useState(asWritten);
+    const { variant, fingering } = chosen(arrangement, given ?? own);
 
     const box = useRef<HTMLDivElement>(null);
     const [columns, setColumns] = useState(0);
@@ -233,13 +230,8 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
 
     return (
         <div className="ar-root">
-            {(arrangement.variants.length > 1 || taken.length > 0) && (
-                <div className="ar-tools">
-                    {arrangement.variants.length > 1 && <Seg value={variant.id} options={arrangement.variants.map(one => [one.id, one.name])} onChange={setVariant} />}
-                    {taken.length > 0 && <Seg value={fingering?.id ?? ''} options={[['', t('analysis.page.asSounds')], ...taken.map((one): [string, string] => [one.id, one.capo ? `${one.name} · ${t('analysis.page.capo', { fret: one.capo })}` : one.name])]} onChange={setFingering} />}
-                </div>
-            )}
-            <div className="ar-page" ref={box} data-variant={variant.id} data-fingering={fingering?.id} onClick={(event: MouseEvent<HTMLDivElement>) => press(event.target)} onKeyDown={onKey}>
+            {!given && <Ways arrangement={arrangement} way={own} onWay={setOwn} />}
+            <div className="ar-page" ref={box} data-variant={variant.id} onClick={(event: MouseEvent<HTMLDivElement>) => press(event.target)} onKeyDown={onKey}>
                 <span className="ar-probe" aria-hidden="true">{'0'.repeat(20)}</span>
                 {rows.map((row, i) => (row.kind === 'blank' ? <div key={i} className="ar-row ar-blank" />
                     : row.kind === 'free' ? <div key={i} className="ar-row ar-free">{row.pieces.map(unit)}</div>

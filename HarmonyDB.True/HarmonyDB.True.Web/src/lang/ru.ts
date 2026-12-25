@@ -57,6 +57,7 @@ const ru: Words = {
     toneHigher: 'Выше на полутон',
     capoLess: 'Капо ниже',
     capoMore: 'Капо выше',
+    easier: 'Проще',
     chordAgain: 'Сыграть ещё раз',
     noShape: 'Аппликатуры нет',
     onGuitar: 'Гитара',

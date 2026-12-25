@@ -7,6 +7,8 @@
 //                                                                         tone={1}: semitones from the recording's key, for
 //                                                                         the score and the notes (the names of the chords
 //                                                                         are as the chords' view says: chords/view.tsx)
+//                                                                         way={…}: how the arrangement is read, where
+//                                                                         the page has it chosen itself (Ways.tsx)
 //   hasView(analysis, piece)     which views the analysis has something for
 
 import { Component, lazy, Suspense, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
@@ -22,6 +24,7 @@ import { GridView } from './views/GridView';
 import { IRealView } from './views/IRealView';
 import { BandView } from './views/BandView';
 import { bandChartOf } from './views/band';
+import type { Way } from './views/arrangement/Ways';
 import './analysis.css';
 
 // the larger views (the score's engraver, the lead sheet with its music font, the notes) are loaded when their tab is
@@ -66,8 +69,8 @@ export function useViewSound(name: ViewName): void {
     useEffect(() => { if (can) player.setView(row); }, [name, row, can]);
 }
 
-export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1, tone = 0 }: {
-    name: Exclude<ViewName, 'text'>; analysis: Analysis; piece: Piece; chordsId: string; share?: string | null; zoom?: number; tone?: number;
+export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1, tone = 0, way }: {
+    name: Exclude<ViewName, 'text'>; analysis: Analysis; piece: Piece; chordsId: string; share?: string | null; zoom?: number; tone?: number; way?: Way;
 }) {
     const { t } = useTranslation();
     const { content, header } = analysis, paper = useOnPaper();
@@ -78,7 +81,7 @@ export function AnalysisView({ name, analysis, piece, chordsId, share, zoom = 1,
             <Suspense fallback={<p className="loading">{t('common.loading')}</p>}>
                 <div className="an-view" style={{ '--z': zoom } as CSSProperties}>
                     {name === 'time' && (paper ? <TimePaper piece={piece} /> : <TimeView piece={piece} />)}
-                    {name === 'arrangement' && content?.arrangement && <ArrangementView arrangement={content.arrangement} zoom={zoom} />}
+                    {name === 'arrangement' && content?.arrangement && <ArrangementView arrangement={content.arrangement} zoom={zoom} way={way} />}
                     {name === 'grid' && <GridView piece={piece} zoom={zoom} />}
                     {name === 'lead' && <LeadView piece={piece} lyrics={content?.lyrics ?? null} arrangement={content?.arrangement ?? null} zoom={zoom} />}
                     {name === 'ireal' && <IRealView piece={piece} link={content?.chart?.iReal ?? null} title={header?.title ?? ''} artists={header?.artists ?? []} zoom={zoom} />}

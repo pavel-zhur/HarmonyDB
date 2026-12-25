@@ -61,6 +61,7 @@ const en = {
     toneHigher: 'A semitone higher',
     capoLess: 'Capo lower',
     capoMore: 'Capo higher',
+    easier: 'Easier',
     chordAgain: 'Play it again',
     noShape: 'No fingering',
     onGuitar: 'Guitar',

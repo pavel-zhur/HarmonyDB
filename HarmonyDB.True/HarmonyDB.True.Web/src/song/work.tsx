@@ -2,7 +2,7 @@
 // the page is shown (SongPage.tsx). They say their words through the shelf's dictionary, read the analysis through its
 // client, and are given both here.
 
-import { useEffect, type ReactNode, type RefObject } from 'react';
+import { useEffect, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { i18n } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/i18n';
@@ -18,11 +18,13 @@ import { pieceOf } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/ana
 import { irealShown } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/IRealView';
 import { useAnalysisPiece } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/useAnalysisPiece';
 import { useFollowLit } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/follow';
+import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/Ways';
 import { Toaster } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Toaster';
 import type { NoteAlteration } from '../shelf.ts';
 import { language } from '../words.ts';
 import { Commentary, commentaryQuery, toldIn } from './Commentary.tsx';
 import { chordsJson, chordsScore, type About } from './chordFiles.ts';
+import { Easier as EasierButton } from './Easier.tsx';
 import { Held as HeldChord } from './Held.tsx';
 import { midi } from './midi.ts';
 import type { View as Seen } from './views.ts';
@@ -38,8 +40,13 @@ function Shelf({ children }: { children: ReactNode }) {
 }
 
 /** A chord of the view held down (Held.tsx). */
-export function Held(props: { chordsId: string; view: string; box: RefObject<HTMLElement | null> }) {
+export function Held(props: ComponentProps<typeof HeldChord>) {
     return <QueryClientProvider client={queryClient}><HeldChord {...props} /></QueryClientProvider>;
+}
+
+/** The arrangement's variants and the ways to take its chords, behind a button (Easier.tsx). */
+export function Easier(props: ComponentProps<typeof EasierButton>) {
+    return <Shelf><EasierButton {...props} /></Shelf>;
 }
 
 export function playFrom(seconds: number): void {
@@ -82,16 +89,16 @@ function Followed({ view, box }: { view: Exclude<Seen, 'commentary'>; box: RefOb
 
 /** `told`: the language chosen for what is told of the song; null: the page's. */
 export function View({ name, told, onTold, ...rest }: {
-    name: Exclude<Seen, 'text'>; chordsId: string; zoom: number; tone: number; told: string | null; onTold: (language: string) => void; waiting: ReactNode; failed: ReactNode;
+    name: Exclude<Seen, 'text'>; chordsId: string; zoom: number; tone: number; way: Way; told: string | null; onTold: (language: string) => void; waiting: ReactNode; failed: ReactNode;
 }) {
     return <Shelf>{name === 'commentary' ? <Commentary {...rest} chosen={told} onChoose={onTold} /> : <Read name={name} {...rest} />}</Shelf>;
 }
 
-function Read({ name, chordsId, zoom, tone, waiting, failed }: { name: Exclude<Seen, 'text' | 'commentary'>; chordsId: string; zoom: number; tone: number; waiting: ReactNode; failed: ReactNode }) {
+function Read({ name, chordsId, zoom, tone, way, waiting, failed }: { name: Exclude<Seen, 'text' | 'commentary'>; chordsId: string; zoom: number; tone: number; way: Way; waiting: ReactNode; failed: ReactNode }) {
     const { analysis, piece } = useAnalysisPiece(chordsId);
     if (analysis.isError) return failed;
     if (!analysis.data || !piece) return waiting;
-    return <AnalysisView name={name} analysis={analysis.data} piece={piece} chordsId={chordsId} zoom={zoom} tone={tone} />;
+    return <AnalysisView name={name} analysis={analysis.data} piece={piece} chordsId={chordsId} zoom={zoom} tone={tone} way={way} />;
 }
 
 /** The files of the recording: its instruments apart. */
