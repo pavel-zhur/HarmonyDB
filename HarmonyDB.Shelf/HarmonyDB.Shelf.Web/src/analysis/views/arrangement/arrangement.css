@@ -20,7 +20,12 @@
 .ar-still:not(.now) { opacity: .5; }
 
 .ar-heading { font-weight: 700; }
-.ar-change { padding: 0 .5ch; border-left: 2px solid var(--here); color: var(--here); font: 600 .8em var(--mono); }
+.ar-change { color: var(--here); font: 600 .8em var(--mono); }
+/* (the staff is taller than its line: the line keeps its height, the row makes room) */
+.ar-staff { margin-right: .8ch; font-size: 1.5em; }
+.ar-staff svg { position: relative; top: -.1em; margin-block: -1em; }
+.ar-over:has(.ar-staff) { margin-block: .55em .5em; }
+.ar-free:has(.ar-staff) { padding-block: .55em .5em; }
 .ar-said { color: var(--muted); }
 .ar-pale { opacity: .55; }
 .ar-bold { font-weight: 700; }

@@ -13,6 +13,7 @@ import { chordData, chordName, chordNameHtml, useChordsView } from '../../../cho
 import { playChord } from '../../../chords/sound';
 import { Seg } from '../../../kit/controls';
 import { Popover } from '../../../kit/Popover';
+import { NodeMark, SheetKey } from '../../../lib/representations';
 import { analysisPlayer, useAnalysisClock } from '../../clock';
 import { shownKey, tempoMark } from '../../marks';
 import { onPaper } from '../../paper';
@@ -26,6 +27,8 @@ import './arrangement.css';
 const EARLY = 0.02;
 /** A degree's and a change's size against the words', and the room around them, in columns. */
 const DEGREE = 0.62, CHANGE = 0.8, ROOM = 1;
+/** The room of a key's signature: of its staff alone, and of each sign on it. */
+const STAFF = 2.2, SIGN = 0.7;
 
 const NATURAL: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const pitchOf = (note: string) => {
@@ -55,9 +58,10 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
     /** The chords' settings behind a capo: named as they are taken. */
     const behind = useCallback((capo: number) => (capo ? view.with({ transpose: ((view.transpose - capo) % 12 + 18) % 12 - 6 }) : view), [view]);
 
-    /** What changes: `short` on the page, `told` at a tap. */
-    const changeWords = useCallback((change: ChangeItem): { short: string[]; told: Fact[] } => {
+    /** What changes: `short` on the page, after the key's signature on its `staff`; `told` at a tap. */
+    const changeWords = useCallback((change: ChangeItem): { short: string[]; told: Fact[]; staff: { html: string; columns: number } | null } => {
         const short: string[] = [], told: Fact[] = [];
+        let staff: { html: string; columns: number } | null = null;
         const say = (written: string, words: string, value?: ReactNode) => {
             short.push(written);
             told.push({ value, words });
@@ -65,6 +69,8 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         if (change.key) {
             const key = shownKey(change.key, behind(change.behind));
             say(key, t('analysis.page.keySaid'), key);
+            const parsed = SheetKey.parse(key), html = NodeMark.signatureHtml(parsed);
+            if (html) staff = { html, columns: STAFF + SIGN * Math.abs(parsed.signature) };
         } else if (change.key !== undefined) say(t('analysis.noKey'), t('analysis.noKey'));
         if (change.meter === 'free') say(t('analysis.free'), t('analysis.free'));
         else if (change.meter) say(change.meter, t('analysis.page.meterSaid'), <Meter of={change.meter} />);
@@ -77,7 +83,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         if (change.fade) say(t('analysis.page.fade'), t('analysis.page.fadeSaid'));
         if (change.capo) say(t('analysis.page.capo', { fret: change.capo }), t('analysis.page.capoSaid'), change.capo);
         else if (change.capo !== null) say(t('analysis.page.noCapo'), t('analysis.page.noCapo'));
-        return { short, told };
+        return { short, told, staff };
     }, [behind, t]);
 
     const shownChord = useCallback((item: Extract<Item, { kind: 'chord' }>) => {
@@ -91,7 +97,10 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
     const rows = useMemo(() => {
         const span = (item: Item): number => {
             if (item.kind === 'text') return Array.from(item.text.trim()).length;
-            if (item.kind === 'change') return Math.ceil(changeWords(item).short.join(' · ').length * CHANGE + ROOM);
+            if (item.kind === 'change') {
+                const { short, staff } = changeWords(item);
+                return Math.ceil(short.join(' · ').length * CHANGE + ROOM + (staff ? staff.columns : 0));
+            }
             const { text, degree } = shownChord(item);
             return Array.from(text).length + (degree ? Math.ceil(degree.length * DEGREE + 0.3) : 0);
         };
@@ -172,8 +181,8 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
     const styles = (item: TextItem | SyllableItem) => item.style.map(one => `ar-${one}`);
 
     const change = (item: ChangeItem, key: number, col?: number) => {
-        const { short, told: facts } = changeWords(item);
-        return <span key={key} className={item.unimportant ? 'ar-change ar-pale' : 'ar-change'} style={col === undefined ? undefined : { left: `${col}ch` }} {...pressed(item.time)} {...tells(short, { facts })}>{short.join(' · ')}</span>;
+        const { short, told: facts, staff } = changeWords(item);
+        return <span key={key} className={item.unimportant ? 'ar-change ar-pale' : 'ar-change'} style={col === undefined ? undefined : { left: `${col}ch` }} {...pressed(item.time)} {...tells(short, { facts })}>{staff && <span className="ar-staff" dangerouslySetInnerHTML={{ __html: staff.html }} />}{short.join(' · ')}</span>;
     };
     const fly = ({ col, item }: Fly, key: number) => {
         if (item.kind === 'change') return <span key={key} className="ar-fly" style={{ left: `${col}ch` }}>{change(item, 0)}</span>;

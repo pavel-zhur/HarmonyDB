@@ -98,9 +98,13 @@ export class NodeMark extends NodeBase {
         const name = htmlEncode(key.name)!;
         const start = `<span class='sheet-mark-key' data-key='${htmlAttributeEncode(key.name)}'>`;
 
-        // A key of more than seven sharps or flats, as it is named, has no signature: its name alone.
-        if (!key.hasSignature)
-            return `${start}<span class='sheet-mark-key-name'>${name}</span></span>`;
+        const staff = NodeMark.signatureHtml(key);
+        return `${start}${staff === null ? '' : `${staff} `}<span class='sheet-mark-key-name'>${name}</span></span>`;
+    }
+
+    /** The key's signature on a piece of staff; null: a key of more than seven sharps or flats, as it is named, has none. */
+    static signatureHtml(key: SheetKey): string | null {
+        if (!key.hasSignature) return null;
 
         const signature = key.signature;
         const steps = signature >= 0 ? SharpSteps : FlatSteps;
@@ -117,7 +121,7 @@ export class NodeMark extends NodeBase {
         }
 
         // The staff is as tall as a line of text and a half; the signs stand out of it above and below.
-        return `${start}${svg(0, -18, width, 62, 2.1, content.toString())} <span class='sheet-mark-key-name'>${name}</span></span>`;
+        return svg(0, -18, width, 62, 2.1, content.toString());
     }
 
     private static sharpSign(x: number, y: number): string {
