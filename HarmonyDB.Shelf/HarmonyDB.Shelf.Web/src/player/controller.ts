@@ -79,8 +79,8 @@ export interface PlayerState {
     /** the separate instruments the source has */
     stems: MediaStem[];
     byStems: boolean;
-    /** while the instruments are being made ready: how many are */
-    stemsLoading: { done: number; total: number } | null;
+    /** while the instruments are being made ready: how far each is, 0…1 (1: ready) */
+    stemsLoading: Partial<Record<MediaStem, number>> | null;
     stemsReady: boolean;
     mix: Record<RowName, MixRow>;
     solo: MediaStem | null;
@@ -157,6 +157,9 @@ const initial: PlayerState = {
 const partLane = (name: 'notes' | 'score', index: number) => `${name} ${index}`;
 
 const sourceKey = (source: PlayerSource) => (source.kind === 'analysis' ? `a:${source.chordsId}:${source.share ?? ''}` : `t:${source.track.service}:${source.track.id}`);
+
+/** Of making an instrument ready, the part that is its file's coming; the rest is its decoding. */
+const COMING = 0.9;
 
 /** An address is asked for anew this long before it expires. */
 const EXPIRY_MARGIN_MS = 60_000;
@@ -706,17 +709,17 @@ class PlayerController {
         try {
             if (Date.now() > this.expiresAt - EXPIRY_MARGIN_MS) await this.freshMedia();
             if (!current()) return;
-            const total = this.stemUrls.length;
-            this.set({ stemsLoading: { done: 0, total }, stemsReady: false });
+            this.set({ stemsLoading: Object.fromEntries(this.stemUrls.map(({ stem }) => [stem, 0])), stemsReady: false });
+            const far = (stem: MediaStem, part: number) => { if (current()) this.set({ stemsLoading: { ...this.state.stemsLoading, [stem]: part } }); };
             const sound = await this.getSound();
-            const files = this.stemUrls.map(({ url }) => fetchBytes(url));
+            const files = this.stemUrls.map(({ stem, url }) => fetchBytes(url, come => far(stem, come * COMING)));
             files.forEach(file => file.catch(() => undefined));
             const stems: Stem[] = [];
             for (const [i, { stem }] of this.stemUrls.entries()) {
                 const buffer = await sound.decode(await files[i]!);
                 if (!current()) return;
                 stems.push({ name: stem, buffer, unpitched: stem === 'drums' });
-                this.set({ stemsLoading: { done: stems.length, total } });
+                far(stem, 1);
             }
             // (they go with the decoded recording: the stream hands over first)
             await this.decoded?.catch(() => undefined);
