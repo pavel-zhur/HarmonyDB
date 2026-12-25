@@ -128,7 +128,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     const sheet = useMemo(() => sheetOf(chords.arrangement, way, fret => t('capoOn', { fret: fret + shown.capo })), [chords, way, shown.capo, t]);
     const settings = useMemo(() => settingsOf(shown), [shown]);
     const [view, setView] = useState<View>('arrangement');
-    const offered = useMemo(() => views.filter(one => one !== 'commentary' || chords.told), [chords]);
+    const offered = useMemo(() => views.filter(one => (one === 'commentary' ? chords.told : one === 'tabs' ? chords.score : true)), [chords]);
     // the language what is told of the song is read in; null: the page's
     const [told, setTold] = useState<string | null>(null);
     // what the chords held down are shown on, for any song
@@ -181,7 +181,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
         <ChordsViewProvider value={settings}>
             <div className="song-top" ref={mark} />
             <div className="song-above"><div className="song-bar" ref={bar} data-stays-above>
-                <div className="song-tabs" role="tablist" aria-label={t('views')}>
+                <div className="song-views" role="tablist" aria-label={t('views')}>
                     {offered.map(one => (
                         <button type="button" key={one} role="tab" aria-selected={one === view} aria-label={t(`view_${one}`)} title={t(`view_${one}`)}
                             onClick={() => open(one)}><Sign of={one} /><span className="named">{t(`view_${one}`)}</span></button>
@@ -189,7 +189,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                 </div>
                 <Tools shown={shown} onShow={show} capo={capo} onCapo={setCapo} tonality={chords.key}
                     own={work && <>
-                        {view !== 'score' && view !== 'commentary' && <work.Easier chordsId={chords.id} way={way} onWay={takeWay} elsewhere={elsewhere} listed={listed} onList={list}
+                        {view !== 'score' && view !== 'tabs' && view !== 'commentary' && <work.Easier chordsId={chords.id} way={way} onWay={takeWay} elsewhere={elsewhere} listed={listed} onList={list}
                             instrument={instrument} onInstrument={take} label={t('easier')} listLabel={t('listAllShapes')} instruments={[['guitar', t('onGuitar')], ['piano', t('onPiano')]]} />}
                         {view === 'lead' && <work.LeadWriting chordsId={chords.id} way={way} writing={writing} onWriting={write} label={t('leadNotes')} />}
                         {view === 'score' && <work.ScoreParts chordsId={chords.id} hidden={hiddenParts} onHidden={setHiddenParts} label={t('scoreParts')} />}
@@ -202,7 +202,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                 {seen === 'arrangement'
                     ? <ArrangementPage arrangement={chords.arrangement} zoom={zoom} way={way} columns={drawnColumns()} Following={work?.Sounds}
                         onPress={thing => (work ? work.pressed(thing) : setWanted(Number(thing.getAttribute('data-t'))))} />
-                    : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} way={way} writing={writing} hiddenParts={hiddenParts} told={told} onTold={setTold} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
+                    : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} way={way} writing={writing} hiddenParts={hiddenParts} pageCapo={{ fret: capo, put: setCapo }} told={told} onTold={setTold} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
                 {/* (a piece without words states no language) */}
                 {seen === 'arrangement' && song.language && <Plain song={song} chords={chords} sheet={sheet} shown={shown} way={way} />}
             </section>

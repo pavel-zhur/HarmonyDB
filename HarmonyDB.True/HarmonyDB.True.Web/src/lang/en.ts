@@ -52,6 +52,7 @@ const en = {
     view_ireal: 'iReal Pro',
     view_band: 'Band chart',
     view_score: 'Score',
+    view_tabs: 'Tabs',
     view_commentary: 'Notes',
     viewLoading: 'Loading…',
     views: 'Views',

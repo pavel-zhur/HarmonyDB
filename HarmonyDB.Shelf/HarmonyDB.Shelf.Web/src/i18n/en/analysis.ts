@@ -2,7 +2,7 @@
 
 export const analysis = {
     analysis: {
-        views: { text: 'Text', arrangement: 'Lyrics + Chords', time: 'Chords', grid: 'Grid', lead: 'Lead sheet', ireal: 'iReal Pro', band: 'Band chart', score: 'Score', notes: 'Notes' },
+        views: { text: 'Text', arrangement: 'Lyrics + Chords', time: 'Chords', grid: 'Grid', lead: 'Lead sheet', ireal: 'iReal Pro', band: 'Band chart', score: 'Score', tabs: 'Tabs', notes: 'Notes' },
         hint: {
             ours: 'An analysis of this recording.',
             wrong: 'Wrong somewhere?',
@@ -69,6 +69,11 @@ export const analysis = {
                 tambourine: 'Tambourine', shaker: 'Shaker', cowbell: 'Cowbell', highTom: 'High tom', midTom: 'Mid tom',
                 snare: 'Snare', sideStick: 'Side stick', clap: 'Clap', lowTom: 'Low tom', kick: 'Kick', percussion: 'Percussion',
             },
+        },
+        tabs: {
+            placed: 'The frets are worked out automatically',
+            none: 'This score has no guitar and no bass.', tuning: 'Tuning', usual: 'standard', capo: 'Capo', noCapo: 'none', notes: 'With notes', words: 'With the voice and words',
+            lost_one: '{{count}} note does not fit on the neck and is left out', lost_other: '{{count}} notes do not fit on the neck and are left out',
         },
         scoreNoTimes: 'The score has no times on the recording: it is drawn, not followed.',
         scoreFailed: 'The score could not be drawn.',

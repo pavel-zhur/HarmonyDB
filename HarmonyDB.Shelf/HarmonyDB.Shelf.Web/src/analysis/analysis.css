@@ -137,6 +137,11 @@
 
 /* the score */
 .an-scorev .chips { margin-bottom: 8px; }
+.an-tabsgap { width: 10px; }
+.an-tabsneck { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 10px 0; font-size: 14px; }
+.an-tabsneck select { font: inherit; font-weight: 600; padding: 3px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; }
+.an-tabsneck .on select { border-color: var(--accent); color: var(--accent); }
+:root[data-paper] .an-tabsneck select { appearance: none; border: 0; padding: 0; }
 .an-scorebox { position: relative; overflow-x: auto; background: var(--surface); border-radius: 8px; }
 .an-scorehost svg { display: block; }
 .an-smeasure { position: absolute; cursor: pointer; border-radius: 4px; }

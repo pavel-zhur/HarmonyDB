@@ -97,7 +97,7 @@ function Followed({ view, box }: { view: Exclude<Seen, 'commentary'>; box: RefOb
     return <Sounding view={view} />;
 }
 
-interface Reading { chordsId: string; zoom: number; tone: number; way: Way; writing: Writing; hiddenParts: ReadonlySet<number>; waiting: ReactNode; failed: ReactNode }
+interface Reading { chordsId: string; zoom: number; tone: number; way: Way; writing: Writing; hiddenParts: ReadonlySet<number>; pageCapo: { fret: number; put: (fret: number) => void }; waiting: ReactNode; failed: ReactNode }
 
 /** `told`: the language chosen for what is told of the song; null: the page's. */
 export function View({ name, told, onTold, ...rest }: {

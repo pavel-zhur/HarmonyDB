@@ -48,6 +48,7 @@ const ru: Words = {
     view_ireal: 'iReal Pro',
     view_band: 'Бэнд-чарт',
     view_score: 'Партитура',
+    view_tabs: 'Табы',
     view_commentary: 'Заметки',
     viewLoading: 'Загружается…',
     views: 'Виды',

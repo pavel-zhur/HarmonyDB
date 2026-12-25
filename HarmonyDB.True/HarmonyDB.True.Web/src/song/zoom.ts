@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 
 const LEAST = 0.5, MOST = 3;
 /** Drawn anew only when the fingers leave. */
-const SLOW = new Set(['score', 'lead']);
+const SLOW = new Set(['score', 'tabs', 'lead']);
 /** The time line stretches in time, by itself. */
 const OWN = new Set(['time']);
 /** What a finger may be on: it keeps its place on the screen. */

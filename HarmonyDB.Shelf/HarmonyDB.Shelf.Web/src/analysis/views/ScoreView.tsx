@@ -15,7 +15,7 @@ import { movedScore } from '../moved';
 import { chordData, useChordsView } from '../../chords/view';
 import { RepresentationSettings } from '../../lib/representations';
 import { shareIn, timeIn } from '../head';
-import { doubleSigns, freeTime, placeHarmonies, staffPlaces, teachEngraver } from './score/engraving';
+import { doubleSigns, freeTime, placeHarmonies, staffPlaces, teachEngraver, writeTabs } from './score/engraving';
 import { placeOf, stopsOf, type Stop } from './score/places';
 
 /** A chord's name read as it is. */
@@ -45,15 +45,22 @@ function namedScore(xml: string, names: readonly string[]): string {
  * `tone`: semitones from the recording's key it is written in. `excerpt`: it is a few bars standing in a text, the first of
  * this number: no parts to choose from, and nothing said of its times.
  */
-/** `hiddenParts`: the parts not shown, where the page has them chosen itself. */
-export default function ScoreView({ score, zoom, tone, excerpt, hiddenParts }: { score: Score; zoom: number; tone: number; excerpt?: number; hiddenParts?: ReadonlySet<number> }) {
+/**
+ * `hiddenParts`: the parts not shown, where the page has them chosen itself. `rewrite`: the score written otherwise before
+ * it is drawn, bar for bar (tabs/tabs.ts).
+ */
+export default function ScoreView({ score, zoom, tone, excerpt, hiddenParts, rewrite }: { score: Score; zoom: number; tone: number; excerpt?: number; hiddenParts?: ReadonlySet<number>; rewrite?: (xml: string) => string }) {
     const { t } = useTranslation();
     const host = useRef<HTMLDivElement>(null);
     const osmd = useRef<OpenSheetMusicDisplay | null>(null);
     const partName = usePartName();
     const { alteration } = useChordsView();
     const names = useMemo(() => scorePartNames(score.musicXml, partName), [score, partName]);
-    const xml = useMemo(() => namedScore(movedScore(score.musicXml, tone, alteration), names), [score, names, tone, alteration]);
+    const [xml, setXml] = useState<string | null>(null);
+    useEffect(() => {
+        const named = namedScore(movedScore(score.musicXml, tone, alteration), names);
+        setXml(rewrite ? rewrite(named) : named);
+    }, [score, names, tone, alteration, rewrite]);
     const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
     const hidden = hiddenParts ?? chosen;
     const [boxes, setBoxes] = useState<Box[]>([]);
@@ -72,6 +79,8 @@ export default function ScoreView({ score, zoom, tone, excerpt, hiddenParts }: {
         const ink = getComputedStyle(el).getPropertyValue('--ink').trim();
         engraver.setOptions({
             defaultColorMusic: ink, defaultColorNotehead: ink, defaultColorStem: ink, defaultColorRest: ink, defaultColorLabel: ink, defaultColorTitle: ink,
+            // (the numbers of a tab stand on patches of it, over the strings)
+            ...rewrite && { pageBackgroundColor: getComputedStyle(el).getPropertyValue('--surface').trim() },
         });
         if (paper && excerpt === undefined) engraver.setCustomPageFormat(PAPER.width, PAPER.height);
         else engraver.setPageFormat('Endless');
@@ -104,11 +113,11 @@ export default function ScoreView({ score, zoom, tone, excerpt, hiddenParts }: {
             const next = placed[i + 1];
             return next?.stops.length && next.left > box.left ? { ...box, stops: [...box.stops.slice(0, -1), { at: 1, x: next.left + next.stops[0]!.x - box.left }] } : box;
         }));
-    }, [hidden, zoom, paper, excerpt]);
+    }, [hidden, zoom, paper, excerpt, rewrite]);
 
     useEffect(() => {
         const el = host.current;
-        if (!el) return;
+        if (!el || xml === null) return;
         teachEngraver();
         setState('loading');
         // every bar drawn as a measure of its own (no rests of many bars gathered into one): measure i is bar i
@@ -117,6 +126,7 @@ export default function ScoreView({ score, zoom, tone, excerpt, hiddenParts }: {
             autoGenerateMultipleRestMeasuresFromRestMeasures: false,
         });
         doubleSigns(engraver);
+        if (rewrite) writeTabs(engraver);
         osmd.current = engraver;
         let alive = true;
         engraver.load(xml).then(() => {

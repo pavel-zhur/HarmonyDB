@@ -32,7 +32,7 @@ export function beatLengths(timeSignature: string, count: number): number[] {
 }
 
 /** Where a place in a bar (quarters from its start) is on the recording. */
-function placing(beats: readonly number[], end: number, lengths: readonly number[]): (quarters: number) => number {
+export function placing(beats: readonly number[], end: number, lengths: readonly number[]): (quarters: number) => number {
     return quarters => {
         let left = quarters;
         for (let i = 0; i < beats.length; i++) {

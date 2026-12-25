@@ -119,7 +119,7 @@ export function Held({ chordsId, view, box, way, onWay, elsewhere, instrument, o
             {listed && OF_CHORDS.has(view) && <AllTaken chordsId={chordsId} way={way} elsewhere={elsewhere} instrument={instrument} onClose={() => onList(false)} />}
             {held && createPortal(<span ref={setSpot} className="held-spot" style={held.spot} />, document.getElementById('root')!)}
             <Popover anchor={held && spot} onClose={close} width={250} label={held?.name}>
-                {held && <TakenChord held={held} chordsId={chordsId} way={way} onWay={onWay} elsewhere={elsewhere} instrument={instrument} onInstrument={onInstrument} listed={listed} onList={view === 'lead' || view === 'score' ? null : onList} />}
+                {held && <TakenChord held={held} chordsId={chordsId} way={way} onWay={onWay} elsewhere={elsewhere} instrument={instrument} onInstrument={onInstrument} listed={listed} onList={view === 'lead' || view === 'score' || view === 'tabs' ? null : onList} />}
             </Popover>
         </>
     );

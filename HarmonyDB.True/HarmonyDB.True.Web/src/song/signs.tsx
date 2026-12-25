@@ -12,6 +12,7 @@ const drawings: Record<View | Tool, string> = {
     ireal: '<path d="M4 5v14M7 5v14M20 5v14M10.5 15.5l6-7" /><circle cx="11" cy="9" r=".8" /><circle cx="16" cy="15" r=".8" />',
     band: '<path d="M3 6h3M3 12h3M3 18h3" /><rect x="9" y="4" width="12" height="4" rx="1" /><rect x="9" y="10" width="7" height="4" rx="1" /><rect x="12" y="16" width="9" height="4" rx="1" />',
     score: '<path d="M9 17.5V5l10-2v12.5M9 9l10-2" /><ellipse cx="6.5" cy="17.5" rx="2.5" ry="2" /><ellipse cx="16.5" cy="15.5" rx="2.5" ry="2" />',
+    tabs: '<path d="M3 6h2.5M10.5 6H21M3 12h9.5M17.5 12H21M3 18h2.5M10.5 18H21M8 4v4M13.5 10.5h3l-3 3h3M6.5 16.5h3v3h-3z" />',
     commentary: '<path d="M5 4h14v16H5zM8.5 8.5h7M8.5 12h7M8.5 15.5h4" />',
     easier: '<path d="M4 6h16M4 12h11M4 18h6M18 11v8M15 16l3 3 3-3" />',
     // (a chord as it is engraved, by its proportions: it stands out of the box)

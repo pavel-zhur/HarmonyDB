@@ -121,19 +121,19 @@ svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; s
     background: var(--page);
     pointer-events: auto;
 }
-.song-tabs, .tools {
+.song-views, .tools {
     display: flex;
     flex-wrap: wrap;
     gap: 0 0.3rem;
     padding: 0 calc(var(--edge) - 0.7rem);
 }
-.song-tabs {
+.song-views {
     border-bottom: 1px solid var(--rule);
 }
 .tools {
     padding-block: 0.4rem;
 }
-.song-tabs button, .tools > .tool {
+.song-views button, .tools > .tool {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -143,11 +143,11 @@ svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; s
     font-weight: 600;
     color: var(--quiet);
 }
-.song-tabs button {
+.song-views button {
     min-height: 2.9rem;
     border-bottom: 3px solid transparent;
 }
-.song-tabs button[aria-selected='true'] {
+.song-views button[aria-selected='true'] {
     border-color: var(--mark);
     color: var(--ink);
 }
@@ -202,27 +202,27 @@ svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; s
     stroke-linecap: round;
 }
 @media (hover: hover) {
-    .song-tabs button:hover { color: var(--chord); }
+    .song-views button:hover { color: var(--chord); }
     .tool:not(.on):hover { background: var(--surface2); }
 }
 @media (max-width: 68rem) {
-    .song-tabs {
+    .song-views {
         gap: 0;
         padding-inline: calc(var(--edge) - 0.45rem);
     }
-    .song-tabs button {
+    .song-views button {
         padding: 0 0.45rem;
     }
 }
 /* a phone: the names under the pictures, four in a row; scrolled past, the pictures alone, a row of each kind */
 @media (max-width: 44rem) {
-    .song-bar :is(.song-tabs, .tools) {
+    .song-bar :is(.song-views, .tools) {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
         gap: 0.2rem;
         padding-inline: calc(var(--edge) - 0.5rem);
     }
-    .song-bar :is(.song-tabs button, .tools > .tool) {
+    .song-bar :is(.song-views button, .tools > .tool) {
         flex-direction: column;
         gap: 0.15rem;
         min-height: 3.1rem;
@@ -234,7 +234,7 @@ svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; s
         --key: 1.2rem;
         --apart: 0.2rem;
     }
-    .song-bar.short :is(.song-tabs, .tools) {
+    .song-bar.short :is(.song-views, .tools) {
         grid-template-columns: none;
         grid-auto-flow: column;
         grid-auto-columns: minmax(0, 3rem);
@@ -243,7 +243,7 @@ svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; s
         padding-block: 0;
         border: 0;
     }
-    .song-bar.short :is(.song-tabs button, .tools > .tool) {
+    .song-bar.short :is(.song-views button, .tools > .tool) {
         min-height: 2.6rem;
         padding: 0;
     }
@@ -263,7 +263,7 @@ svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; s
     /* (the names, melted, are as wide as they were) */
     overflow: clip;
 }
-.glides :is(.song-tabs, .tools) {
+.glides :is(.song-views, .tools) {
     border: 0;
 }
 .glides::before {
@@ -274,7 +274,7 @@ svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; s
     background: var(--rule);
     opacity: var(--kept);
 }
-.glides :is(.song-tabs button, .tools > .tool) {
+.glides :is(.song-views button, .tools > .tool) {
     position: absolute;
     left: calc(var(--x0) * var(--aside) + var(--x1) * (1 - var(--aside)));
     top: calc(var(--y0) * var(--kept) + var(--y1) * var(--gone, 0));
