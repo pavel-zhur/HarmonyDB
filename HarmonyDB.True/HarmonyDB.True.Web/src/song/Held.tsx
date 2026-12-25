@@ -16,7 +16,7 @@ import type { Instrument } from './shapes.ts';
 import type { View } from './views.ts';
 
 /** How long until the ring closes, and how long it melts, ms (the ring's own time is in song.css, from here). */
-const CLOSES = 150, MELTS = 50;
+const CLOSES = 300, MELTS = 100;
 /** A finger that has gone this far is not holding, px. */
 const STILL = 12;
 /** The ring's least size, and its room around the chord, px. */
