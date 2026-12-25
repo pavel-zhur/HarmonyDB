@@ -34,3 +34,10 @@
 .ar-gap { display: inline-block; text-align: center; color: var(--muted); }
 .ar-hyphen::before { content: "-"; }
 .ar-line::before { content: ""; display: inline-block; width: 100%; vertical-align: .3em; border-top: 1px solid var(--muted); }
+
+/* what a chord that is not certain may be */
+.ar-doubted { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 8px 12px 12px; }
+.ar-doubted p { flex-basis: 100%; margin: 0; font-size: .85rem; color: var(--muted); }
+.ar-doubted i { margin-right: 10px; font-style: normal; color: var(--muted); }
+.ar-doubted b { font-size: 1.5rem; font-weight: 700; color: var(--chord-ink); }
+.ar-doubted span:first-of-type b { padding: 2px 10px; border-radius: 10px; background: var(--accent-soft); }

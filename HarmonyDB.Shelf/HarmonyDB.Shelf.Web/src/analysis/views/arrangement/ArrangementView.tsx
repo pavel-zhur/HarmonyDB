@@ -1,16 +1,17 @@
 // The page of an arrangement: its words by their syllables with the chords over them, the names of its parts, what
 // changes and the maker's own words, as the maker laid them out; the chords of the variant chosen, taken the way chosen.
 // The syllable and the chord that sound are lit (of two voices, both); a tap on any of them plays from there, and a
-// chord sounds with its own notes.
+// chord sounds with its own notes. A tap on a chord that is not certain tells what else it may be.
 //
 //   read.ts     the page's lines, every thing with its time
 //   layout.ts   the lines on rows of the page's width: where each chord stands, where the words part for it
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { chordData, chordName, chordNameHtml, useChordsView } from '../../../chords/view';
 import { playChord } from '../../../chords/sound';
 import { Seg } from '../../../kit/controls';
+import { Popover } from '../../../kit/Popover';
 import { analysisPlayer, useAnalysisClock } from '../../clock';
 import { shownKey, tempoMark } from '../../marks';
 import { onPaper } from '../../paper';
@@ -133,8 +134,19 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
     const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
         if ((event.key !== 'Enter' && event.key !== ' ') || !(event.target instanceof Element) || !event.target.matches('[data-t]')) return;
         event.preventDefault();
-        press(event.target);
+        event.target.dispatchEvent(new Event('click', { bubbles: true }));
     };
+
+    // ---- a chord that is not certain: what else it may be, told at it
+    const [doubted, setDoubted] = useState<{ anchor: HTMLElement; names: string[] } | null>(null);
+    const undoubt = useCallback(() => setDoubted(null), []);
+    useEffect(undoubt, [rows, undoubt]);
+    useEffect(() => {
+        if (!doubted) return;
+        // (it stands at its chord: the page moved, it is gone)
+        addEventListener('scroll', undoubt, { capture: true });
+        return () => removeEventListener('scroll', undoubt, { capture: true });
+    }, [doubted, undoubt]);
 
     // ---- the rows drawn
     const pressed = (time: number | null) => (time === null ? {} : { 'data-t': time, role: 'button', tabIndex: 0 });
@@ -149,9 +161,11 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         if (item.kind === 'change') return <span key={key} className="ar-fly" style={{ left: `${col}ch` }}>{change(item, 0)}</span>;
         if (item.kind === 'text') return <span key={key} className={['ar-fly', 'ar-said', ...styles(item), item.unimportant ? 'ar-pale' : ''].join(' ')} style={{ left: `${col}ch` }}>{item.text.trim()}</span>;
         const { text, html, degree } = shownChord(item);
-        const title = [item.still && t('analysis.page.still'), relation && t(`analysis.page.relations.${relation}`), doubt(item.unsure?.map(name => chordName(name, behind(item.capo))) ?? null)].filter(Boolean).join('. ');
+        const title = [item.still && t('analysis.page.still'), relation && t(`analysis.page.relations.${relation}`)].filter(Boolean).join('. ');
+        const own = behind(item.capo), names = item.unsure && [item.name, ...item.unsure].map(name => (/^[A-G]/.test(name) ? chordNameHtml(name, own) : name));
         return (
             <span key={key} className={item.still ? 'ar-fly ar-chord ar-still' : 'ar-fly ar-chord'} title={title || undefined} style={{ left: `${col}ch` }} {...pressed(item.time)}
+                {...(names && { 'aria-haspopup': 'dialog' as const, onClick: (event: MouseEvent<HTMLElement>) => { event.stopPropagation(); setDoubted(doubted?.anchor === event.currentTarget ? null : { anchor: event.currentTarget, names }); } })}
                 {...(item.silent ? {} : { 'data-chord': chordData(item.name, behind(item.capo)), 'data-shown': text, 'data-notes': item.notes.join(' ') })}>
                 <span dangerouslySetInnerHTML={{ __html: html }} />{degree && <small className="ar-degree">{degree}</small>}
             </span>
@@ -215,6 +229,14 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
                         </div>
                     )))}
             </div>
+            <Popover anchor={doubted?.anchor ?? null} onClose={undoubt} width={260} label={t('analysis.page.notCertain')}>
+                {doubted && (
+                    <div className="ar-doubted">
+                        <p>{t('analysis.page.notCertain')}</p>
+                        {doubted.names.map((name, k) => <span key={k}>{k > 0 && <i>{t('analysis.page.or')}</i>}<b dangerouslySetInnerHTML={{ __html: name }} /></span>)}
+                    </div>
+                )}
+            </Popover>
         </div>
     );
 }

@@ -165,6 +165,7 @@ export const music = {
             noCapo: 'capo off',
             still: 'Struck before, and still sounds',
             unsure: 'Not certain: or {{others}}',
+            notCertain: 'Not certain which chord', or: 'or',
             second: 'Two voices sing this together',
             swing: { none: 'straight', noneSaid: 'straight rhythm', eighths: 'swing', eighthsSaid: 'swing: the eighths are uneven', sixteenths: 'swing 16', sixteenthsSaid: 'swing: the sixteenths are uneven' },
             slowing: 'rit.', slowingSaid: 'slows down',
