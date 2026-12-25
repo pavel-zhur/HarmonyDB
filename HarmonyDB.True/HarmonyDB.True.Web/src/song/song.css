@@ -620,10 +620,13 @@ svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; s
     stroke: var(--chord);
 }
 
-/* the arrangement, in letters of one width: a chord's place over the words is counted in letters */
+/* the arrangement and its text to copy, in letters of one width: a chord's place over the words is counted in letters */
+.ar-page,
+.song-plain {
+    --mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+}
 .ar-page {
     --z: calc(1.3 * var(--zoom, 1));
-    --mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
     --surface: var(--wash);
     --chord-bg: transparent;
 }
