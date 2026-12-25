@@ -41,7 +41,6 @@ const ru: Words = {
     factTempo: 'темп {{number}}',
     workedOut: 'Разбор от {{when}}',
     workedOutBy: 'Разбор: {{who}}, {{when}}',
-    view_text: 'Текст',
     view_arrangement: 'Аранжировка',
     view_time: 'Таймлайн',
     view_grid: 'Сетка',

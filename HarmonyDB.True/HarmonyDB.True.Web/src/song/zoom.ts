@@ -10,7 +10,7 @@ const SLOW = new Set(['score', 'lead']);
 /** The time line stretches in time, by itself. */
 const OWN = new Set(['time']);
 /** What a finger may be on: it keeps its place on the screen. */
-const PIECES = '.chords-line, .ar-syllable, .ar-chord, .told > *, .an-gbar, .an-irb, .an-bbar, .an-smeasure:not(.told *), .ls-hit';
+const PIECES = '.ar-syllable, .ar-chord, .told > *, .an-gbar, .an-irb, .an-bbar, .an-smeasure:not(.told *), .ls-hit';
 const WHEEL_REST_MS = 250;
 /** A view may come out of its drawing in several steps, this long after one another. */
 const DRAWING_MS = 2000;

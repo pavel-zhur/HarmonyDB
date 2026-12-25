@@ -620,23 +620,12 @@ svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; s
     stroke: var(--chord);
 }
 
-/* the text with chords, in letters of one width: a chord's place over the words is counted in letters */
-.song-text,
+/* the arrangement, in letters of one width: a chord's place over the words is counted in letters */
 .ar-page {
-    --chords-scale: calc(1.3 * var(--zoom, 1));
+    --z: calc(1.3 * var(--zoom, 1));
     --mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
     --surface: var(--wash);
     --chord-bg: transparent;
-}
-/* (the arrangement as large as the text) */
-.ar-page {
-    --z: var(--chords-scale);
-}
-.song-text .sheet {
-    max-width: calc(46rem * max(1, var(--zoom, 1)));
-}
-.song-text .sheet span[data-time] {
-    cursor: pointer;
 }
 
 /* the same as plain text, to be copied: a long line is moved sideways */
@@ -875,7 +864,7 @@ svg.ic { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; s
     margin: 12mm;
 }
 @media print {
-    .an-grow, .an-irr, .an-bpart, .an-trow, .ar-row, .ls-sys, .an-scorehost svg, .sheet .chords-line {
+    .an-grow, .an-irr, .an-bpart, .an-trow, .ar-row, .ls-sys, .an-scorehost svg {
         break-inside: avoid;
     }
     * {

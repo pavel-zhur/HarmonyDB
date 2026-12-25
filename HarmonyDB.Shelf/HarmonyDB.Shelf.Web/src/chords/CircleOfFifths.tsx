@@ -7,6 +7,7 @@ import { ChordType } from '../lib/analysis/Models/ChordType';
 import { Note, RepresentationSettings } from '../lib/representations';
 import { chordDataParser } from './analysis';
 import { playChord } from './sound';
+import './circle.css';
 
 const key = (note: number, chordType: ChordType) => `${note}|${chordType}`;
 

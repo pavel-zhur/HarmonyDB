@@ -5,7 +5,6 @@ import type { View } from './views.ts';
 type Tool = 'easier' | 'notes' | 'parts' | 'degrees' | 'circle' | 'share' | 'download';
 
 const drawings: Record<View | Tool, string> = {
-    text: '<path d="M4 6h3M11 6h4M4 11h16M4 16h3M11 16h5M4 20h13" />',
     arrangement: '<path d="M4 9h16M4 19h16M5 5h3M13 5h4M5 15h4M15 15h3" />',
     time: '<path d="M3 7h9M8 12h10M13 17h8M5.5 3v18" />',
     grid: '<rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M12 4.5v15M3.5 12h17" />',

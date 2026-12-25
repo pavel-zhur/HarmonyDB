@@ -32,16 +32,6 @@
 .sheet .sheet-mark-key-name { font-family: var(--sans); }
 .sheet .sheet-mark-tempo { font-family: var(--sans); }
 
-/* the circle of fifths */
-.cof { max-width: 320px; width: 100%; margin: 0 auto; display: block; }
-.cof text { font: 600 11px var(--sans); fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.cof text.mi { font-size: 9.5px; }
-.cof path { cursor: pointer; stroke: var(--line); }
-.cof .seg0 { fill: var(--surface); }
-.cof .seg1 { fill: var(--surface2); }
-.cof .u { fill: var(--chord-bg); }
-.cof .b { fill: var(--here-soft); }
-
 /* the fingerings of the chord tapped: a window with all of them, or ("Less") a small plate with the first */
 .fing { position: fixed; z-index: 40; right: var(--gr); top: calc(64px + env(safe-area-inset-top, 0px)); width: min(300px, calc(100vw - 32px)); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 8px 10px 10px; }
 .fing .fh { display: flex; align-items: center; gap: 6px; }

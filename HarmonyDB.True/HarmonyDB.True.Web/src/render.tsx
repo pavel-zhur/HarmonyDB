@@ -24,12 +24,12 @@ export interface Drawn {
 await loadWords();
 const handler = createStaticHandler(routes);
 
-/** The page at this address, with all it reads. */
-export async function draw(address: URL): Promise<Drawn> {
+/** The page at this address, with all it reads; `columns`: how wide the reader's page may be, in letters of a song's page. */
+export async function draw(address: URL, columns: number): Promise<Drawn> {
     const context = await handler.query(new Request(address));
     if (context instanceof Response) throw new Error(`${address.pathname}: the routes answered ${context.status} themselves`);
     const router = createStaticRouter(handler.dataRoutes, context);
-    const answers = new Answers();
+    const answers = new Answers({ columns });
 
     // what it reads may show what else it needs (a song, then its chords): until it asks for nothing new
     for (;;) {
@@ -69,8 +69,8 @@ export async function pictured(address: string): Promise<Pictured | null> {
 }
 
 /** The home page's words and small drawings (SVG, with the classes home.css colours): what a song is worked out from, and what comes out. */
-export async function sitePictured(address: URL): Promise<SitePictured> {
-    const { body } = await draw(address);
+export async function sitePictured(address: URL, columns: number): Promise<SitePictured> {
+    const { body } = await draw(address, columns);
     const [taken = '', after = ''] = body.split('class="box claude"'), made = /<ol class="seven">.*?<\/ol>/s.exec(after)?.[0] ?? '';
     const drawings = (html: string) => [...html.matchAll(/<svg class="(?:pic|wave)".*?<\/svg>/gs)].map(([drawing]) => drawing);
     return { says: i18n.t('lead'), taken: drawings(taken), made: drawings(made) };

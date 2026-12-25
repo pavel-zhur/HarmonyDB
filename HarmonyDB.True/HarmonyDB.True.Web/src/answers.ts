@@ -29,6 +29,9 @@ export function drawFrom(others: Answers): void {
     answers = others;
 }
 
+/** How wide the server took the reader's page to be, in letters of a song's page; undefined: no server drew it. */
+export const drawnColumns = () => answers.values['columns'] as number | undefined;
+
 /** What is being read: `undefined` while it is, `'failed'` when it could not be. */
 export function useRead<T>(start: () => Promise<T>, of: string): T | 'failed' | undefined {
     const [, again] = useReducer((times: number) => times + 1, 0);

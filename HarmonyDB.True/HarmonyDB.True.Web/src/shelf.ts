@@ -1,13 +1,12 @@
-// What True takes from the shelf's web (HarmonyDB.Shelf.Web/src) for its pages as the server makes them too: the chord
-// sheet's drawing — the sheet's classes, their making from what the API sends, the styles the chords' places over their words
-// rest on, the light of what sounds — and small pieces of the interface. The player and the other views, a browser's only,
+// What True takes from the shelf's web (HarmonyDB.Shelf.Web/src) for its pages as the server makes them too: the page of an
+// arrangement, the text with chords made of it, and small pieces of the interface. The player and the other views, a browser's only,
 // are taken in song/work.tsx. The image gets the shelf's files from the build context "shelf-web" (docker/Dockerfile).
 
 import type { components, paths } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/api/schema';
-import '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/chords.css';
 
-export { sheetFromApi } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/sheet';
-export { SheetLight, followTime, wordTimeAt } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/time';
+export { ArrangementPage } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/ArrangementPage';
+export { sheetOf } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/sheet';
+export { asWritten } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 export { ChordsViewProvider } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/view';
 export { CircleOfFifths } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/CircleOfFifths';
 export { NodeHtml, RepresentationSettings, SheetKey } from '../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/lib/representations';

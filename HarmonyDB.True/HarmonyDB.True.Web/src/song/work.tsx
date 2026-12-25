@@ -21,8 +21,8 @@ import { useFollowLit } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/sr
 import type { Way } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/wayOf';
 import type { Writing } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/lead/layout';
 import { Toaster } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Toaster';
-import { sheetIn, timelineIn } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/readings';
-import type { NoteAlteration, Schemas } from '../shelf.ts';
+import { timelineOf } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/timeline';
+import type { NoteAlteration } from '../shelf.ts';
 import { language } from '../words.ts';
 import { Commentary, commentaryQuery, toldIn } from './Commentary.tsx';
 import { chordsJson, chordsScore, type About } from './chordFiles.ts';
@@ -60,9 +60,8 @@ export function ScoreParts(props: ComponentProps<typeof PartsTool>) {
     return <Shelf><PartsTool {...props} /></Shelf>;
 }
 
-export function playFrom(seconds: number): void {
-    player.playFrom(seconds);
-}
+/** The arrangement's page with the player: what sounds, and a tap. */
+export { Following as Sounds, pressed } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/analysis/views/arrangement/sounding';
 
 /** `tone`: semitones from the recording's key it is shown and sounds in. `wanted`: where play was asked for before the player was there, seconds; null: it was not. */
 export function Player({ chordsId, title, artists, tone, way, wanted }: { chordsId: string; title: string; artists: string; tone: number; way: Way; wanted: number | null }) {
@@ -84,10 +83,10 @@ export function Player({ chordsId, title, artists, tone, way, wanted }: { chords
 
 /** The open view sounds in the last one's place, and what sounds is kept in sight. */
 export function Following({ view, box }: { view: Seen; box: RefObject<HTMLElement | null> }) {
-    return view === 'commentary' ? <Sounding view="text" /> : <Followed view={view} box={box} />;
+    return view === 'commentary' ? <Sounding view="arrangement" /> : <Followed view={view} box={box} />;
 }
 
-/** (what is told is read at the reader's own pace: the page stays where it is, and sounds as the text with chords) */
+/** (what is told is read at the reader's own pace: the page stays where it is, and sounds as the arrangement) */
 function Sounding({ view }: { view: Exclude<Seen, 'commentary'> }) {
     useViewSound(view);
     return null;
@@ -102,22 +101,16 @@ interface Reading { chordsId: string; zoom: number; tone: number; way: Way; writ
 
 /** `told`: the language chosen for what is told of the song; null: the page's. */
 export function View({ name, told, onTold, ...rest }: {
-    name: Exclude<Seen, 'text'>; told: string | null; onTold: (language: string) => void;
+    name: Exclude<Seen, 'arrangement'>; told: string | null; onTold: (language: string) => void;
 } & Reading) {
     return <Shelf>{name === 'commentary' ? <Commentary {...rest} chosen={told} onChoose={onTold} /> : <Read name={name} {...rest} />}</Shelf>;
 }
 
-function Read({ waiting, failed, ...rest }: { name: Exclude<Seen, 'text' | 'commentary'> } & Reading) {
+function Read({ waiting, failed, ...rest }: { name: Exclude<Seen, 'arrangement' | 'commentary'> } & Reading) {
     const { analysis, piece } = useAnalysisPiece(rest.chordsId, null, rest.way);
     if (analysis.isError) return failed;
     if (!analysis.data || !piece) return waiting;
     return <AnalysisView {...rest} analysis={analysis.data} piece={piece} />;
-}
-
-/** The text with chords, read so. */
-export async function sheetRead(chordsId: string, root: Schemas['NodeHtml'], way: Way) {
-    const arrangement = (await queryClient.fetchQuery(analysisQuery(chordsId))).content?.arrangement;
-    return arrangement ? sheetIn(root, arrangement, way) : root;
 }
 
 /** The files of the recording: its instruments apart. */
@@ -128,8 +121,9 @@ export async function material(chordsId: string, about: About, told: boolean, wa
     const [analysis, commentary] = await Promise.all([queryClient.fetchQuery(analysisQuery(chordsId)), told ? queryClient.fetchQuery(commentaryQuery(chordsId)) : null]);
     const texts = commentary?.content?.commentary?.texts, { content } = analysis, arrangement = content?.arrangement, score = content?.score, times = score?.times;
     // (in the variant chosen, and as it sounds: a capo is for the hands)
-    const timeline = content?.timeline && arrangement ? timelineIn(content.timeline, arrangement, { ...way, fingering: null }) : content?.timeline;
-    const chart = timeline === content?.timeline ? content?.chart : null;
+    const timeline = arrangement ? timelineOf(arrangement, content?.recording?.duration ?? null, { ...way, fingering: null }) : null;
+    // (the chart that came is of the chords as they are written)
+    const chart = way.variant ? null : content?.chart;
     return {
         has: hasView(analysis, null),
         words: content?.lyrics?.lines.some(line => line.start != null) ? content.lyrics : null,

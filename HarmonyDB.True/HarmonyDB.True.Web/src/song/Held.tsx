@@ -1,7 +1,6 @@
 // A chord held down: a ring comes around it, larger than the finger; once it has closed, the chord sounds and
 // how it is taken opens (Taken.tsx). Let go sooner, the ring melts, and the press is the tap it would have been.
-// The chords are found in the view by what they carry: the text's by the sheet's own attribute, the others' by data-chord
-// (with data-shown, the name; data-pitches, the notes it sounds with there) and when they sound.
+// The chords are found in the view by what they carry: data-chord (with data-shown, the name; data-pitches, the notes it sounds with there) and when they sound.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -24,26 +23,20 @@ const STILL = 12;
 const LEAST = 84, AROUND = 44;
 
 /** The views made of the song's chords: they can be listed over them. */
-const OF_CHORDS: ReadonlySet<string> = new Set<View>(['text', 'arrangement', 'time', 'grid', 'lead', 'ireal', 'band']);
+const OF_CHORDS: ReadonlySet<string> = new Set<View>(['arrangement', 'time', 'grid', 'lead', 'ireal', 'band']);
 
 type Pressed = Omit<Chord, 'way'>;
 
 function pressedAt(target: EventTarget | null): Pressed | null {
     // (on the time line a chord is its whole block)
-    const element = target instanceof Element ? target.closest<HTMLElement>('b.chord[chord-data], .an-tch, [data-chord]:not(.an-tch *)') : null;
+    const element = target instanceof Element ? target.closest<HTMLElement>('.an-tch, [data-chord]:not(.an-tch *)') : null;
     const named = element?.matches('.an-tch') ? element.querySelector<HTMLElement>('[data-chord]') : element;
     if (!element || !named) return null;
-    const data = named.getAttribute('data-chord') ?? named.getAttribute('chord-data')!;
+    const data = named.getAttribute('data-chord')!;
     if (!chordDataParser.getNotes(data)) return null;
-    let name = named.getAttribute('data-shown');
-    if (name === null) {
-        const drawn = named.cloneNode(true) as HTMLElement;
-        drawn.querySelector('.chord-degree')?.remove();
-        name = drawn.textContent!;
-    }
     return {
-        element, data, name, recorded: named.getAttribute('data-recorded'), pitches: named.getAttribute('data-pitches')?.split(' ').map(Number) ?? null,
-        time: Number(named.getAttribute('data-at') ?? named.getAttribute('data-time') ?? named.getAttribute('data-t')),
+        element, data, name: named.getAttribute('data-shown')!, recorded: named.getAttribute('data-recorded'), pitches: named.getAttribute('data-pitches')?.split(' ').map(Number) ?? null,
+        time: Number(named.getAttribute('data-at') ?? named.getAttribute('data-t')),
     };
 }
 
