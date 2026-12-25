@@ -2,7 +2,7 @@
 
 export const analysis = {
     analysis: {
-        views: { text: 'Text', arrangement: 'Arrangement', time: 'Chords', grid: 'Grid', lead: 'Lead sheet', ireal: 'iReal Pro', band: 'Band chart', score: 'Score', notes: 'Notes' },
+        views: { text: 'Text', arrangement: 'Lyrics + Chords', time: 'Chords', grid: 'Grid', lead: 'Lead sheet', ireal: 'iReal Pro', band: 'Band chart', score: 'Score', notes: 'Notes' },
         hint: {
             ours: 'An analysis of this recording.',
             wrong: 'Wrong somewhere?',

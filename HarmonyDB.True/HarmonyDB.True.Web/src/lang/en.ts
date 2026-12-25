@@ -45,7 +45,7 @@ const en = {
     factTempo: '{{number}} beats a minute',
     workedOut: 'Worked out on {{when}}',
     workedOutBy: 'Worked out by {{who}}, {{when}}',
-    view_arrangement: 'Arrangement',
+    view_arrangement: 'Lyrics + Chords',
     view_time: 'Timeline',
     view_grid: 'Grid',
     view_lead: 'Lead sheet',
