@@ -27,7 +27,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { ApiError } from '../api/client';
 import { errorText } from '../api/errors';
-import { chordsMedia, trackMedia, type MediaAddress, type MediaStem, type TrackRoute } from '../data/media';
+import { chordsMedia, expiryOf, trackMedia, type MediaAddress, type MediaStem, type TrackRoute } from '../data/media';
 import type { MusicTrack } from '../data/music';
 import { i18n } from '../i18n';
 import { toast } from '../app/toasts';
@@ -356,7 +356,7 @@ class PlayerController {
         const media = await chordsMedia(chordsId, share);
         if (generation !== this.generation) return;
         if (!media.recordingUrl) throw new ApiError(404, 'no_media');
-        this.expiresAt = Date.parse(media.expiresAt);
+        this.expiresAt = expiryOf(media);
         this.stemUrls = stemOrder.flatMap(stem => media.stems.filter(s => s.stem === stem).map(s => ({ stem, url: s.url })));
         this.set({ stems: this.stemUrls.map(s => s.stem), duration: media.durationSeconds ?? 0 });
         this.stream(media.recordingUrl, generation);
@@ -389,7 +389,7 @@ class PlayerController {
     private async openTrack(track: MusicTrack, route: TrackRoute | null, generation: number): Promise<void> {
         const address = await trackMedia(track.service, track.id, 'audio', route);
         if (generation !== this.generation) return;
-        this.expiresAt = Date.parse(address.expiresAt);
+        this.expiresAt = expiryOf(address);
         this.stream(address.url, generation);
         this.set({ duration: (track.durationMs ?? 0) / 1000 });
     }
@@ -470,12 +470,12 @@ class PlayerController {
         const source = this.state.source;
         if (source?.kind === 'track') {
             const address: MediaAddress = await trackMedia(source.track.service, source.track.id, 'audio', source.route);
-            this.expiresAt = Date.parse(address.expiresAt);
+            this.expiresAt = expiryOf(address);
             return address.url;
         }
         if (source?.kind === 'analysis') {
             const media = await chordsMedia(source.chordsId, source.share);
-            this.expiresAt = Date.parse(media.expiresAt);
+            this.expiresAt = expiryOf(media);
             this.stemUrls = stemOrder.flatMap(stem => media.stems.filter(s => s.stem === stem).map(s => ({ stem, url: s.url })));
             return media.recordingUrl ?? null;
         }
@@ -822,7 +822,7 @@ class PlayerController {
         if (source?.kind !== 'track' || !this.state.hasVideo) return;
         if (on && (!this.video || Date.now() > this.videoExpiresAt - EXPIRY_MARGIN_MS)) {
             const address = await trackMedia(source.track.service, source.track.id, 'video', source.route);
-            this.videoExpiresAt = Date.parse(address.expiresAt);
+            this.videoExpiresAt = expiryOf(address);
             if (!this.video) {
                 const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto' });
                 video.addEventListener('playing', () => { this.clipRetried = false; });
@@ -852,7 +852,7 @@ class PlayerController {
         try {
             const address = await trackMedia(source.track.service, source.track.id, 'video', source.route);
             if (generation !== this.generation || this.video !== video) return;
-            this.videoExpiresAt = Date.parse(address.expiresAt);
+            this.videoExpiresAt = expiryOf(address);
             video.src = address.url;
             video.playbackRate = this.state.tempo / 100;
             video.currentTime = this.position();

@@ -135,7 +135,9 @@ public sealed class AnalysesTests : IAsyncLifetime
         Assert.Equal(("maker-1", "pt-BR"), (header.MadeBy, header.Attributes.Language));
 
         var content = await _index.GetContent(Guest, put.Id, [ContentKind.Recording], null);
-        Assert.Equal("recording.mp3", content.Content!.Recording!.Audio.File!.Name);
+        // each file with the version of its bytes, which its ETag tells too
+        Assert.Equal(("recording.mp3", Sha256(recording)), (content.Content!.Recording!.Audio.File!.Name, content.Content.Recording.Audio.File.Version));
+        Assert.Equal(Sha256(bass), content.Content.Recording.Stems.Single().Audio.File!.Version);
 
         // the whole file, a part, the headers alone, a range of another version
         using (var whole = (await _index.GetFile(Guest, put.Id, "recording.mp3", null, false, null, null))!)
@@ -143,7 +145,7 @@ public sealed class AnalysesTests : IAsyncLifetime
             Assert.Equal(200, whole.StatusCode);
             Assert.Equal(recording, await ReadAsync(whole));
             Assert.Equal("audio/mpeg", whole.Headers["Content-Type"].Single());
-            Assert.Equal($"\"{Convert.ToHexString(SHA256.HashData(recording)).ToLowerInvariant()}\"", whole.Headers["ETag"].Single());
+            Assert.Equal($"\"{Sha256(recording)}\"", whole.Headers["ETag"].Single());
         }
 
         using (var part = (await _index.GetFile(Guest, put.Id, "bass.flac", null, false, "bytes=100-199", null))!)
@@ -191,6 +193,7 @@ public sealed class AnalysesTests : IAsyncLifetime
 
         // a file sent again replaces the kept one
         await PutFileAsync(put.Id, "recording.mp3", "audio/mpeg", Bytes(200, 5));
+        Assert.Equal(Sha256(Bytes(200, 5)), (await _index.GetContent(Guest, put.Id, [ContentKind.Recording], null)).Content!.Recording!.Audio.File!.Version);
         Assert.Single(Directory.GetFiles(_folder, "recording.mp3.*", SearchOption.AllDirectories));
         var files = await _write.GetFromJsonAsync<List<AnalysisFileInfo>>($"analyses/{put.Id}/files", SourceV2Json.Options);
         Assert.Equal(200, files!.Single().Bytes);
@@ -296,6 +299,8 @@ public sealed class AnalysesTests : IAsyncLifetime
             ],
         };
     }
+
+    private static string Sha256(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
     private static Content WithFiles(bool stems) => new()
     {

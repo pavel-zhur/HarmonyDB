@@ -168,7 +168,7 @@ public static class IndexTools
             BuiltInPermissions.McpIndex),
 
         new("get_chords_media",
-            "Links (valid minutes, until expiresAt) to play an analysed item's recording, its separate instruments and its " +
+            "Links (valid until expiresAt, lasting when it is null) to play an analysed item's recording, its separate instruments and its " +
             "MIDI notes. Error no_media when it has none.",
             McpToolEffect.Read,
             async (ClaimsPrincipal user, MediaService media, McpAddresses addresses, string chordsId, CancellationToken cancellationToken = default) =>

@@ -1,5 +1,5 @@
-// Sound and video: short-lived signed addresses (/api/media/…), played with Range requests. Every answer says when its
-// addresses expire; the player asks for new ones before that (player/controller.ts).
+// Sound and video: signed addresses (/api/media/…), played with Range requests. An answer says when its addresses
+// expire, if they do; the player asks for new ones before that (player/controller.ts).
 //
 // Asking is not a change: no toast, no sign-in — guests listen too.
 
@@ -10,6 +10,9 @@ import type { MusicService } from './music';
 export type MediaAddress = Schemas['MediaAddress'];
 export type ChordsMedia = Schemas['ChordsMedia'];
 export type MediaStem = Schemas['MediaStem'];
+
+/** When the media's addresses expire, as a time to compare with; those that do not: never. */
+export const expiryOf = (media: MediaAddress | ChordsMedia): number => (media.expiresAt ? Date.parse(media.expiresAt) : Infinity);
 
 /**
  * Where a track's addresses are asked: anywhere (the app), or bound to a song that lists the track among its

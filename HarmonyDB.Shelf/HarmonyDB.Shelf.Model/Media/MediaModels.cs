@@ -66,7 +66,7 @@ public sealed record StemMedia
 
 /// <summary>
 /// The sound of the material of an item of chords (an analysis): the recording it was made from, its separate
-/// instruments, its notes as a MIDI file — whichever it has. All the addresses expire together.
+/// instruments, its notes as a MIDI file — whichever it has.
 /// </summary>
 public sealed record ChordsMedia
 {
@@ -78,5 +78,6 @@ public sealed record ChordsMedia
 
     public string? MidiUrl { get; init; }
 
-    public required DateTimeOffset ExpiresAt { get; init; }
+    /// <summary>When those of the addresses that expire do, all together; null when none does.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
 }

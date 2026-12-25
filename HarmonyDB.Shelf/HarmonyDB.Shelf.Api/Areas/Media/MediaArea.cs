@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 namespace HarmonyDB.Shelf.Api.Areas.Media;
 
 /// <summary>
-/// Sound and video for everyone, guests too: short-lived signed addresses, given for a music service's track or for
+/// Sound and video for everyone, guests too: signed addresses, given for a music service's track or for
 /// the material of an item of chords open to the asker (new addresses are limited per client address), and the
 /// addresses themselves, streamed from the music service with Range by the service account or anonymously.
 /// </summary>

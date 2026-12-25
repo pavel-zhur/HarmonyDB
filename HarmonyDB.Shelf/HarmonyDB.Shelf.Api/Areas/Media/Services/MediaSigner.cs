@@ -27,6 +27,9 @@ public sealed record MediaTarget
     /// <summary>The file's name in its item.</summary>
     public string? Name { get; init; }
 
+    /// <summary>For a file: the version of it the address opens, when its source states one.</summary>
+    public string? Version { get; init; }
+
     /// <summary>For a file: whom it is read for, as they were when the address was made.</summary>
     public Caller? Caller { get; init; }
 
@@ -39,10 +42,11 @@ public sealed record MediaTarget
 }
 
 /// <summary>
-/// Short-lived media addresses: <c>/api/media/{token}</c>, the token being what the address opens, for whom, and when
-/// it expires, sealed (AES-GCM) under a key derived from the key in configuration: nobody can read what is in it (the
-/// caller's subjects and keys, the address the person came by, among it) nor change it. Whoever holds an address may play it until it expires; the
-/// address is given only after the asker was shown the thing.
+/// Media addresses: <c>/api/media/{token}</c>, the token being what the address opens, for whom, and when it expires, if
+/// it does, sealed (AES-GCM) under a key derived from the key in configuration: nobody can read what is in it (the
+/// caller's subjects and keys, the address the person came by, among it) nor change it. The same thing signed again gives
+/// the same address, so that a browser knows what it has kept. Whoever holds an address may play it until it expires;
+/// the address is given only after the asker was shown the thing.
 /// </summary>
 public sealed class MediaSigner(IOptionsMonitor<MediaOptions> options, TimeProvider time)
 {
@@ -57,14 +61,17 @@ public sealed class MediaSigner(IOptionsMonitor<MediaOptions> options, TimeProvi
     public DateTimeOffset NewExpiry()
         => DateTimeOffset.FromUnixTimeSeconds((time.GetUtcNow() + options.CurrentValue.AddressLifetime).ToUnixTimeSeconds());
 
+    /// <param name="target">What the address opens.</param>
+    /// <param name="expiresAt">When it expires; null: never.</param>
     /// <returns>The address.</returns>
-    public string Sign(MediaTarget target, DateTimeOffset expiresAt)
+    public string Sign(MediaTarget target, DateTimeOffset? expiresAt)
     {
-        var plain = JsonSerializer.SerializeToUtf8Bytes(new Payload(target.Kind, target.Service, target.Id, target.Name, target.Caller, target.Address, expiresAt.ToUnixTimeSeconds()), SourceV2Json.Options);
+        var plain = JsonSerializer.SerializeToUtf8Bytes(new Payload(target.Kind, target.Service, target.Id, target.Name, target.Version, target.Caller, target.Address, expiresAt?.ToUnixTimeSeconds()), SourceV2Json.Options);
         var sealedBytes = new byte[NonceSize + plain.Length + TagSize];
         var nonce = sealedBytes.AsSpan(0, NonceSize);
-        RandomNumberGenerator.Fill(nonce);
-        using (var aes = new AesGcm(Key(), TagSize))
+        // of what is sealed, under a key of its own: another nonce for anything else sealed, the same for the same
+        HMACSHA256.HashData(Key("shelf media address nonces"u8), plain).AsSpan(0, NonceSize).CopyTo(nonce);
+        using (var aes = new AesGcm(Key(SealingKey), TagSize))
             aes.Encrypt(nonce, plain, sealedBytes.AsSpan(NonceSize, plain.Length), sealedBytes.AsSpan(NonceSize + plain.Length));
 
         return $"{PathPrefix}{WebEncoders.Base64UrlEncode(sealedBytes)}";
@@ -74,9 +81,9 @@ public sealed class MediaSigner(IOptionsMonitor<MediaOptions> options, TimeProvi
     /// The address's target, when the address was made here and has not expired.
     /// </summary>
     /// <exception cref="ShelfException">404 <c>media_invalid</c>; 410 <c>media_expired</c>.</exception>
-    public (MediaTarget Target, DateTimeOffset ExpiresAt) Verify(string token)
+    public (MediaTarget Target, DateTimeOffset? ExpiresAt) Verify(string token)
     {
-        var key = Key();
+        var key = Key(SealingKey);
         byte[] sealedBytes;
         try
         {
@@ -102,20 +109,22 @@ public sealed class MediaSigner(IOptionsMonitor<MediaOptions> options, TimeProvi
         }
 
         var read = JsonSerializer.Deserialize<Payload>(plain, SourceV2Json.Options)!;
-        var expiresAt = DateTimeOffset.FromUnixTimeSeconds(read.E);
+        DateTimeOffset? expiresAt = read.E is { } seconds ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
         if (expiresAt <= time.GetUtcNow())
             throw new ShelfException(StatusCodes.Status410Gone, MediaErrorCodes.Expired);
 
-        return (new() { Kind = read.K, Service = read.S, Id = read.I, Name = read.N, Caller = read.C, Address = read.A }, expiresAt);
+        return (new() { Kind = read.K, Service = read.S, Id = read.I, Name = read.N, Version = read.V, Caller = read.C, Address = read.A }, expiresAt);
     }
 
     /// <summary>
-    /// The key the addresses are sealed with: derived from the configured one, for this use only.
+    /// A key derived from the configured one, for one use only.
     /// </summary>
-    private byte[] Key()
-        => HKDF.DeriveKey(HashAlgorithmName.SHA256, Convert.FromBase64String(options.CurrentValue.SigningKey!), 32, info: "shelf media addresses"u8.ToArray());
+    private byte[] Key(ReadOnlySpan<byte> use)
+        => HKDF.DeriveKey(HashAlgorithmName.SHA256, Convert.FromBase64String(options.CurrentValue.SigningKey!), 32, info: use.ToArray());
 
-    private sealed record Payload(string K, string? S, string I, string? N, Caller? C, Uri? A, long E);
+    private static ReadOnlySpan<byte> SealingKey => "shelf media addresses"u8;
+
+    private sealed record Payload(string K, string? S, string I, string? N, string? V, Caller? C, Uri? A, long? E);
 }
 /// <summary>
 /// The configuration section <c>Media</c>.
@@ -130,7 +139,7 @@ public sealed class MediaOptions
     public string? SigningKey { get; set; }
 
     /// <summary>
-    /// How long a media address works.
+    /// How long a media address works that expires (one of a versioned file does not).
     /// </summary>
     public TimeSpan AddressLifetime { get; set; } = TimeSpan.FromMinutes(15);
 

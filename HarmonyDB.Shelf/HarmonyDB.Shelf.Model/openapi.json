@@ -6913,7 +6913,6 @@
       },
       "ChordsMedia": {
         "required": [
-          "expiresAt",
           "stems"
         ],
         "type": "object",
@@ -6939,7 +6938,8 @@
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -11759,6 +11759,10 @@
           },
           "contentType": {
             "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

@@ -77,4 +77,10 @@ public record FileRef
     public required string Name { get; init; }
 
     public required string ContentType { get; init; }
+
+    /// <summary>
+    /// The version of its bytes, the tag of its <c>ETag</c> without the quotes: other bytes, another version. Stated by
+    /// the source when it gives the content; null when the source does not say.
+    /// </summary>
+    public string? Version { get; init; }
 }

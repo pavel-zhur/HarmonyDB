@@ -69,6 +69,42 @@ public sealed class MediaTests
     }
 
     [Fact]
+    public async Task ARecordingWithAVersionHasOneLastingAddressUntilItIsReplaced()
+    {
+        var version = "v1";
+        var index = new FakeIndex
+        {
+            Answer = (_, _) => (HttpStatusCode.OK, new GetContentResponse
+            {
+                Id = "open",
+                State = ItemState.Open,
+                Header = FakeIndex.Header("open", "Label"),
+                Content = new() { Recording = new() { Audio = new() { File = new() { Name = "recording.mp3", ContentType = "audio/mpeg", Version = version } }, Duration = 200 } },
+            }),
+            FileAnswer = (_, _) => new(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) { Headers = { ContentType = new("audio/mpeg") } }, Headers = { ETag = new($"\"{version}\"") } },
+        };
+        using var api = index.Api(new ShelfApiFactory(), new Dictionary<string, string?> { ["Media:SigningKey"] = SigningKey });
+        using var client = api.CreateClient();
+        async Task<ChordsMedia> Ask()
+            => (await (await client.PostAsJsonAsync("/api/media/chords", new ChordsMediaRequest { Id = "open" }, Browser.Json)).Content.ReadFromJsonAsync<ChordsMedia>(Browser.Json))!;
+
+        var first = await Ask();
+        Assert.Null(first.ExpiresAt);
+        Assert.Equal(first.RecordingUrl, (await Ask()).RecordingUrl);
+        var played = await client.GetAsync(first.RecordingUrl);
+        Assert.Equal(HttpStatusCode.OK, played.StatusCode);
+        var kept = played.Headers.CacheControl!;
+        Assert.Equal((true, TimeSpan.FromDays(365)), (kept.Private, kept.MaxAge!.Value));
+
+        // replaced: a new address, and the old one never gives the new bytes
+        version = "v2";
+        var second = await Ask();
+        Assert.NotEqual(first.RecordingUrl, second.RecordingUrl);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(second.RecordingUrl)).StatusCode);
+        await Browser.AssertError(await client.GetAsync(first.RecordingUrl), HttpStatusCode.Gone, MediaErrorCodes.Expired);
+    }
+
+    [Fact]
     public async Task GuestsGetAddressesAndTheirNumberIsLimited()
     {
         using var api = new FakeIndex().Api(new ShelfApiFactory(), new Dictionary<string, string?>
