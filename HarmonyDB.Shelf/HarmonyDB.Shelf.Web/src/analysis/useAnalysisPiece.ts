@@ -1,26 +1,25 @@
-// An analysis and its piece, read once for everything on the page that shows it (the views, the player). With a `way`
-// (views/arrangement/wayOf.ts) the piece is the one its arrangement makes read so.
+// An analysis and its piece, made once for everything on the page that shows it (the views, the player), read the way
+// asked for (views/arrangement/wayOf.ts).
 
-import { useMemo } from 'react';
-import { useAnalysis, type Timeline } from '../data/analysis';
+import { useAnalysis } from '../data/analysis';
 import { pieceOf, type Piece } from './piece';
-import { timelineIn } from './views/arrangement/readings';
+import { timelineOf } from './timeline';
+import type { Arrangement } from './views/arrangement/read';
 import { asWritten, type Way } from './views/arrangement/wayOf';
 
-const pieces = new WeakMap<Timeline, Piece>();
+const pieces = new WeakMap<Arrangement, Map<string, Piece>>();
 
-function pieceFor(timeline: Timeline): Piece {
-    let piece = pieces.get(timeline);
-    if (!piece) {
-        piece = pieceOf(timeline);
-        pieces.set(timeline, piece);
-    }
+function pieceFor(arrangement: Arrangement, duration: number | null, way: Way): Piece {
+    let made = pieces.get(arrangement);
+    if (!made) pieces.set(arrangement, made = new Map());
+    const key = JSON.stringify([way.variant, way.fingering]);
+    let piece = made.get(key);
+    if (!piece) made.set(key, piece = pieceOf(timelineOf(arrangement, duration, way)));
     return piece;
 }
 
 export function useAnalysisPiece(chordsId: string | null, share?: string | null, way: Way = asWritten) {
     const analysis = useAnalysis(chordsId, share);
-    const { timeline: given = null, arrangement = null } = analysis.data?.content ?? {};
-    const timeline = useMemo(() => given && (arrangement ? timelineIn(given, arrangement, way) : given), [given, arrangement, way]);
-    return { analysis, piece: timeline ? pieceFor(timeline) : null };
+    const { arrangement, recording } = analysis.data?.content ?? {};
+    return { analysis, piece: arrangement ? pieceFor(arrangement, recording?.duration ?? null, way) : null };
 }

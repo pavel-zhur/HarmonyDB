@@ -20,7 +20,7 @@ public record Chart
 public record BandChart
 {
     /// <summary>
-    /// The meter, as <see cref="Bar.TimeSignature"/>, when the chart states one.
+    /// The meter, as <see cref="ArrangementBar.TimeSignature"/>, when the chart states one.
     /// </summary>
     public string? TimeSignature { get; init; }
 

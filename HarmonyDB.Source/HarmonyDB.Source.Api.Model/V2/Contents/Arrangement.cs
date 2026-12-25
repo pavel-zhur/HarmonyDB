@@ -51,12 +51,14 @@ public record Arrangement
 public record ArrangementBar
 {
     /// <summary>
-    /// The times of its beats, seconds, as <see cref="Bar.Beats"/>.
+    /// The times of its beats, seconds; the first is where the bar begins. A beat is what the meter is counted in:
+    /// n/d has n beats of the note d (6/8, 9/8, 12/8: 2, 3, 4 dotted ones), a sum its groups, a free bar the moments
+    /// marked in it. Only the first bar (a pickup) and the last may have fewer beats than their meter.
     /// </summary>
     public required IReadOnlyList<double> Beats { get; init; }
 
     /// <summary>
-    /// The meter, as <see cref="Bar.TimeSignature"/>; null: as before.
+    /// The meter: "4/4", "12/8", "2+2+3/8" (groups of unequal length), or "free" (no pulse); null: as before.
     /// </summary>
     public string? TimeSignature { get; init; }
 
@@ -107,7 +109,7 @@ public record TempoMark
     public Fraction? At { get; init; }
 
     /// <summary>
-    /// Beats a minute, of the note the meter counts (<see cref="Tempo.BeatUnit"/>).
+    /// Beats a minute, of the note the meter counts: a quarter in 4/4, a dotted quarter in 6/8, an eighth in 2+2+3/8.
     /// </summary>
     public required double Bpm { get; init; }
 }
@@ -182,7 +184,7 @@ public record ArrangementChord
     public required string Name { get; init; }
 
     /// <summary>
-    /// As <see cref="TimelineChord.Degree"/>.
+    /// Its degree in the key in force ("I", "V / V", "bVII"), when the key is known.
     /// </summary>
     public string? Degree { get; init; }
 
@@ -240,6 +242,15 @@ public record ArrangementFingering
     /// an open one.
     /// </summary>
     public required IReadOnlyDictionary<string, IReadOnlyList<int>> Shapes { get; init; }
+}
+
+public enum FingeringInstrument
+{
+    Guitar,
+    Ukulele,
+    Bass,
+    Mandolin,
+    Banjo,
 }
 
 public record CapoChange

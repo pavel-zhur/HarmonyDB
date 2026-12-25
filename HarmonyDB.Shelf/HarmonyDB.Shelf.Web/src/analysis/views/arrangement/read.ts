@@ -4,7 +4,7 @@
 //   readPage(arrangement, variant, fingering) → Line[]
 //
 // `fingering`: the way the chords are taken, when one is chosen: every chord then says the fret its capo is on,
-// and where the capo is moved in the song the page says so; else they are as they sound.
+// and the page says where the capo is put on and where it is moved; else they are as they sound.
 
 import type { Schemas } from '../../../api/client';
 
@@ -12,7 +12,7 @@ export type Arrangement = Schemas['SourceV2Arrangement'];
 export type Variant = Schemas['SourceV2ArrangementVariant'];
 export type Fingering = Schemas['SourceV2ArrangementFingering'];
 export type Relation = Schemas['SourceV2SyllableRelation'];
-type Place = Schemas['SourceV2ChordPlace'];
+export type Place = Schemas['SourceV2ChordPlace'];
 type Piece = Schemas['SourceV2ArrangementPiece'];
 type GivenLine = Schemas['SourceV2ArrangementLine'];
 type Style = Schemas['SourceV2TextStyle'];
@@ -25,6 +25,7 @@ export interface ChordItem {
     degree: string | null;
     notes: string[];
     unsure: string[] | null;
+    place: Place;
     time: number;
     /** the fret the capo is on there */
     capo: number;
@@ -47,6 +48,7 @@ export interface ChangeItem {
     /** the fret the key is named behind; 0 where the capo moves in the song: the key is told as it sounds */
     behind: number;
     unimportant: boolean;
+    place: Place;
     time: number;
 }
 export interface SyllableItem {
@@ -79,7 +81,8 @@ export type Line =
 export const ON: ReadonlySet<Relation> = new Set<Relation>(['together', 'anticipation', 'laidBack']);
 export const UNDER: ReadonlySet<Relation> = new Set<Relation>(['held', 'melisma', 'release']);
 
-const into = (place: { at?: Schemas['SourceV2Fraction'] | null }) => (place.at ? place.at.numerator / place.at.denominator : 0);
+/** How far into its beat a place is. */
+export const into = (place: { at?: Schemas['SourceV2Fraction'] | null }) => (place.at ? place.at.numerator / place.at.denominator : 0);
 /** Places in the order of the music. */
 export const orderOf = (place: Place) => place.bar * 1000 + place.beat + into(place);
 const SAME = 1e-6;
@@ -120,7 +123,7 @@ export function vowelAt(text: string): number {
     return Math.max(0, bare.findIndex(c => /[\p{L}\p{N}]/u.test(c)));
 }
 
-type Told = Omit<ChangeItem, 'kind' | 'unimportant' | 'time'>;
+type Told = Omit<ChangeItem, 'kind' | 'unimportant' | 'place' | 'time'>;
 const says = (change: Told) => change.key !== undefined || !!(change.meter || change.tempo || change.swing || change.gradual) || change.fade || change.capo !== null;
 
 /** What the bars say, by its place. */
@@ -158,21 +161,22 @@ function changesOf(arrangement: Arrangement, behind: number, moves: { place: Pla
 }
 
 export function readPage(arrangement: Arrangement, variant: Variant, fingering: Fingering | null): Line[] {
-    const moves = fingering?.capoChanges ?? [];
-    const capoAt = (place: Place) => moves.filter(move => orderOf(move.place) <= orderOf(place) + SAME).pop()?.capo ?? fingering?.capo ?? 0;
-    const changes = changesOf(arrangement, moves.length ? 0 : fingering?.capo ?? 0, moves);
+    const { capo = 0, capoChanges = [] } = fingering ?? {};
+    const moves = capo ? [{ place: { bar: 0, beat: 1 }, capo }, ...capoChanges] : capoChanges;
+    const capoAt = (place: Place) => moves.filter(move => orderOf(move.place) <= orderOf(place) + SAME).pop()?.capo ?? 0;
+    const changes = changesOf(arrangement, capoChanges.length ? 0 : capo, moves);
     const time = (place: Place) => timeOf(arrangement, place);
     const things: { place: Place; item: ChordItem }[] = [
-        ...variant.chords.map(c => ({ place: c.place, item: { kind: 'chord' as const, name: c.name, silent: false, degree: c.degree ?? null, notes: c.notes, unsure: c.unsure ?? null, time: time(c.place), capo: capoAt(c.place), still: false } })),
-        ...arrangement.silences.map(s => ({ place: s.from, item: { kind: 'chord' as const, name: s.kind === 'stop' ? 'X' : 'N.C.', silent: true, degree: null, notes: [], unsure: null, time: time(s.from), capo: 0, still: false } })),
+        ...variant.chords.map(c => ({ place: c.place, item: { kind: 'chord' as const, name: c.name, silent: false, degree: c.degree ?? null, notes: c.notes, unsure: c.unsure ?? null, place: c.place, time: time(c.place), capo: capoAt(c.place), still: false } })),
+        ...arrangement.silences.map(s => ({ place: s.from, item: { kind: 'chord' as const, name: s.kind === 'stop' ? 'X' : 'N.C.', silent: true, degree: null, notes: [], unsure: null, place: s.from, time: time(s.from), capo: 0, still: false } })),
     ].sort((a, b) => orderOf(a.place) - orderOf(b.place));
     const byPlace = new Map(things.map(thing => [idOf(thing.place), thing.item]));
 
     const changeOf = (place: Place, unimportant: boolean): ChangeItem | null => {
         const told = changes.get(idOf(place));
-        return told && says(told) ? { kind: 'change', ...told, unimportant: unimportant && told.capo === null, time: time(place) } : null;
+        return told && says(told) ? { kind: 'change', ...told, unimportant: unimportant && told.capo === null, place, time: time(place) } : null;
     };
-    // where the capo is moved and the page has nothing of its own: over the chord that begins there, or the next one
+    // where the capo is put on or moved and the page has nothing of its own: over the chord that begins there, or the next one
     const onPage = new Set(arrangement.page.flatMap(line => line.content).flatMap(piece => (piece.change ? [idOf(piece.change)] : [])));
     const overChord = new Map<string, Item[]>();
     for (const move of moves) {

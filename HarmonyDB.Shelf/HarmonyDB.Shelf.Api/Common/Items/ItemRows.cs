@@ -88,7 +88,7 @@ public sealed class ItemRows(ShelfDbContext db, TimeProvider time)
     }
 
     /// <summary>
-    /// A content kind as the source contract's wire format writes it ("sheet", "timeline" …).
+    /// A content kind as the source contract's wire format writes it ("sheet", "arrangement" …).
     /// </summary>
     public static string KindName(ContentKind kind) => JsonNamingPolicy.CamelCase.ConvertName(kind.ToString());
 }

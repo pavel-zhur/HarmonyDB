@@ -9,11 +9,11 @@
 // ends, so a place past the time line's bars has none. A time is not used: two chords may be near in time, a place is
 // exact.
 
-import type { Timeline, TimelineChord } from '../data/analysis';
 import type { SheetPlace } from '../lib/representations';
+import type { Timeline, TimelineChord } from './timeline';
 
 /** Whether a time line's chord begins at a sheet's place or before it. */
-function begunBy(at: NonNullable<TimelineChord['place']>, place: SheetPlace, fraction: { numerator: number; denominator: number }): boolean {
+function begunBy(at: TimelineChord['place'], place: SheetPlace, fraction: { numerator: number; denominator: number }): boolean {
     if (at.bar + 1 !== place.bar) return at.bar + 1 < place.bar;
     if (at.beat !== place.beat) return at.beat < place.beat;
     const into = at.at ?? { numerator: 0, denominator: 1 };
@@ -26,7 +26,6 @@ export function timelineChordAt(timeline: Pick<Timeline, 'bars' | 'chords'>, pla
     let sounding: TimelineChord | null = null;
     // (the chords in the order they begin)
     for (const chord of timeline.chords) {
-        if (!chord.place) continue;
         if (!begunBy(chord.place, place, fraction)) break;
         sounding = chord;
     }

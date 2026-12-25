@@ -2101,7 +2101,7 @@ export interface components {
             drawing?: components["schemas"]["IllustrationDrawing"];
         };
         /** @enum {string} */
-        ChordsKind: "sheet" | "timeline" | "lyrics" | "notes" | "score" | "chart" | "recording" | "commentary" | "arrangement";
+        ChordsKind: "sheet" | "lyrics" | "notes" | "score" | "chart" | "recording" | "commentary" | "arrangement";
         ChordsLabel: {
             id: string;
             source: components["schemas"]["ChordsSource"];
@@ -3351,17 +3351,6 @@ export interface components {
             label?: components["schemas"]["SourceV2SectionLabel"];
             bars: components["schemas"]["SourceV2BandChartBar"][];
         };
-        SourceV2Bar: {
-            /** Format: double */
-            start: number;
-            /** Format: double */
-            end: number;
-            beats: number[];
-            timeSignature: string;
-            tempo?: components["schemas"]["SourceV2Tempo"];
-            key?: string | null;
-            fermatas: number[];
-        };
         SourceV2CapoChange: {
             place: components["schemas"]["SourceV2ChordPlace"];
             /** Format: int32 */
@@ -3393,7 +3382,6 @@ export interface components {
         };
         SourceV2Content: {
             sheet?: components["schemas"]["SourceV2SheetContent"];
-            timeline?: components["schemas"]["SourceV2Timeline"];
             lyrics?: components["schemas"]["SourceV2Lyrics"];
             notes?: components["schemas"]["SourceV2Notes"];
             score?: components["schemas"]["SourceV2Score"];
@@ -3414,11 +3402,6 @@ export interface components {
             name: string;
             contentType: string;
         };
-        SourceV2Fingering: {
-            instrument: components["schemas"]["SourceV2FingeringInstrument"];
-            frets: number[];
-            fingers?: number[] | null;
-        };
         /** @enum {string} */
         SourceV2FingeringInstrument: "guitar" | "ukulele" | "bass" | "mandolin" | "banjo";
         SourceV2Fraction: {
@@ -3432,13 +3415,6 @@ export interface components {
             beat: number;
             at?: components["schemas"]["SourceV2Fraction"];
             key?: string | null;
-        };
-        SourceV2KeySpan: {
-            key?: string | null;
-            /** Format: double */
-            start: number;
-            /** Format: double */
-            end: number;
         };
         SourceV2Lyrics: {
             language?: string | null;
@@ -3484,11 +3460,6 @@ export interface components {
             /** Format: int32 */
             velocity?: number | null;
         };
-        SourceV2NoteValue: {
-            /** Format: int32 */
-            denominator: number;
-            dotted: boolean;
-        };
         SourceV2Notes: {
             parts: components["schemas"]["SourceV2NotesPart"][];
             drums: components["schemas"]["SourceV2DrumHit"][];
@@ -3519,18 +3490,6 @@ export interface components {
             /** Format: double */
             end: number;
             bars: components["schemas"]["SourceV2ScoreBar"][];
-        };
-        SourceV2Section: {
-            /** Format: double */
-            start: number;
-            /** Format: double */
-            end: number;
-            label?: components["schemas"]["SourceV2SectionLabel"];
-            name?: string | null;
-            /** Format: int32 */
-            number?: number | null;
-            /** Format: int32 */
-            part?: number | null;
         };
         /** @enum {string} */
         SourceV2SectionLabel: "intro" | "verse" | "chorus" | "bridge" | "solo" | "instrumental" | "break" | "outro";
@@ -3572,11 +3531,6 @@ export interface components {
         };
         /** @enum {string} */
         SourceV2SyllableRelation: "together" | "anticipation" | "laidBack" | "held" | "melisma" | "release" | "leadIn" | "rest" | "after" | "alone";
-        SourceV2Tempo: {
-            /** Format: double */
-            bpm: number;
-            beatUnit: components["schemas"]["SourceV2NoteValue"];
-        };
         SourceV2TempoChange: {
             from: components["schemas"]["SourceV2ChordPlace"];
             to: components["schemas"]["SourceV2ChordPlace"];
@@ -3593,26 +3547,6 @@ export interface components {
         };
         /** @enum {string} */
         SourceV2TextStyle: "bold" | "italic" | "underline";
-        SourceV2Timeline: {
-            /** Format: double */
-            duration: number;
-            keys: components["schemas"]["SourceV2KeySpan"][];
-            bars: components["schemas"]["SourceV2Bar"][];
-            chords: components["schemas"]["SourceV2TimelineChord"][];
-            sections: components["schemas"]["SourceV2Section"][];
-        };
-        SourceV2TimelineChord: {
-            /** Format: double */
-            start: number;
-            /** Format: double */
-            end: number;
-            symbol: components["schemas"]["SourceV2ChordSymbol"];
-            degree?: string | null;
-            place?: components["schemas"]["SourceV2ChordPlace"];
-            pitches: number[];
-            writtenNotes?: string[] | null;
-            fingerings: components["schemas"]["SourceV2Fingering"][];
-        };
         StartSignInRequest: {
             provider: string;
             purpose: components["schemas"]["SignInPurpose"];

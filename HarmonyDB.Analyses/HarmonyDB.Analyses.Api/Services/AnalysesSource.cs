@@ -14,7 +14,8 @@ namespace HarmonyDB.Analyses.Api.Services;
 /// <summary>
 /// The analyses as a source of the contract, version 2. Every analysis is open to every caller: the caller is taken as
 /// the contract requires and decides nothing here, nor does an address it came by. An item's address is its public page
-/// (<see cref="AnalysesOptions.PublicUriTemplate"/>), and that address resolves to it. A kind that names files of the
+/// (<see cref="AnalysesOptions.PublicUriTemplate"/>), and that address resolves to it. The sheet is made of the
+/// arrangement when it is asked for (<see cref="ArrangementSheet"/>). A kind that names files of the
 /// analysis (the recording and its instruments, the notes' MIDI file) is had only once every file it names is kept;
 /// until then it is not given, and neither are its files.
 /// </summary>
@@ -83,7 +84,7 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
         var headers = (await HeadersAsync(found, cancellationToken)).ToDictionary(x => x.Id);
 
         var analysisIds = found.Select(x => x.Id).ToList();
-        var names = kinds.Select(AnalysisStore.KindName).ToList();
+        var names = kinds.Select(x => AnalysisStore.KindName(x == ContentKind.Sheet ? ContentKind.Arrangement : x)).Distinct().ToList();
         var rows = (await db.AnalysisContents
                 .Where(x => analysisIds.Contains(x.AnalysisId) && names.Contains(x.Kind))
                 .Select(x => new { x.AnalysisId, x.Kind, x.Content })
@@ -98,12 +99,15 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
 
             var header = headers[id];
 
-            // the kinds asked that the analysis has, every one as it was put
-            T? Get<T>(ContentKind kind) where T : class
-                => header.Kinds.Contains(kind) && kinds.Contains(kind) && rows.TryGetValue((analysis.Id, AnalysisStore.KindName(kind)), out var json)
+            // a kind the analysis has, as it was put
+            T? Read<T>(ContentKind kind) where T : class
+                => header.Kinds.Contains(kind) && rows.TryGetValue((analysis.Id, AnalysisStore.KindName(kind)), out var json)
                     ? JsonSerializer.Deserialize<T>(json, SourceV2Json.Options)
                     : null;
 
+            T? Get<T>(ContentKind kind) where T : class => kinds.Contains(kind) ? Read<T>(kind) : null;
+
+            var arrangement = Read<Arrangement>(ContentKind.Arrangement);
             return new GetContentResponse
             {
                 Id = id,
@@ -111,15 +115,14 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
                 Header = header,
                 Content = new()
                 {
-                    Sheet = Get<SheetContent>(ContentKind.Sheet),
-                    Timeline = Get<Timeline>(ContentKind.Timeline),
+                    Sheet = kinds.Contains(ContentKind.Sheet) && arrangement != null ? new() { Root = ArrangementSheet.Of(arrangement) } : null,
                     Lyrics = Get<Lyrics>(ContentKind.Lyrics),
                     Notes = Get<Notes>(ContentKind.Notes),
                     Score = Get<Score>(ContentKind.Score),
                     Chart = Get<Chart>(ContentKind.Chart),
                     Recording = Get<Recording>(ContentKind.Recording),
                     Commentary = Get<Commentary>(ContentKind.Commentary),
-                    Arrangement = Get<Arrangement>(ContentKind.Arrangement),
+                    Arrangement = kinds.Contains(ContentKind.Arrangement) ? arrangement : null,
                 },
             };
         }).ToList();
@@ -180,7 +183,7 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
     }
 
     /// <summary>
-    /// The headers of analyses, in their order: their kinds, and what their timelines state at the start.
+    /// The headers of analyses, in their order: their kinds, and what their arrangements state at the start.
     /// </summary>
     private async Task<IReadOnlyList<Header>> HeadersAsync(IReadOnlyList<Analysis> analyses, CancellationToken cancellationToken)
     {
@@ -191,14 +194,14 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
                 .Select(c => new { c.AnalysisId, c.Kind })
                 .ToListAsync(cancellationToken))
             .ToLookup(x => x.AnalysisId, x => x.Kind);
-        var timeline = AnalysisStore.KindName(ContentKind.Timeline);
-        var attributes = (await db.Database.SqlQuery<TimelineAttributes>($$"""
+        var arrangement = AnalysisStore.KindName(ContentKind.Arrangement);
+        var attributes = (await db.Database.SqlQuery<ArrangementAttributes>($$"""
                 SELECT analysis_id AS analysis_id,
-                       jsonb_path_query_first(content, '$.keys[*].key ? (@ != null)') #>> '{}' AS key,
-                       jsonb_path_query_first(content, '$.bars[*].timeSignature ? (@ != "free")') #>> '{}' AS time_signature,
-                       (jsonb_path_query_first(content, '$.bars[*].tempo.bpm') #>> '{}')::double precision AS bpm
+                       jsonb_path_query_first(content, '$.bars[*].keys[*].key ? (@ != null)') #>> '{}' AS key,
+                       jsonb_path_query_first(content, '$.bars[*].timeSignature ? (@ != null && @ != "free")') #>> '{}' AS time_signature,
+                       (jsonb_path_query_first(content, '$.bars[*].tempos[*].bpm') #>> '{}')::double precision AS bpm
                 FROM analysis_contents
-                WHERE kind = {{timeline}} AND analysis_id = ANY({{ids}})
+                WHERE kind = {{arrangement}} AND analysis_id = ANY({{ids}})
                 """).ToListAsync(cancellationToken))
             .ToDictionary(x => x.AnalysisId);
 
@@ -213,7 +216,7 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
                 Address = Options.PublicUri(x.SourceId),
                 Title = x.Title,
                 Artists = x.Artists,
-                Kinds = Enum.GetValues<ContentKind>().Where(k => kinds[x.Id].Contains(AnalysisStore.KindName(k))).ToList(),
+                Kinds = Enum.GetValues<ContentKind>().Where(k => kinds[x.Id].Contains(k == ContentKind.Sheet ? arrangement : AnalysisStore.KindName(k))).ToList(),
                 Attributes = new()
                 {
                     Key = attribute?.Key,
@@ -228,7 +231,7 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
         }).ToList();
     }
 
-    private sealed class TimelineAttributes
+    private sealed class ArrangementAttributes
     {
         public Guid AnalysisId { get; set; }
 

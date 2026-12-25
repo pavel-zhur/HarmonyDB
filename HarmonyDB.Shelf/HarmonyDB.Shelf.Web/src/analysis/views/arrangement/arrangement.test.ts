@@ -59,6 +59,14 @@ describe('an arrangement', () => {
         assert.deepEqual(items.flatMap(item => (item.kind === 'chord' ? [item.capo] : [])), [0, 1]);
     });
 
+    it('says at its beginning where the capo is put on', () => {
+        const song = made(word, [[0, 'Am'], [1, 'G']]), fingering = { id: 'capo2', name: 'Capo 2', capo: 2, capoChanges: [], shapes: [] } as unknown as Fingering;
+        const changes = (page: Arrangement) => JSON.stringify(readPage(page, page.variants[0]!, fingering)).match(/"capo":2,"behind":2/g)?.length;
+        assert.equal(changes(song), 1);
+        const [line] = song.page;
+        assert.equal(changes({ ...song, page: [{ content: [{ change: place(0), style: [], unimportant: true, wordless: false, secondVoice: false }] } as never, line!] }), 1);
+    });
+
     it('gives the lead sheet its syllables: each with its chord\'s place, joined while the word goes on', () => {
         const [first, second] = syllablesOf(made(word, [[0, 'Am'], [1, 'G']]));
         assert.deepEqual([first!.text, first!.lead, first!.goesOn, first!.place], ['лю', 'л', true, { bar: 0, pos: 0 }]);

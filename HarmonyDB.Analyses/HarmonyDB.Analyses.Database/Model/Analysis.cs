@@ -68,7 +68,7 @@ public class AnalysisContent
     public Analysis Analysis { get; set; } = null!;
 
     /// <summary>
-    /// The content kind as the source contract's wire format writes it ("timeline", "lyrics" …).
+    /// The content kind as the source contract's wire format writes it ("arrangement", "lyrics" …).
     /// </summary>
     public required string Kind { get; set; }
 

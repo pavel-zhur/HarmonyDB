@@ -8,9 +8,6 @@ public enum ContentKind
     /// <summary>Text with chords.</summary>
     Sheet,
 
-    /// <summary>The analysis of a recording: keys, bars and beats, chords on them, sections.</summary>
-    Timeline,
-
     /// <summary>The words, by lines and words, with their times.</summary>
     Lyrics,
 

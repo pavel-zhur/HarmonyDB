@@ -6787,7 +6787,6 @@
       "ChordsKind": {
         "enum": [
           "sheet",
-          "timeline",
           "lyrics",
           "notes",
           "score",
@@ -11589,51 +11588,6 @@
         },
         "additionalProperties": false
       },
-      "SourceV2Bar": {
-        "required": [
-          "beats",
-          "end",
-          "fermatas",
-          "start",
-          "timeSignature"
-        ],
-        "type": "object",
-        "properties": {
-          "start": {
-            "type": "number",
-            "format": "double"
-          },
-          "end": {
-            "type": "number",
-            "format": "double"
-          },
-          "beats": {
-            "type": "array",
-            "items": {
-              "type": "number",
-              "format": "double"
-            }
-          },
-          "timeSignature": {
-            "type": "string"
-          },
-          "tempo": {
-            "$ref": "#/components/schemas/SourceV2Tempo"
-          },
-          "key": {
-            "type": "string",
-            "nullable": true
-          },
-          "fermatas": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        },
-        "additionalProperties": false
-      },
       "SourceV2CapoChange": {
         "required": [
           "capo",
@@ -11746,9 +11700,6 @@
           "sheet": {
             "$ref": "#/components/schemas/SourceV2SheetContent"
           },
-          "timeline": {
-            "$ref": "#/components/schemas/SourceV2Timeline"
-          },
           "lyrics": {
             "$ref": "#/components/schemas/SourceV2Lyrics"
           },
@@ -11812,34 +11763,6 @@
         },
         "additionalProperties": false
       },
-      "SourceV2Fingering": {
-        "required": [
-          "frets",
-          "instrument"
-        ],
-        "type": "object",
-        "properties": {
-          "instrument": {
-            "$ref": "#/components/schemas/SourceV2FingeringInstrument"
-          },
-          "frets": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          "fingers": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            },
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "SourceV2FingeringInstrument": {
         "enum": [
           "guitar",
@@ -11884,28 +11807,6 @@
           "key": {
             "type": "string",
             "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "SourceV2KeySpan": {
-        "required": [
-          "end",
-          "start"
-        ],
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "nullable": true
-          },
-          "start": {
-            "type": "number",
-            "format": "double"
-          },
-          "end": {
-            "type": "number",
-            "format": "double"
           }
         },
         "additionalProperties": false
@@ -12064,23 +11965,6 @@
         },
         "additionalProperties": false
       },
-      "SourceV2NoteValue": {
-        "required": [
-          "denominator",
-          "dotted"
-        ],
-        "type": "object",
-        "properties": {
-          "denominator": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "dotted": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
       "SourceV2Notes": {
         "required": [
           "drums",
@@ -12208,41 +12092,6 @@
             "items": {
               "$ref": "#/components/schemas/SourceV2ScoreBar"
             }
-          }
-        },
-        "additionalProperties": false
-      },
-      "SourceV2Section": {
-        "required": [
-          "end",
-          "start"
-        ],
-        "type": "object",
-        "properties": {
-          "start": {
-            "type": "number",
-            "format": "double"
-          },
-          "end": {
-            "type": "number",
-            "format": "double"
-          },
-          "label": {
-            "$ref": "#/components/schemas/SourceV2SectionLabel"
-          },
-          "name": {
-            "type": "string",
-            "nullable": true
-          },
-          "number": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "part": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
           }
         },
         "additionalProperties": false
@@ -12416,23 +12265,6 @@
         ],
         "type": "string"
       },
-      "SourceV2Tempo": {
-        "required": [
-          "beatUnit",
-          "bpm"
-        ],
-        "type": "object",
-        "properties": {
-          "bpm": {
-            "type": "number",
-            "format": "double"
-          },
-          "beatUnit": {
-            "$ref": "#/components/schemas/SourceV2NoteValue"
-          }
-        },
-        "additionalProperties": false
-      },
       "SourceV2TempoChange": {
         "required": [
           "from",
@@ -12488,98 +12320,6 @@
           "underline"
         ],
         "type": "string"
-      },
-      "SourceV2Timeline": {
-        "required": [
-          "bars",
-          "chords",
-          "duration",
-          "keys",
-          "sections"
-        ],
-        "type": "object",
-        "properties": {
-          "duration": {
-            "type": "number",
-            "format": "double"
-          },
-          "keys": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceV2KeySpan"
-            }
-          },
-          "bars": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceV2Bar"
-            }
-          },
-          "chords": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceV2TimelineChord"
-            }
-          },
-          "sections": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceV2Section"
-            }
-          }
-        },
-        "additionalProperties": false
-      },
-      "SourceV2TimelineChord": {
-        "required": [
-          "end",
-          "fingerings",
-          "pitches",
-          "start",
-          "symbol"
-        ],
-        "type": "object",
-        "properties": {
-          "start": {
-            "type": "number",
-            "format": "double"
-          },
-          "end": {
-            "type": "number",
-            "format": "double"
-          },
-          "symbol": {
-            "$ref": "#/components/schemas/SourceV2ChordSymbol"
-          },
-          "degree": {
-            "type": "string",
-            "nullable": true
-          },
-          "place": {
-            "$ref": "#/components/schemas/SourceV2ChordPlace"
-          },
-          "pitches": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          "writtenNotes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "nullable": true
-          },
-          "fingerings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SourceV2Fingering"
-            }
-          }
-        },
-        "additionalProperties": false
       },
       "StartSignInRequest": {
         "required": [

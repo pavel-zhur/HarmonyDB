@@ -12,6 +12,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { NodeHtml, RepresentationSettings } from '../lib/representations';
 import { analysisQuery } from '../data/analysis';
 import { timelineChordAt } from '../analysis/sheetChord';
+import { timelineOf } from '../analysis/timeline';
+import { asWritten } from '../analysis/views/arrangement/wayOf';
 import { forgetPlayedChord, playChord } from './sound';
 import { SheetLight, followTime, playsFrom, seek, wordTimeAt } from './time';
 import './chords.css';
@@ -48,8 +50,8 @@ export function ChordSheet({ sheet, settings, onChord, analysis }: {
         const place = analysis ? sheet.getAllChords(settings)[index]?.place ?? null : null;
         if (!analysis || !place || place.fraction === null) return null;
         return queries.fetchQuery(analysisQuery(analysis.chordsId, analysis.share)).then(found => {
-            const timeline = found.content?.timeline;
-            const chord = timeline ? timelineChordAt(timeline, place) : null;
+            const arrangement = found.content?.arrangement;
+            const chord = arrangement ? timelineChordAt(timelineOf(arrangement, null, asWritten), place) : null;
             return (chord?.pitches ?? []).map(pitch => pitch + settings.transpose);
         });
     };

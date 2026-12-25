@@ -49,7 +49,7 @@ public sealed class ChordsArea : IShelfArea
             .AllowGuests()
             .WithName("GetChordsSources");
 
-        // The kinds are given as "sheet,timeline"; the sheet when none is given. The address: the one the person came
+        // The kinds are given as "sheet,arrangement"; the sheet when none is given. The address: the one the person came
         // by (a link opened), when they came by one.
         group.MapGet("/{id}", (ClaimsPrincipal user, string id, string? kinds, string? address, ChordsReader reader, CancellationToken cancellationToken)
                 => reader.GetContentAsync(user, id, ParseKinds(kinds), ParseAddress(address), cancellationToken))
@@ -86,7 +86,7 @@ public sealed class ChordsArea : IShelfArea
             : throw ShelfException.BadRequest();
 
     /// <summary>
-    /// The kinds asked as "sheet,timeline"; the sheet when none is given. An unknown one answers 400 <c>unknown_kind</c>.
+    /// The kinds asked as "sheet,arrangement"; the sheet when none is given. An unknown one answers 400 <c>unknown_kind</c>.
     /// </summary>
     public static IReadOnlyList<ContentKind> ParseKinds(string? kinds)
     {

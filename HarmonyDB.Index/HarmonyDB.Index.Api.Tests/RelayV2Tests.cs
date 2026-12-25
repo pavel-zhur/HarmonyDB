@@ -175,10 +175,10 @@ public sealed class RelayV2Tests : IAsyncLifetime
     [Fact]
     public async Task ContentMakesTheRoundTripInTheWireFormat()
     {
-        var response = await _relay.GetContent(Caller, "g-7", [ContentKind.Sheet, ContentKind.Timeline], new Uri("https://example.com/g-7?code=1"));
+        var response = await _relay.GetContent(Caller, "g-7", [ContentKind.Sheet, ContentKind.Arrangement], new Uri("https://example.com/g-7?code=1"));
 
         Assert.Equal(ItemState.Open, response.State);
-        Assert.Equal([ContentKind.Sheet, ContentKind.Timeline], response.Header!.Kinds);
+        Assert.Equal([ContentKind.Sheet, ContentKind.Arrangement], response.Header!.Kinds);
         Assert.Equal("F#m", response.Header.Attributes.Key);
         Assert.Equal(new Uri("https://example.com/g-7"), response.Header.Address);
         // the address the person came by reaches the source as it was sent
@@ -186,7 +186,7 @@ public sealed class RelayV2Tests : IAsyncLifetime
         Assert.NotNull(response.Content);
 
         // on the wire: camel case, enums as camel-case strings
-        var raw = await Post(SourceV2Urls.V2GetContent, """{"caller":{"subjects":[],"keys":[]},"id":"x-1","kinds":["sheet","timeline"]}""", ShelfKey);
+        var raw = await Post(SourceV2Urls.V2GetContent, """{"caller":{"subjects":[],"keys":[]},"id":"x-1","kinds":["sheet","arrangement"]}""", ShelfKey);
         Assert.Equal(HttpStatusCode.OK, raw.StatusCode);
         using var json = JsonDocument.Parse(await raw.Content.ReadAsStringAsync());
         Assert.Equal("x-1", json.RootElement.GetProperty("id").GetString());
@@ -393,7 +393,7 @@ public sealed class RelayV2Tests : IAsyncLifetime
                 Address = new($"https://example.com/{id}"),
                 Title = "Title",
                 Artists = ["Artist"],
-                Kinds = [ContentKind.Sheet, ContentKind.Timeline],
+                Kinds = [ContentKind.Sheet, ContentKind.Arrangement],
                 Attributes = new() { Key = "F#m" },
                 IsPublic = true,
             };

@@ -27,9 +27,6 @@ public enum ChordsKind
     /// <summary>Text with chords; every item has it.</summary>
     Sheet,
 
-    /// <summary>The analysis of a recording: keys, bars and beats, chords on them, sections.</summary>
-    Timeline,
-
     /// <summary>The words by lines and words, with their times.</summary>
     Lyrics,
 
@@ -258,7 +255,7 @@ public sealed record ChordsContentResponse
 
     /// <summary>
     /// The kinds asked that the item has, in the source contract's (version 2) own models and JSON: one property per
-    /// kind (<c>sheet</c>, <c>timeline</c> …), null for a kind not asked or not had. Given when it is open.
+    /// kind (<c>sheet</c>, <c>arrangement</c> …), null for a kind not asked or not had. Given when it is open.
     /// </summary>
     public Content? Content { get; init; }
 

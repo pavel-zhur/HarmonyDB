@@ -127,7 +127,8 @@ public sealed class AnalysesTests : IAsyncLifetime
 
         await PutFileAsync(put.Id, "bass.flac", "audio/flac", bass);
         var header = await HeaderAsync(put.Id);
-        Assert.Equal([ContentKind.Timeline, ContentKind.Recording], header.Kinds);
+        Assert.Equal([ContentKind.Sheet, ContentKind.Recording, ContentKind.Arrangement], header.Kinds);
+        Assert.Equal(("Am", "2/4", 60d), (header.Attributes.Key, header.Attributes.TimeSignature, header.Attributes.Bpm));
         Assert.Equal(new Uri($"https://site.example/chords/{put.Id}"), header.Address);
         Assert.True(header.IsPublic);
         Assert.Equal(("youtube", "track-1"), (header.MadeFrom!.Service, header.MadeFrom.Id));
@@ -205,7 +206,7 @@ public sealed class AnalysesTests : IAsyncLifetime
         await AssertError(await _write.PutAsync($"analyses/{put.Id}/files/recording.mp3", Body(Bytes(100_001, 1), "audio/mpeg")), HttpStatusCode.RequestEntityTooLarge, AnalysesErrorCodes.FileTooLarge);
         Assert.Empty(Directory.GetFiles(_folder, "*", SearchOption.AllDirectories));
 
-        await AssertError(await _write.PutAsync("analyses", Json(new { key = "song-4", title = "x", artists = Array.Empty<string>(), content = new { } })), HttpStatusCode.BadRequest, AnalysesErrorCodes.TimelineMissing);
+        await AssertError(await _write.PutAsync("analyses", Json(new { key = "song-4", title = "x", artists = Array.Empty<string>(), content = new { } })), HttpStatusCode.BadRequest, AnalysesErrorCodes.ArrangementMissing);
 
         // a language that is not a language tag with its language in lower case, an empty maker
         foreach (var (madeBy, language) in new[] { ((string?)null, (string?)"EN"), (null, "english language"), (null, "e"), (null, ""), ("", "en") })
@@ -221,18 +222,31 @@ public sealed class AnalysesTests : IAsyncLifetime
     }
 
     [DatabaseFact]
-    public async Task ASheetsWordsKeepUntilWhenTheyAreSung()
+    public async Task TheSheetIsMadeOfTheArrangement()
     {
-        // "Superman" sung in syllables, each until its end, then a word until the next
-        const string children = """[{"nodeText":{"text":"Su","time":10,"end":10.2}},{"nodeText":{"text":"per","time":10.2,"end":10.5}},{"nodeText":{"text":"man","time":10.5,"end":11}},{"nodeText":{"text":" flies","time":11.5}}]""";
-        var put = await PutAsync("song-6", WithSheet(children));
+        var put = await PutAsync("song-6", WithFiles(stems: false));
 
-        var sheet = (await _index.GetContent(Guest, put.Id, [ContentKind.Sheet], null)).Content!.Sheet!;
-        Assert.Equal(children, JsonSerializer.Serialize(sheet.Root.Children, SourceV2Json.Options));
+        var content = (await _index.GetContent(Guest, put.Id, [ContentKind.Sheet], null)).Content!;
+        Assert.Null(content.Arrangement);
+        var sheet = content.Sheet!.Root;
+        Assert.Equal(["Am"], sheet.Keys!.Select(x => x.Name));
+        Assert.Equal("""
+            Verse 1
+            >Am    N.C.
+            Super man flies
+            """.ReplaceLineEndings("\n") + "\n", sheet.AsOneShelf(new()).ReplaceLineEndings("\n"));
 
-        // an end without its time, or before it, is not a sheet that can be drawn
-        foreach (var refused in new[] { """[{"nodeText":{"text":"la","end":1}}]""", """[{"nodeText":{"text":"la","time":2,"end":1}}]""" })
-            await AssertError(await _write.PutAsync("analyses", Json(new PutAnalysisRequest { Key = "song-7", Title = "x", Artists = ["Artist"], Content = WithSheet(refused) })), HttpStatusCode.BadRequest, AnalysesErrorCodes.BadSheet);
+        // the words keep until when they are sung
+        Assert.Contains("""{"nodeText":{"text":"Su","time":0,"end":0.5}}""", JsonSerializer.Serialize(sheet.Children, SourceV2Json.Options));
+
+        // a sheet is not put, nor an arrangement none can be made of
+        var made = WithFiles(stems: false);
+        foreach (var (refused, code) in new[]
+                 {
+                     (made with { Sheet = content.Sheet }, AnalysesErrorCodes.SheetNotAccepted),
+                     (made with { Arrangement = made.Arrangement! with { Variants = [] } }, AnalysesErrorCodes.BadArrangement),
+                 })
+            await AssertError(await _write.PutAsync("analyses", Json(new PutAnalysisRequest { Key = "song-7", Title = "x", Artists = ["Artist"], Content = refused })), HttpStatusCode.BadRequest, code);
     }
 
     [DatabaseFact]
@@ -253,15 +267,37 @@ public sealed class AnalysesTests : IAsyncLifetime
         Assert.DoesNotContain(ContentKind.Commentary, (await HeaderAsync(put.Id)).Kinds);
     }
 
-    private static Content WithSheet(string children) => new()
+    private static Arrangement Arrangement()
     {
-        Timeline = new() { Duration = 10, Keys = [], Bars = [], Chords = [], Sections = [] },
-        Sheet = new() { Root = new NodeHtml { Name = "pre", Children = JsonSerializer.Deserialize<List<NodeChild>>(children, SourceV2Json.Options)! } },
-    };
+        ChordPlace first = new() { Bar = 0, Beat = 1 }, second = new() { Bar = 0, Beat = 2 }, end = new() { Bar = 1, Beat = 1 };
+        SungSyllable Sung(string text, double start, double until, params SyllablePlace[] places) => new() { Text = text, Start = start, End = until, Center = start, Places = places };
+        return new()
+        {
+            End = 2,
+            Bars = [new() { Beats = [0, 1], TimeSignature = "2/4", Keys = [new() { Beat = 1, Key = "Am" }], Tempos = [new() { Beat = 1, Bpm = 60 }] }],
+            Silences = [new() { From = second, To = end, Kind = ChordSymbolKind.NoChord }],
+            Sections = [new() { Place = first, Name = "Verse 1" }],
+            Variants = [new() { Id = "full", Name = "Full", Chords = [new() { Place = first, Name = "Am", Degree = "I", Notes = ["A2", "C3"] }] }],
+            Page =
+            [
+                new() { Content = [new() { Section = 0 }] },
+                new()
+                {
+                    Chords = new() { From = first, To = end },
+                    Content =
+                    [
+                        new() { Syllables = [Sung("Su", 0, 0.5, new SyllablePlace { Place = first, Relation = SyllableRelation.Together }), Sung("per ", 0.5, 0.8)] },
+                        new() { Syllables = [Sung("man ", 1, 1.4, new SyllablePlace { Place = second, Relation = SyllableRelation.Together })] },
+                        new() { Syllables = [Sung("flies", 1.5, 2)] },
+                    ],
+                },
+            ],
+        };
+    }
 
     private static Content WithFiles(bool stems) => new()
     {
-        Timeline = new() { Duration = 10, Keys = [], Bars = [], Chords = [], Sections = [] },
+        Arrangement = Arrangement(),
         Recording = new()
         {
             Audio = new() { File = new() { Name = "recording.mp3", ContentType = "audio/mpeg" } },

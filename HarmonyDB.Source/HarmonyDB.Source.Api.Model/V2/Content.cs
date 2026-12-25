@@ -10,8 +10,6 @@ public record Content
 {
     public SheetContent? Sheet { get; init; }
 
-    public Timeline? Timeline { get; init; }
-
     public Lyrics? Lyrics { get; init; }
 
     public Notes? Notes { get; init; }

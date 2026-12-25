@@ -39,7 +39,7 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
         => IdPrefix + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{client}\n{key}")))[..32].ToLowerInvariant();
 
     /// <summary>
-    /// The content kinds as the source contract's wire format writes them ("timeline", "lyrics" …).
+    /// The content kinds as the source contract's wire format writes them ("arrangement", "lyrics" …).
     /// </summary>
     public static string KindName(ContentKind kind) => JsonSerializer.Serialize(kind, SourceV2Json.Options).Trim('"');
 
@@ -54,20 +54,19 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
             throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.BadRequest);
 
         var content = request.Content;
-        if (content.Timeline == null)
-            throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.TimelineMissing);
-
-        // the sheet is kept as it is given: it is only to be one that can be read and drawn
+        if (content.Arrangement == null)
+            throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.ArrangementMissing);
         if (content.Sheet != null)
+            throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.SheetNotAccepted);
+
+        // the arrangement is kept as it is given: it is only to be one whose sheet can be made and drawn
+        try
         {
-            try
-            {
-                content.Sheet.Root.AsHtml(new RepresentationSettings());
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.BadSheet);
-            }
+            ArrangementSheet.Of(content.Arrangement).AsHtml(new RepresentationSettings());
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw new AnalysesException(StatusCodes.Status400BadRequest, AnalysesErrorCodes.BadArrangement);
         }
 
         if (content.Commentary is { } commentary
@@ -135,8 +134,6 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
 
             var kinds = new Dictionary<ContentKind, object?>
             {
-                [ContentKind.Sheet] = content.Sheet,
-                [ContentKind.Timeline] = content.Timeline,
                 [ContentKind.Lyrics] = content.Lyrics,
                 [ContentKind.Notes] = content.Notes,
                 [ContentKind.Score] = content.Score,
@@ -146,16 +143,11 @@ public sealed partial class AnalysisStore(AnalysesDatabase db, AnalysisFolder fo
                 [ContentKind.Arrangement] = content.Arrangement,
             };
 
-            foreach (var (kind, value) in kinds)
+            var put = kinds.Where(x => x.Value != null).ToDictionary(x => KindName(x.Key), x => x.Value!);
+            db.AnalysisContents.RemoveRange(analysis.Contents.Where(x => !put.ContainsKey(x.Kind)));
+            foreach (var (name, value) in put)
             {
-                var name = KindName(kind);
                 var row = analysis.Contents.SingleOrDefault(x => x.Kind == name);
-                if (value == null)
-                {
-                    if (row != null) db.AnalysisContents.Remove(row);
-                    continue;
-                }
-
                 var json = JsonSerializer.Serialize(value, value.GetType(), SourceV2Json.Options);
                 if (row == null)
                 {
