@@ -168,7 +168,6 @@ export const music = {
             capo: 'каподастр {{fret}}',
             noCapo: 'без каподастра',
             still: 'Взят раньше и ещё звучит',
-            unsure: 'Не точно: или {{others}}',
             notCertain: 'Аккорд не точен', wordNotCertain: 'Слово не точно', or: 'или',
             second: 'Здесь поют два голоса сразу',
             swing: { none: 'ровно', noneSaid: 'ровный ритм', eighths: 'свинг', eighthsSaid: 'свинг: восьмые неровные', sixteenths: 'свинг 16', sixteenthsSaid: 'свинг: шестнадцатые неровные' },

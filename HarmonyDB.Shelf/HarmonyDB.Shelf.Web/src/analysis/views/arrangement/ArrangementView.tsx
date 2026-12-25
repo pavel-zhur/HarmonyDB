@@ -170,22 +170,20 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
 
     // ---- the rows drawn
     const pressed = (time: number | null) => (time === null ? {} : { 'data-t': time, role: 'button', tabIndex: 0 });
-    const doubt = (names: string[] | null) => (names ? t('analysis.page.unsure', { others: names.join(', ') }) : undefined);
     const styles = (item: TextItem | SyllableItem) => item.style.map(one => `ar-${one}`);
 
     const change = (item: ChangeItem, key: number, col?: number) => {
         const { short, long } = changeWords(item);
-        return <span key={key} className={item.unimportant ? 'ar-change ar-pale' : 'ar-change'} title={long.join(', ')} style={col === undefined ? undefined : { left: `${col}ch` }} {...pressed(item.time)} {...tells(long)}>{short.join(' · ')}</span>;
+        return <span key={key} className={item.unimportant ? 'ar-change ar-pale' : 'ar-change'} style={col === undefined ? undefined : { left: `${col}ch` }} {...pressed(item.time)} {...tells(long)}>{short.join(' · ')}</span>;
     };
     const fly = ({ col, item }: Fly, key: number) => {
         if (item.kind === 'change') return <span key={key} className="ar-fly" style={{ left: `${col}ch` }}>{change(item, 0)}</span>;
         if (item.kind === 'text') return <span key={key} className={['ar-fly', 'ar-said', ...styles(item), item.unimportant ? 'ar-pale' : ''].join(' ')} style={{ left: `${col}ch` }}>{item.text.trim()}</span>;
         const { text, html, degree } = shownChord(item);
-        const title = [item.still && t('analysis.page.still'), doubt(item.unsure?.map(name => chordName(name, behind(item.capo))) ?? null)].filter(Boolean).join('. ');
         const own = behind(item.capo), names = [item.name, ...item.unsure ?? []].map(name => (/^[A-G]/.test(name) ? <b dangerouslySetInnerHTML={{ __html: chordNameHtml(name, own) }} /> : <b>{name}</b>));
         const said = [item.still && t('analysis.page.still'), item.unsure && t('analysis.page.notCertain')].filter(one => typeof one === 'string');
         return (
-            <span key={key} className={item.still ? 'ar-fly ar-chord ar-still' : 'ar-fly ar-chord'} title={title || undefined} style={{ left: `${col}ch` }} {...pressed(item.time)}
+            <span key={key} className={item.still ? 'ar-fly ar-chord ar-still' : 'ar-fly ar-chord'} style={{ left: `${col}ch` }} {...pressed(item.time)}
                 {...(said.length > 0 && tells(said, names))}
                 {...(item.silent ? {} : { 'data-chord': chordData(item.name, behind(item.capo)), 'data-shown': text, 'data-notes': item.notes.join(' ') })}>
                 <span dangerouslySetInnerHTML={{ __html: html }} />{degree && <small className="ar-degree">{degree}</small>}
@@ -207,7 +205,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         // (the space after a syllable is not lit)
         return (
             <span key={key}>
-                <span className={['ar-syllable', ...styles(item), item.unsure ? 'ar-doubt' : ''].join(' ')} title={doubt(item.unsure)} data-e={item.end} {...pressed(item.time)}
+                <span className={['ar-syllable', ...styles(item), item.unsure ? 'ar-doubt' : ''].join(' ')} data-e={item.end} {...pressed(item.time)}
                     {...(item.unsure && tells([t('analysis.page.wordNotCertain')], [wholes.get(item.unsure)!.trim(), ...item.unsure].map(word => <b>{word}</b>)))}>{core}</span>
                 {text.slice(core.length)}
             </span>
@@ -225,7 +223,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
             }
             let to = i;
             for (const next of sung) if (next > to) { if (!second(runs[next])) break; to = next; }
-            out.push(<span key={i} className="ar-second" title={t('analysis.page.second')} onClick={event => { if (event.target === event.currentTarget) tells([t('analysis.page.second')]).onClick(event); }}>{runs.slice(i, to + 1).map((one, k) => run(one, k))}</span>);
+            out.push(<span key={i} className="ar-second" onClick={event => { if (event.target === event.currentTarget) tells([t('analysis.page.second')]).onClick(event); }}>{runs.slice(i, to + 1).map((one, k) => run(one, k))}</span>);
             i = to;
         }
         return out;
