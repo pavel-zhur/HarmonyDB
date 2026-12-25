@@ -172,6 +172,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
             </div></div>
 
             <section className={`song-view song-${seen}`} ref={box} style={{ '--zoom': zoom } as React.CSSProperties}>
+                {work && <work.Held chordsId={chords.id} view={seen} box={box} />}
                 {seen === 'text'
                     ? sheet && <Sheet sheet={sheet} settings={settings} onPlay={play} />
                     : work ? <work.View name={seen} chordsId={chords.id} zoom={zoom} tone={shown.tone} told={told} onTold={setTold} waiting={loading} failed={<p className="song-said">{t('songsFailed')}</p>} /> : loading}
@@ -179,7 +180,6 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
                 {seen === 'text' && sheet && song.language && <Plain song={song} chords={chords} sheet={sheet} shown={shown} />}
             </section>
 
-            {work && <work.Held box={box} />}
             {work && <work.Following view={view} box={box} />}
             {work
                 ? <work.Player chordsId={chords.id} title={song.title} artists={artists} tone={shown.tone} wanted={wanted} />

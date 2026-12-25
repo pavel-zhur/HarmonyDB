@@ -77,7 +77,7 @@ export function BandView({ chart, zoom }: { chart: Chart; zoom: number }) {
                                             <button type="button" key={b} className={`an-bbar${b % 4 === 3 ? ' group' : ''}${here?.bar === b ? ' now' : ''}`}
                                                 onClick={() => analysisPlayer.playFrom(passage.times[here?.time ?? 0]![b]!.start)}>
                                                 {bar.note && <span className="an-bnote" title={bar.note}>{bar.note}</span>}
-                                                {bar.chords.map((chord, i) => (chord.name ? <ChordLabel key={i} name={chord.name} /> : <span key={i}>{chord.kind === 'stop' ? 'X' : 'N.C.'}</span>))}
+                                                {bar.chords.map((chord, i) => (chord.name ? <ChordLabel key={i} name={chord.name} time={passage.times[here?.time ?? 0]![b]!.start} /> : <span key={i}>{chord.kind === 'stop' ? 'X' : 'N.C.'}</span>))}
                                                 {here?.bar === b && <span className="an-ghead" key={now} data-played={now} ref={placeHead} />}
                                             </button>
                                         ))}

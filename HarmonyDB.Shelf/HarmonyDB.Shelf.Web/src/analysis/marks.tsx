@@ -9,10 +9,11 @@ import type { RepresentationSettings } from '../lib/representations';
 import type { Change } from './piece';
 
 /** A chord's name as the sheet draws it and, small after it, its degree in the key in force (when degrees are shown). */
-export function ChordLabel({ name, degree }: { name: string; degree?: string | null }) {
+/** `time`: when it sounds, or its bar begins, seconds. */
+export function ChordLabel({ name, degree, time }: { name: string; degree?: string | null; time?: number }) {
     const view = useChordsView();
     return (
-        <span className="an-achord" data-chord={chordData(name, view)} data-shown={chordName(name, view)}>
+        <span className="an-achord" data-at={time} data-chord={chordData(name, view)} data-shown={chordName(name, view)}>
             {/* (a slash chord may stand on two lines where it is narrow, the bass under it: a break is allowed before the bass) */}
             <span className="aname" dangerouslySetInnerHTML={{ __html: chordNameHtml(name, view).replace(/(?<!<)\//g, '<wbr>/') }} />
             {degree && view.showDegrees && <small className="an-adeg">{degree.replace(/ \/ /g, '/')}</small>}

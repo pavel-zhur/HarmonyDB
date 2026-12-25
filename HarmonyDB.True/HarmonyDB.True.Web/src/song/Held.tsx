@@ -1,17 +1,18 @@
-// A chord held down: a ring comes around it, slowly, larger than the finger; once it has closed, the chord sounds and its
-// fingerings open. Let go sooner, the ring melts, and the press is the tap it would have been.
+// A chord held down: a ring comes around it, slowly, larger than the finger; once it has closed, the chord sounds and
+// how it is taken opens (Taken.tsx). Let go sooner, the ring melts, and the press is the tap it would have been.
 // The chords are found in the view by what they carry: the text's by the sheet's own attribute, the others' by data-chord
-// (with data-shown, the name; data-pitches, the notes it sounds with there).
+// (with data-shown, the name; data-pitches, the notes it sounds with there; data-sounds, the chord it is where the page
+// names it behind a capo) and when they sound.
 
 import { useCallback, useEffect, useState, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
-import { useTranslation } from 'react-i18next';
+import { createPortal, flushSync } from 'react-dom';
 import { chordDataParser } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/analysis';
-import { fingerings } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/fingerings';
 import { playChord } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/chords/sound';
-import { Icon } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/Icon';
 import { swallowPress } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/kit/outside';
 import { Popover } from '../shelf.ts';
+import { AllTaken, TakenChord, type Held as Chord } from './Taken.tsx';
+import type { Way } from './shapes.ts';
+import type { OneView } from './views.ts';
 
 /** How long until the ring closes, and how long it melts, ms (the ring's own time is in song.css, from here). */
 const CLOSES = 900, MELTS = 150;
@@ -20,7 +21,8 @@ const STILL = 12;
 /** The ring's least size, and its room around the chord, px. */
 const LEAST = 84, AROUND = 44;
 
-interface Chord { element: HTMLElement; data: string; name: string; pitches: number[] | null }
+/** The views whose chords can be held. */
+const HELD: ReadonlySet<string> = new Set<OneView>(['text', 'arrangement', 'time', 'grid', 'ireal', 'band']);
 
 function chordAt(target: EventTarget | null): Chord | null {
     // (on the time line a chord is its whole block)
@@ -35,18 +37,26 @@ function chordAt(target: EventTarget | null): Chord | null {
         drawn.querySelector('.chord-degree')?.remove();
         name = drawn.textContent!;
     }
-    return { element, data, name, pitches: named.getAttribute('data-pitches')?.split(' ').map(Number) ?? null };
+    const page = element.closest('[data-variant]');
+    return {
+        element, data, name, pitches: named.getAttribute('data-pitches')?.split(' ').map(Number) ?? null,
+        sounds: named.getAttribute('data-sounds') ?? data,
+        time: Number(named.getAttribute('data-at') ?? named.getAttribute('data-time') ?? named.getAttribute('data-t')),
+        variant: page?.getAttribute('data-variant') ?? null, fingering: page?.getAttribute('data-fingering') ?? null,
+    };
 }
-const sound = (chord: Chord) => playChord(chord.data, chord.name, null, chord.pitches && Promise.resolve(chord.pitches));
 
 interface Drawn { key: number; left: number; top: number; width: number; height: number; melting: boolean }
 
-export function Held({ box }: { box: RefObject<HTMLElement | null> }) {
+/** Stands at the head of the view: all the song's chords are listed there when that is asked for. */
+export function Held({ chordsId, view, box }: { chordsId: string; view: string; box: RefObject<HTMLElement | null> }) {
     const [ring, setRing] = useState<Drawn | null>(null);
     const [held, setHeld] = useState<Chord | null>(null);
+    // the way chosen last, for the next chord; the one all the chords are listed in
+    const [last, setLast] = useState<Way | null>(null), [listed, list] = useState<Way | null>(null);
 
     useEffect(() => {
-        const view = box.current!;
+        const page = box.current!;
         let letGo: (() => void) | null = null, melted = 0, key = 0;
         const down = (event: PointerEvent) => {
             // (a second finger: it is not a press but a zoom)
@@ -63,7 +73,7 @@ export function Held({ box }: { box: RefObject<HTMLElement | null> }) {
                 letGo!();
                 // (the finger is still down: its going up is no tap)
                 swallowPress();
-                sound(chord);
+                playChord(chord.data, chord.name, null, chord.pitches && Promise.resolve(chord.pitches));
                 setHeld(chord);
             }, CLOSES);
             letGo = () => {
@@ -87,21 +97,30 @@ export function Held({ box }: { box: RefObject<HTMLElement | null> }) {
         const menu = (event: MouseEvent) => {
             if ((event as PointerEvent).pointerType === 'touch' && chordAt(event.target)) event.preventDefault();
         };
-        view.addEventListener('pointerdown', down);
-        view.addEventListener('contextmenu', menu);
+        page.addEventListener('pointerdown', down);
+        page.addEventListener('contextmenu', menu);
         return () => {
             letGo?.();
             clearTimeout(melted);
-            view.removeEventListener('pointerdown', down);
-            view.removeEventListener('contextmenu', menu);
+            page.removeEventListener('pointerdown', down);
+            page.removeEventListener('contextmenu', menu);
         };
     }, [box]);
 
+    /** The list opens above the chord held: the chord stays where it is seen. */
+    const listAll = (way: Way | null) => {
+        const top = () => held!.element.getBoundingClientRect().top, was = top();
+        flushSync(() => list(way));
+        scrollBy({ top: top() - was, behavior: 'instant' });
+    };
     const close = useCallback(() => setHeld(null), []);
     return (
         <>
             {ring && createPortal(<Ring key={ring.key} drawn={ring} />, document.getElementById('root')!)}
-            <Popover anchor={held?.element ?? null} onClose={close} width={300} label={held?.name}>{held && <Fingerings chord={held} />}</Popover>
+            {listed && HELD.has(view) && <AllTaken chordsId={chordsId} way={listed} onClose={() => list(null)} />}
+            <Popover anchor={held?.element ?? null} onClose={close} width={250} label={held?.name}>
+                {held && <TakenChord held={held} chordsId={chordsId} last={last} onChoose={setLast} listed={listed} onList={listAll} />}
+            </Popover>
         </>
     );
 }
@@ -113,31 +132,5 @@ function Ring({ drawn: { left, top, width, height, melting } }: { drawn: Drawn }
             <rect {...line} />
             <rect className="come" {...line} />
         </svg>
-    );
-}
-
-function Fingerings({ chord }: { chord: Chord }) {
-    const { t } = useTranslation();
-    const [pictures, setPictures] = useState<string[] | 'failed' | null>(null);
-    useEffect(() => {
-        let gone = false;
-        const { root, fingering } = chordDataParser.getNotes(chord.data)!;
-        setPictures(null);
-        fingerings(root, fingering).then(found => !gone && setPictures(found)).catch(() => !gone && setPictures('failed'));
-        return () => {
-            gone = true;
-        };
-    }, [chord]);
-    return (
-        <div className="held-chord">
-            <header>
-                <b>{chord.name}</b>
-                <button type="button" className="tool" aria-label={t('chords.fingerings.again')} title={t('chords.fingerings.again')} onClick={() => sound(chord)}><Icon name="vol" /></button>
-            </header>
-            {pictures === null ? <p>{t('common.loading')}</p>
-                : pictures === 'failed' ? <p>{t('chords.fingerings.failed')}</p>
-                : pictures.length === 0 ? <p>{t('chords.fingerings.none')}</p>
-                : <div className="held-shapes">{pictures.map((picture, i) => <img key={i} src={picture} alt="" />)}</div>}
-        </div>
     );
 }

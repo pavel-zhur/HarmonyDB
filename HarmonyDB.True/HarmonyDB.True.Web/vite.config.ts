@@ -1,14 +1,9 @@
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { fingerings } from '../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/build/fingerings.ts';
 import { pages } from './build/pages.ts';
 
-// the pictures of the chords' fingerings, split into small pieces at build time, as the shelf's
-const model = fileURLToPath(new URL('../../HarmonyDB.Common/HarmonyDB.Common.Fingerings/Resources/fingerings.json', import.meta.url));
-
 export default defineConfig(({ isSsrBuild }) => ({
-    plugins: [react(), pages(), fingerings(model)],
+    plugins: [react(), pages()],
     // the shelf's files lie outside this folder: they find their packages here, the same ones as the app
     resolve: {
         dedupe: [

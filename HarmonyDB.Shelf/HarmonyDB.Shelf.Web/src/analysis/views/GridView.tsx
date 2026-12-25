@@ -158,8 +158,8 @@ export function GridView({ piece, zoom }: { piece: Piece; zoom: number }) {
                                             {parts.map((slot, j) => (
                                                 <span className="an-gpart" key={j} style={{ flexGrow: slot.share }}
                                                     onClick={j > 0 ? e => { e.stopPropagation(); analysisPlayer.playFrom(slot.time); } : undefined}>
-                                                    {slot.label ? <ChordLabel name={slot.label} degree={slot.degree} />
-                                                        : k === 0 && j === 0 && held ? <span className="an-gheld"><ChordLabel name={held} degree={slot.degree} /></span> : null}
+                                                    {slot.label ? <ChordLabel name={slot.label} degree={slot.degree} time={slot.time} />
+                                                        : k === 0 && j === 0 && held ? <span className="an-gheld"><ChordLabel name={held} degree={slot.degree} time={slot.time} /></span> : null}
                                                 </span>
                                             ))}
                                         </button>

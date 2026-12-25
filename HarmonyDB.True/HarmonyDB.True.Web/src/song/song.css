@@ -336,47 +336,116 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
     }
 }
 .held-chord {
-    padding: 0.4rem 0.6rem 0.6rem;
+    padding: 0.25rem 0.4rem 0.4rem;
+    font-size: 0.8rem;
 }
 .held-chord header {
-    margin-bottom: 0.5rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
 }
+.held-chord header .tool {
+    min-height: 0;
+    padding: 0.3rem;
+}
 .pop:has(.held-chord) {
     border: 2px solid var(--held);
 }
-.held-chord b {
-    padding: 0 0.6rem;
-    border-radius: 0.5rem;
-    font-size: 1.4rem;
+.held-chord header b {
+    padding: 0 0.45rem;
+    border-radius: 0.4rem;
+    font-size: 1rem;
     background: var(--held);
     color: #2b2100;
 }
-.held-chord p {
-    margin: 0.3rem 0;
+.held-chord p, .all-taken p {
+    margin: 0.4rem 0;
     color: var(--quiet);
 }
-.held-shapes {
+.held-shape {
+    margin: 0.4rem 0 0.6rem;
+    text-align: center;
+}
+.held-chord .seg {
+    display: flex;
+    margin-top: 0.35rem;
+}
+.held-chord .seg button {
+    flex: 1;
+    min-height: 28px;
+    padding: 2px 6px;
+    line-height: 1.2;
+}
+.held-chord .held-all {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+    font-weight: 600;
+}
+.held-all input {
+    accent-color: var(--closing);
+}
+/* a fingering, small: in the chord's window and in the list of all */
+:is(.held-chord, .all-taken) .fret {
+    margin: 0;
+}
+:is(.held-chord, .all-taken) .fret figcaption {
+    font-size: 0.8rem;
+}
+:is(.held-chord, .all-taken) .fret svg {
+    width: auto;
+    height: 5.2rem;
+    margin: 0 auto;
+}
+.keys {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
+.keys rect {
+    fill: #fff;
+    stroke: #8a93a8;
+}
+.keys .black {
+    fill: #222938;
+}
+.keys .on {
+    fill: #ffb300;
+}
+.all-taken {
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.8rem;
+}
+.all-taken header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--quiet);
+}
+.all-taken ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    padding: 6px;
-    border-radius: 0.6rem;
-    background: #fff;
+    gap: 0.6rem 0.9rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: center;
 }
-:root[data-theme="dark"] .held-shapes {
-    filter: brightness(0.86);
+.all-taken li > b {
+    display: block;
+    font-weight: 650;
+    color: var(--chord);
 }
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .held-shapes {
-        filter: brightness(0.86);
-    }
+.all-taken li > small {
+    display: block;
+    color: var(--quiet);
 }
-.held-shapes img {
-    width: 80px;
-    height: auto;
+.all-taken .keys {
+    margin-top: 0.2rem;
 }
 .tool-tone {
     display: grid;
@@ -719,7 +788,7 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 }
 
 /* the page drawn at the width of A4 between its margins, to be printed or saved (Download.tsx) */
-:root[data-paper] :is(.header, .footer, .cookies, .page-arrow, .page-artists .portrait, .song-above, .song-plain, .pl-bar, .song .pl-wait, .toast, .pop, .song .chips, .song .seg, .an-smeasure, .an-irlink) {
+:root[data-paper] :is(.header, .footer, .cookies, .page-arrow, .page-artists .portrait, .song-above, .song-plain, .pl-bar, .song .pl-wait, .toast, .pop, .song .chips, .song .seg, .all-taken .tool, .an-smeasure, .an-irlink) {
     display: none !important;
 }
 /* (all of it, not only what is in sight) */

@@ -375,7 +375,6 @@ services:
       # the shelf's web: its chord sheet's drawing, and its web servers' proxies in front
       additional_contexts:
         shelf-web: ../HarmonyDB.Shelf/HarmonyDB.Shelf.Web
-        fingerings: ../HarmonyDB.Common/HarmonyDB.Common.Fingerings/Resources
     environment:
       # the proxies in front whose X-Forwarded-For gives the visitor's address (CIDR, separated by spaces; none: visitors
       # come straight to it)
@@ -397,7 +396,6 @@ services:
       target: pages
       additional_contexts:
         shelf-web: ../HarmonyDB.Shelf/HarmonyDB.Shelf.Web
-        fingerings: ../HarmonyDB.Common/HarmonyDB.Common.Fingerings/Resources
     environment:
       TRUE_SITE_ORIGIN: ${TRUE_SITE_ORIGIN}
       TRUE_API: http://shelf-api.shelf-web

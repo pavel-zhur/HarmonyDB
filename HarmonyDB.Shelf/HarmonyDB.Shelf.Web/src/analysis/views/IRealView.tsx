@@ -132,12 +132,12 @@ export function IRealView({ piece, link, title, artists, zoom }: { piece: Piece;
     }, [piece]);
     useAnalysisClock(onTime);
 
-    const nameEl = (entry: Entry) => {
+    const nameEl = (entry: Entry, bar: WrittenBar['bar']) => {
         if (!entry.chord) return <span className="an-irnc">{entry.name}</span>;
         const pieces = chordPieces(chordNameHtml(entry.name, view));
         const foreign = pieces.bass !== null && !irealBass(pieces.bass);
         return (
-            <span className="an-irchord" data-chord={chordData(entry.name, view)} data-shown={chordName(entry.name, view)}>
+            <span className="an-irchord" data-at={bar.start} data-chord={chordData(entry.name, view)} data-shown={chordName(entry.name, view)}>
                 <span dangerouslySetInnerHTML={{ __html: pieces.root }} />
                 {pieces.kind && (
                     <span className="an-irkind">{kindLines(pieces.kind).map((line, i) => <span key={i} dangerouslySetInnerHTML={{ __html: line }} />)}</span>
@@ -165,8 +165,8 @@ export function IRealView({ piece, link, title, artists, zoom }: { piece: Piece;
                         <span className="an-ircell" key={i}>
                             {cell === 'slash' ? <span className="an-irslash" title={t('analysis.ireal.held')}>/</span>
                                 : cell && (cell.fermata
-                                    ? <span className="an-irpair"><span className="an-irferm" title={t('analysis.fermata')}>𝄐</span>{nameEl(cell)}</span>
-                                    : nameEl(cell))}
+                                    ? <span className="an-irpair"><span className="an-irferm" title={t('analysis.fermata')}>𝄐</span>{nameEl(cell, bar)}</span>
+                                    : nameEl(cell, bar))}
                         </span>
                     ))}
                 </span>

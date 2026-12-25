@@ -20,7 +20,7 @@ import { onPaper } from '../../paper';
 import { useRedraw } from '../../redraw';
 import { Beamed, Facts, Meter, type Fact } from './Facts';
 import { layoutPage, type Fly, type Run } from './layout';
-import { readPage, type Arrangement, type ChangeItem, type Item, type SectionItem, type SyllableItem, type TextItem, type Unit } from './read';
+import { pitchOf, readPage, type Arrangement, type ChangeItem, type Item, type SectionItem, type SyllableItem, type TextItem, type Unit } from './read';
 import './arrangement.css';
 
 /** A chord this much before its time is already the one that sounds, seconds. */
@@ -29,12 +29,6 @@ const EARLY = 0.02;
 const DEGREE = 0.62, ROOM = 1;
 /** The room of a key's signature: of its staff alone, and of each sign on it. */
 const STAFF = 2.2, SIGN = 0.7;
-
-const NATURAL: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const pitchOf = (note: string) => {
-    const [, step = 'C', signs = '', octave = '4'] = /^([A-G])(#*|b*)(-?\d+)$/.exec(note) ?? [];
-    return 12 * (Number(octave) + 1) + NATURAL[step]! + (signs.startsWith('b') ? -signs.length : signs.length);
-};
 
 export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangement; zoom: number }) {
     const { t } = useTranslation();
@@ -193,7 +187,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
         return (
             <span key={key} className={item.still ? 'ar-fly ar-chord ar-still' : 'ar-fly ar-chord'} style={{ left: `${col}ch` }} {...pressed(item.time)}
                 {...(said.length > 0 && tells(said, { names }))}
-                {...(item.silent ? {} : { 'data-chord': chordData(item.name, behind(item.capo)), 'data-shown': text, 'data-pitches': item.notes.map(note => pitchOf(note) + view.transpose).join(' ') })}>
+                {...(item.silent ? {} : { 'data-chord': chordData(item.name, behind(item.capo)), 'data-sounds': chordData(item.name, view), 'data-shown': text, 'data-pitches': item.notes.map(note => pitchOf(note) + view.transpose).join(' ') })}>
                 <span dangerouslySetInnerHTML={{ __html: html }} />{degree && <small className="ar-degree">{degree}</small>}
             </span>
         );
@@ -245,7 +239,7 @@ export function ArrangementView({ arrangement, zoom }: { arrangement: Arrangemen
                     {taken.length > 0 && <Seg value={fingering?.id ?? ''} options={[['', t('analysis.page.asSounds')], ...taken.map((one): [string, string] => [one.id, one.capo ? `${one.name} · ${t('analysis.page.capo', { fret: one.capo })}` : one.name])]} onChange={setFingering} />}
                 </div>
             )}
-            <div className="ar-page" ref={box} onClick={(event: MouseEvent<HTMLDivElement>) => press(event.target)} onKeyDown={onKey}>
+            <div className="ar-page" ref={box} data-variant={variant.id} data-fingering={fingering?.id} onClick={(event: MouseEvent<HTMLDivElement>) => press(event.target)} onKeyDown={onKey}>
                 <span className="ar-probe" aria-hidden="true">{'0'.repeat(20)}</span>
                 {rows.map((row, i) => (row.kind === 'blank' ? <div key={i} className="ar-row ar-blank" />
                     : row.kind === 'free' ? <div key={i} className="ar-row ar-free">{row.pieces.map(unit)}</div>

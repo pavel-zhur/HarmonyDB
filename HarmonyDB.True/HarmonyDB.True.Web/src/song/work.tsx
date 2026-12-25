@@ -38,8 +38,8 @@ function Shelf({ children }: { children: ReactNode }) {
 }
 
 /** A chord of the view held down (Held.tsx). */
-export function Held({ box }: { box: RefObject<HTMLElement | null> }) {
-    return <Shelf><HeldChord box={box} /></Shelf>;
+export function Held(props: { chordsId: string; view: string; box: RefObject<HTMLElement | null> }) {
+    return <QueryClientProvider client={queryClient}><HeldChord {...props} /></QueryClientProvider>;
 }
 
 export function playFrom(seconds: number): void {

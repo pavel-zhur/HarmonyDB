@@ -85,6 +85,13 @@ export const orderOf = (place: Place) => place.bar * 1000 + place.beat + into(pl
 const SAME = 1e-6;
 const idOf = (place: Place) => String(Math.round(orderOf(place) * 1e5));
 
+const NATURAL: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/** A note's MIDI pitch: "C4" is 60. */
+export function pitchOf(note: string): number {
+    const [, step = 'C', signs = '', octave = '4'] = /^([A-G])(#*|b*)(-?\d+)$/.exec(note) ?? [];
+    return 12 * (Number(octave) + 1) + NATURAL[step]! + (signs.startsWith('b') ? -signs.length : signs.length);
+}
+
 /** When a place is, seconds. */
 export function timeOf(arrangement: Arrangement, place: Place): number {
     const { bars, end } = arrangement, bar = bars[place.bar];
