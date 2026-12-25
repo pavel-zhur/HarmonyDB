@@ -26,8 +26,8 @@ export function useStuck(sized: unknown[]): { mark: RefObject<HTMLDivElement>; b
     }, []);
     /** Where everything in the bar stands with the names and without: song.css draws what is between (.glides). */
     const measure = useCallback(() => {
-        const element = bar.current!, tabs = element.querySelector<HTMLElement>('.song-tabs')!;
-        const buttons = [...element.querySelectorAll<HTMLElement>('.song-tabs > button, .tools > .tool')];
+        const element = bar.current!, tabs = element.querySelector<HTMLElement>('.song-views')!;
+        const buttons = [...element.querySelectorAll<HTMLElement>('.song-views > button, .tools > .tool')];
         const places = () => buttons.map(one => [one.offsetLeft, one.offsetTop, one.offsetWidth, one.offsetHeight]);
         // (its place in the page stays as high all the while: the page would be scrolled after it)
         element.classList.remove('glides');

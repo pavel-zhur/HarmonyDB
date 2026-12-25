@@ -6,6 +6,7 @@
 //                                 placed there; a slur that goes on over a line's end takes its side from notes
 //   doubleSigns(osmd)             for an engraver, before it loads a score: two or three sharps or flats in a chord
 //                                 symbol written ##, bb, ###, bbb (symbols.ts)
+//   writeTabs(osmd)               for an engraver, before it loads a score with tabs: their rhythm written in them
 //   freeTime(osmd, xml)           after loading: a free time (<senza-misura/>) drawn with no time signature
 //   placeHarmonies(osmd, xml)     after loading: each chord symbol written with an <offset> moved to its own time;
 //                                 → whether any is (the engraving is then to be made again: osmd.updateGraphic())
@@ -177,6 +178,12 @@ export function staffPlaces(measure: GraphicalMeasure | undefined): StaffPlace[]
 
 export function doubleSigns(osmd: OpenSheetMusicDisplay): void {
     writeDoubleSigns(OSMD, osmd.EngravingRules);
+}
+
+/** For an engraver, before it loads a score with tabs: their rhythm is written in them. */
+export function writeTabs({ EngravingRules: rules }: OpenSheetMusicDisplay): void {
+    rules.TabRhythmRendered = true;
+    rules.TabTimeSignatureRendered = true;
 }
 
 let taught = false;

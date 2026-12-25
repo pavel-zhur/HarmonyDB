@@ -90,6 +90,7 @@ export function Download({ song, chords, sheet, shown, view, told, draw, work, w
         ['ireal', ['pdf', 'png', ...there.ireal ? ['html' as const] : []]],
         ['band', ['pdf', 'png']],
         ['score', there.has.score ? ['pdf', 'png', 'musicxml', ...there.midi ? ['mid' as const] : []] : []],
+        ['tabs', there.has.tabs ? ['pdf', 'png'] : []],
         ['commentary', there.told ? ['pdf', 'png', 'md'] : []],
         ['chordFiles', there.chords ? ['json', 'musicxml', 'mid'] : []],
         ['tracks', ['flac']],

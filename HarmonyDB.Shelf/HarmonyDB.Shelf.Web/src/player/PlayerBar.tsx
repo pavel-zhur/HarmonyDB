@@ -11,7 +11,7 @@ import { Icon } from '../kit/Icon';
 import { MenuTitle, Popover } from '../kit/Popover';
 import { Seg, Switch } from '../kit/controls';
 import { sectionAt, type Piece } from '../analysis/piece';
-import { PlayButton, PlayerShell, SkipButton, WaitBox } from './PlayerShell';
+import { percent, PlayButton, PlayerShell, Ring, SkipButton, WaitBox } from './PlayerShell';
 import { openingVolume, player, stemOrder, useClock, usePlayer, type PlayerSource, type PlayerState, type RowName } from './controller';
 import { MAX_TEMPO, MIN_TEMPO } from './sound/types';
 import './player.css';
@@ -190,6 +190,7 @@ function MixerMenu({ state }: { state: PlayerState }) {
     const line = (name: RowName, label: string, sub = false) => {
         // with one instrument alone, the others are silent and look so; a tap on one of them lets them all sound again
         const silenced = sub && !!state.solo && state.solo !== name;
+        const far = sub ? state.stemsLoading?.[name as typeof stemOrder[number]] : undefined;
         return (
         <div className={sub ? 'pl-mxr sub' : 'pl-mxr'} key={name}>
             <span className="pl-mxn">{label}</span>
@@ -202,9 +203,12 @@ function MixerMenu({ state }: { state: PlayerState }) {
                 ? <button type="button" className={state.solo === name ? 'pl-btn on' : 'pl-btn'} aria-pressed={state.solo === name} title={t('player.only')}
                     onClick={() => player.setSolo(name as typeof stemOrder[number])}>{t('player.onlyShort')}</button>
                 : <span />}
+            {far !== undefined && <span className="pl-far"><i style={{ width: `${far * 100}%` }} /></span>}
         </div>
         );
     };
+    const loading = state.stemsLoading && Object.values(state.stemsLoading);
+    const part = loading && loading.reduce((sum, far) => sum + far, 0) / loading.length;
     return (
         <>
             <MenuTitle>{t('player.sound')}</MenuTitle>
@@ -221,10 +225,15 @@ function MixerMenu({ state }: { state: PlayerState }) {
                             options={[['whole', t('player.whole')], ['stems', t('player.byInstruments')]]} />
                     </div>
                 )}
+                {part !== null && (
+                    <div className="pl-stems" role="progressbar" aria-label={t('player.stemsLoading')} aria-valuenow={Math.floor(part * 100)}>
+                        <span className="pl-stemsring"><Ring part={part} turning /><b>{percent(part)}</b></span>
+                        <span><b>{t('player.stemsLoading')}</b><span>{t('player.stemsMeanwhile')}</span></span>
+                    </div>
+                )}
                 {state.byStems
                     ? state.stems.map(stem => line(stem, t(`player.stem.${stem}`), true))
                     : line('recording', t('player.recording'))}
-                {state.stemsLoading && <p className="note pl-note">{t('player.stemsLoading', { done: state.stemsLoading.done, total: state.stemsLoading.total })}</p>}
                 {analysis && state.hasBeats && (
                     <>
                         {line('metronome', t('player.metronome'))}

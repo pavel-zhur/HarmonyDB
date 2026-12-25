@@ -2,7 +2,7 @@
 
 export const analysis = {
     analysis: {
-        views: { text: 'Текст', arrangement: 'Текст + Аккорды', time: 'Аккорды', grid: 'Сетка', lead: 'Мелодия с аккордами', ireal: 'iReal Pro', band: 'Бэнд-чарт', score: 'Партитура', notes: 'Ноты' },
+        views: { text: 'Текст', arrangement: 'Текст + Аккорды', time: 'Аккорды', grid: 'Сетка', lead: 'Мелодия с аккордами', ireal: 'iReal Pro', band: 'Бэнд-чарт', score: 'Партитура', tabs: 'Табы', notes: 'Ноты' },
         hint: {
             ours: 'Разбор этой записи.',
             wrong: 'Где-то ошибка?',
@@ -69,6 +69,11 @@ export const analysis = {
                 tambourine: 'Бубен', shaker: 'Шейкер', cowbell: 'Ковбелл', highTom: 'Высокий том', midTom: 'Средний том',
                 snare: 'Малый барабан', sideStick: 'Кросс-стик', clap: 'Хлопок', lowTom: 'Низкий том', kick: 'Бочка', percussion: 'Перкуссия',
             },
+        },
+        tabs: {
+            placed: 'Лады расставлены автоматически',
+            none: 'В этой партитуре нет ни гитары, ни баса.', tuning: 'Строй', usual: 'обычный', capo: 'Каподастр', noCapo: 'нет', notes: 'С нотами', words: 'С вокалом и словами',
+            lost_one: '{{count}} нота не помещается на гриф и пропущена', lost_few: '{{count}} ноты не помещаются на гриф и пропущены', lost_many: '{{count}} нот не помещаются на гриф и пропущены', lost_other: '{{count}} ноты не помещаются на гриф и пропущены',
         },
         scoreNoTimes: 'У партитуры нет времён по записи: она нарисована, но не идёт вместе с музыкой.',
         scoreFailed: 'Партитуру не удалось нарисовать.',
