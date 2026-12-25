@@ -56,9 +56,15 @@ public sealed class MediaService(MediaSigner signer, ChordsReader chords, Source
         var content = await chords.GetOpenContentAsync(caller, id, [ContentKind.Recording, ContentKind.Notes], address, cancellationToken)
                       ?? throw ShelfException.NotFound();
 
-        // one expiry for all, so that the parts are played together
-        var expiresAt = signer.NewExpiry();
-        string? Sign(AudioRef audioRef) => Target(caller, id, address, audioRef) is { } target ? signer.Sign(target, expiresAt) : null;
+        // a version of a file never changes: its address is always the same, and what it gave is kept for good; the rest
+        // have one expiry for all, so that the parts are played together
+        DateTimeOffset? expiresAt = null;
+        string? Sign(AudioRef audioRef) => Target(caller, id, address, audioRef) switch
+        {
+            null => null,
+            { Version: not null } target => signer.Sign(target, null),
+            { } target => signer.Sign(target, expiresAt ??= signer.NewExpiry()),
+        };
 
         var recordingUrl = content.Recording == null ? null : Sign(content.Recording.Audio);
         var midiUrl = content.Notes?.Midi is { } midi ? Sign(new() { File = midi }) : null;
@@ -105,7 +111,7 @@ public sealed class MediaService(MediaSigner signer, ChordsReader chords, Source
         }
     }
 
-    private async Task StreamTrackAsync(HttpContext context, MediaTarget target, bool headersOnly, string range, string ifRange, DateTimeOffset expiresAt)
+    private async Task StreamTrackAsync(HttpContext context, MediaTarget target, bool headersOnly, string range, string ifRange, DateTimeOffset? expiresAt)
     {
         HttpResponseMessage answer;
         try
@@ -151,7 +157,7 @@ public sealed class MediaService(MediaSigner signer, ChordsReader chords, Source
         }
     }
 
-    private async Task StreamFileAsync(HttpContext context, MediaTarget target, bool headersOnly, string range, string ifRange, DateTimeOffset expiresAt)
+    private async Task StreamFileAsync(HttpContext context, MediaTarget target, bool headersOnly, string range, string ifRange, DateTimeOffset? expiresAt)
     {
         SourceFile? file;
         try
@@ -168,6 +174,10 @@ public sealed class MediaService(MediaSigner signer, ChordsReader chords, Source
 
         using (file)
         {
+            // the file was replaced since: its new version has an address of its own
+            if (target.Version != null && !(file.Headers.TryGetValue("ETag", out var tags) && tags.Single() == $"\"{target.Version}\""))
+                throw new ShelfException(StatusCodes.Status410Gone, MediaErrorCodes.Expired);
+
             var response = context.Response;
             response.StatusCode = file.StatusCode;
             foreach (var (name, values) in file.Headers)
@@ -184,13 +194,20 @@ public sealed class MediaService(MediaSigner signer, ChordsReader chords, Source
     }
 
     /// <summary>
-    /// What is streamed may be kept by the browser until the address expires, and by it alone.
+    /// What is streamed may be kept by the browser until the address expires, for good when it does not, and by the
+    /// browser alone.
     /// </summary>
-    private static void Expire(HttpResponse response, DateTimeOffset expiresAt)
+    private static void Expire(HttpResponse response, DateTimeOffset? expiresAt)
     {
-        var seconds = Math.Max(0, (long)(expiresAt - DateTimeOffset.UtcNow).TotalSeconds);
+        if (expiresAt is not { } expiry)
+        {
+            response.Headers.CacheControl = "private, max-age=31536000, immutable";
+            return;
+        }
+
+        var seconds = Math.Max(0, (long)(expiry - DateTimeOffset.UtcNow).TotalSeconds);
         response.Headers.CacheControl = $"private, max-age={seconds}";
-        response.Headers.Expires = expiresAt.ToString("R");
+        response.Headers.Expires = expiry.ToString("R");
     }
 
     /// <summary>
@@ -201,7 +218,7 @@ public sealed class MediaService(MediaSigner signer, ChordsReader chords, Source
     {
         { Track: { Service: "yandex" or "youtube" } track } => new() { Kind = MediaTarget.Audio, Service = track.Service, Id = track.Id },
         { Track: not null } => null,
-        { File: { } file } => new() { Kind = MediaTarget.File, Id = id, Name = file.Name, Caller = caller, Address = address },
+        { File: { } file } => new() { Kind = MediaTarget.File, Id = id, Name = file.Name, Version = file.Version, Caller = caller, Address = address },
         _ => throw new ShelfException(StatusCodes.Status502BadGateway, ErrorCodes.Unavailable),
     };
 

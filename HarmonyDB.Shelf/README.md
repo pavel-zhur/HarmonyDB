@@ -118,7 +118,7 @@ before authorization. See
 | `Clients:Illustrations:Endpoint`, `…:Key` | The illustrations service (`…/illustrations/api/`) |
 | `Clients:Pdfs:Endpoint`, `…:Key` | The PDF service (`…/pdfs/api/`) |
 | `Clients:Index:Endpoint`, `…:Key`, `…:Timeout` | The index (`…/index/api/`): the source contract's relay and the analysis tools, with the shelf's key |
-| `Media:SigningKey`, `Media:AddressLifetime`, `Media:RateLimitPermits`, `Media:RateLimitWindow` | Media addresses: the key they are sealed with (32 random bytes, base64), how long one works (15 minutes), how many new ones one client address may ask for (60 a minute) |
+| `Media:SigningKey`, `Media:AddressLifetime`, `Media:RateLimitPermits`, `Media:RateLimitWindow` | Media addresses: the key they are sealed with (32 random bytes, base64), how long one that expires works (15 minutes), how many new ones one client address may ask for (60 a minute) |
 | `App:ShowcasePlaylistId` | The playlist the public page shows as its showcase (`showcasePlaylistId` of the public configuration); not set: none. Not required to exist at start |
 | `PublicPage:Origin`, `…:DefaultImagePath`, `…:Keep` | The public page's address (the previews of its addresses and its sitemap are written for it), its own picture (`/icon-512.png`), how long a preview not of a link is kept (5 minutes) |
 | `True:Origin`, `…:RequestsPermits`, `…:RequestsWindow`, `…:VisitsPermits`, `…:VisitsWindow`, `…:SignInLifetime` | The site True's address (a sign-in from a request comes back to it; not set: none is offered), how many requests are taken from all addresses together (100 an hour), how many openings of songs are counted from one address (60 a minute), how long a sign-in from a request may take (15 minutes) |
@@ -129,11 +129,15 @@ The settings are checked at start; a wrong one stops the app with the reason.
 
 ## Media
 
-Sound and video are played from short-lived addresses (`/api/media/…`, with Range), asked for with
+Sound and video are played from signed addresses (`/api/media/…`, with Range), asked for with
 `POST /api/media/tracks` (a music service's track) or `POST /api/media/chords` (the recording, separate instruments and
 notes file of an item of chords; a file of the item is read from its source through the index, for the person the address
-was made for, and the address carries that sealed). Each answer gives the address(es) and their `expiresAt`: ask for new ones before then
-(a player that seeks later than that gets 410 `media_expired`; ask again and go on from the same place).
+was made for, and the address carries that sealed).
+
+A file whose source states its version (`FileRef.Version`) has a lasting address, the same every time, with the version in
+it: the browser keeps what it gave for good. A file replaced has a new version, so a new address, and the old one answers
+410 `media_expired`. All other addresses are short-lived, and the answer gives their `expiresAt`: ask for new ones before
+then (a player that seeks later than that gets the same 410; ask again and go on from the same place).
 
 ## Links and the public page
 

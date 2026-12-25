@@ -76,7 +76,8 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
     }
 
     /// <summary>
-    /// The content of analyses, read in one query each for the analyses, their kinds and their contents.
+    /// The content of analyses, read in one query each for the analyses, their kinds, their contents and the versions
+    /// of their files.
     /// </summary>
     public async Task<IReadOnlyList<GetContentResponse>> GetContentsAsync(IReadOnlyList<string> ids, IReadOnlyList<ContentKind> kinds, CancellationToken cancellationToken)
     {
@@ -90,6 +91,11 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
                 .Select(x => new { x.AnalysisId, x.Kind, x.Content })
                 .ToListAsync(cancellationToken))
             .ToDictionary(x => (x.AnalysisId, x.Kind), x => x.Content);
+        var versions = (await db.AnalysisFiles.AsNoTracking()
+                .Where(x => analysisIds.Contains(x.AnalysisId) && names.Contains(x.Kind) && x.StoredName != null)
+                .Select(x => new { x.AnalysisId, x.Name, x.Sha256 })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(x => (x.AnalysisId, x.Name), x => x.Sha256);
         var bySourceId = found.ToDictionary(x => x.SourceId);
 
         return ids.Select(id =>
@@ -107,7 +113,12 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
 
             T? Get<T>(ContentKind kind) where T : class => kinds.Contains(kind) ? Read<T>(kind) : null;
 
+            FileRef? Versioned(FileRef? file) => file == null ? null : file with { Version = versions.GetValueOrDefault((analysis.Id, file.Name)) };
+            AudioRef VersionedAudio(AudioRef audio) => audio with { File = Versioned(audio.File) };
+
             var arrangement = Read<Arrangement>(ContentKind.Arrangement);
+            var notes = Get<Notes>(ContentKind.Notes);
+            var recording = Get<Recording>(ContentKind.Recording);
             return new GetContentResponse
             {
                 Id = id,
@@ -117,10 +128,14 @@ public sealed class AnalysesSource(AnalysesDatabase db, AnalysisFolder folder, I
                 {
                     Sheet = kinds.Contains(ContentKind.Sheet) && arrangement != null ? new() { Root = ArrangementSheet.Of(arrangement) } : null,
                     Lyrics = Get<Lyrics>(ContentKind.Lyrics),
-                    Notes = Get<Notes>(ContentKind.Notes),
+                    Notes = notes == null ? null : notes with { Midi = Versioned(notes.Midi) },
                     Score = Get<Score>(ContentKind.Score),
                     Chart = Get<Chart>(ContentKind.Chart),
-                    Recording = Get<Recording>(ContentKind.Recording),
+                    Recording = recording == null ? null : recording with
+                    {
+                        Audio = VersionedAudio(recording.Audio),
+                        Stems = recording.Stems.Select(x => x with { Audio = VersionedAudio(x.Audio) }).ToList(),
+                    },
                     Commentary = Get<Commentary>(ContentKind.Commentary),
                     Arrangement = kinds.Contains(ContentKind.Arrangement) ? arrangement : null,
                 },

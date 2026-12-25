@@ -2139,7 +2139,7 @@ export interface components {
             stems: components["schemas"]["StemMedia"][];
             midiUrl?: string | null;
             /** Format: date-time */
-            expiresAt: string;
+            expiresAt?: string | null;
         };
         ChordsMediaRequest: {
             id: string;
@@ -3401,6 +3401,7 @@ export interface components {
         SourceV2FileRef: {
             name: string;
             contentType: string;
+            version?: string | null;
         };
         /** @enum {string} */
         SourceV2FingeringInstrument: "guitar" | "ukulele" | "bass" | "mandolin" | "banjo";
