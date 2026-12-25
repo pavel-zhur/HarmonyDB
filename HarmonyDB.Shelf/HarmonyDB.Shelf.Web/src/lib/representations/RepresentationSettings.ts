@@ -16,6 +16,7 @@ export interface RepresentationSettingsInit {
     showDegrees?: boolean;
     chordSuperscripts?: boolean;
     showNotesAsWritten?: boolean;
+    simplifyDoubles?: boolean;
 }
 
 export interface RepresentationSettingsMembers {
@@ -29,6 +30,7 @@ export interface RepresentationSettingsMembers {
     readonly showDegrees: boolean;
     readonly chordSuperscripts: boolean;
     readonly showNotesAsWritten: boolean;
+    readonly simplifyDoubles: boolean;
 }
 
 /** A record. `with` copies the members and sets the given ones as they are (the constructor's normalization does not apply). */
@@ -53,9 +55,12 @@ export class RepresentationSettings implements RepresentationSettingsMembers {
     /**
      * Not transposed, and with no sharps or flats asked for (`alteration`), show the roots and the basses written with one sign
      * as they are written: E#m, Cb, Am/Fb. Off, these are named by their pitch: Fm, B, Am/E.
-     * A note written with two signs (F##m, Bbb7) is shown as written either way.
+     * A note written with two signs (F##m, Bbb7) is shown as written either way, unless `simplifyDoubles`.
      */
     readonly showNotesAsWritten: boolean;
+
+    /** Name a note written with two signs by its pitch: F##m is Gm. (This side's own: the .NET side always shows it as written.) */
+    readonly simplifyDoubles: boolean;
 
     /** new RepresentationSettings(transpose: ..., alteration: ..., ...) — the C# optional parameters, by name. */
     constructor(args: RepresentationSettingsConstructorArguments = {}, init: RepresentationSettingsInit = {}) {
@@ -70,6 +75,7 @@ export class RepresentationSettings implements RepresentationSettingsMembers {
         this.showDegrees = init.showDegrees ?? true;
         this.chordSuperscripts = init.chordSuperscripts ?? true;
         this.showNotesAsWritten = init.showNotesAsWritten ?? false;
+        this.simplifyDoubles = init.simplifyDoubles ?? false;
     }
 
     /** `settings with { ... }` */
@@ -100,7 +106,7 @@ export class RepresentationSettings implements RepresentationSettingsMembers {
     }
 
     private init(): RepresentationSettingsInit {
-        return { showDegrees: this.showDegrees, chordSuperscripts: this.chordSuperscripts, showNotesAsWritten: this.showNotesAsWritten };
+        return { showDegrees: this.showDegrees, chordSuperscripts: this.chordSuperscripts, showNotesAsWritten: this.showNotesAsWritten, simplifyDoubles: this.simplifyDoubles };
     }
 
     /** Record equality: RelativeTo by value, CustomAttributes by reference. */
@@ -117,6 +123,7 @@ export class RepresentationSettings implements RepresentationSettingsMembers {
             && this.customAttributes === other.customAttributes
             && this.showDegrees === other.showDegrees
             && this.chordSuperscripts === other.chordSuperscripts
-            && this.showNotesAsWritten === other.showNotesAsWritten;
+            && this.showNotesAsWritten === other.showNotesAsWritten
+            && this.simplifyDoubles === other.simplifyDoubles;
     }
 }

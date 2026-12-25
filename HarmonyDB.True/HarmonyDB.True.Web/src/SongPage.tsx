@@ -25,7 +25,7 @@ import './pages.css';
 import './song/song.css';
 
 /** What is kept in this browser: not the key and the capo, which are a song's own. */
-interface Choice { view?: View; shown?: Pick<Shown, 'alteration' | 'degrees'> }
+interface Choice { view?: View; shown?: Pick<Shown, 'alteration' | 'simple' | 'degrees'> }
 const keptChoice = (): Choice => JSON.parse(localStorage.getItem('song') ?? '{}') as Choice;
 const keepChoice = (choice: Choice) => localStorage.setItem('song', JSON.stringify({ ...keptChoice(), ...choice }));
 
@@ -131,7 +131,7 @@ function Music({ song, chords }: { song: Song; chords: Chords }) {
     }, []);
     const show = (next: Shown) => {
         setShown(next);
-        keepChoice({ shown: { alteration: next.alteration, degrees: next.degrees } });
+        keepChoice({ shown: { alteration: next.alteration, simple: next.simple, degrees: next.degrees } });
     };
     // another view, drawn for a moment to be saved (song/Download.tsx)
     const [drawn, draw] = useState<View | null>(null);

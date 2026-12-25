@@ -1,9 +1,9 @@
-// What a song's chords are shown in — the key, the capo, flats or sharps, degrees —, the circle of fifths they stand on,
+// What a song's chords are shown in — the key, the capo, flats or sharps, simplified or not, degrees —, the circle of fifths they stand on,
 // and what can be taken from the page: a link, the files (Download.tsx).
 
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleOfFifths, NoteAlteration, Popover, Qr, RepresentationSettings, SheetKey } from '../shelf.ts';
+import { CircleOfFifths, MenuItem, NoteAlteration, Popover, Qr, RepresentationSettings, SheetKey } from '../shelf.ts';
 import { Sign } from './signs.tsx';
 import { Download, type Material } from './Download.tsx';
 
@@ -12,20 +12,23 @@ export interface Shown {
     tone: number;
     /** the fret the capo is on; 0: none */
     capo: number;
+    /** null: as they are written */
     alteration: NoteAlteration | null;
+    /** Cb as B, C## as D */
+    simple: boolean;
     degrees: boolean;
 }
-export const asRecorded: Shown = { tone: 0, capo: 0, alteration: null, degrees: false };
+export const asRecorded: Shown = { tone: 0, capo: 0, alteration: null, simple: false, degrees: false };
 
 const LAST_FRET = 11;
 /** The same key within half an octave of the recording's. */
 const near = (semitones: number) => ((semitones % 12) + 18) % 12 - 6;
 
 /** The chords as they are played: with a capo, those the fingers take. */
-export function settingsOf({ tone, capo, alteration, degrees }: Shown): RepresentationSettings {
+export function settingsOf({ tone, capo, alteration, simple, degrees }: Shown): RepresentationSettings {
     return new RepresentationSettings(
         { transpose: near(tone - capo), alteration },
-        { showDegrees: degrees, chordSuperscripts: true, showNotesAsWritten: alteration === null },
+        { showDegrees: degrees, chordSuperscripts: true, showNotesAsWritten: alteration === null && !simple, simplifyDoubles: simple },
     );
 }
 
@@ -39,10 +42,10 @@ export function Tools({ shown, onShow, tonality, chords, title, material }: {
     material: Material;
 }) {
     const { t } = useTranslation();
-    const [open, setOpen] = useState<{ what: 'tone' | 'circle' | 'share' | 'download'; anchor: HTMLElement } | null>(null);
+    const [open, setOpen] = useState<{ what: 'tone' | 'signs' | 'circle' | 'share' | 'download'; anchor: HTMLElement } | null>(null);
     const close = () => setOpen(null);
-    const button = (what: NonNullable<typeof open>['what'], label: string, sign: ReactNode) => (
-        <button type="button" className={open?.what === what ? 'tool on' : 'tool'} aria-expanded={open?.what === what} aria-label={label} title={label}
+    const button = (what: NonNullable<typeof open>['what'], label: string, sign: ReactNode, changed = false) => (
+        <button type="button" className={open?.what === what || changed ? 'tool on' : 'tool'} aria-expanded={open?.what === what} aria-label={label} title={label}
             onClick={(event: MouseEvent<HTMLButtonElement>) => setOpen(open?.what === what ? null : { what, anchor: event.currentTarget })}>{sign}<span className="named">{label}</span></button>
     );
     const pop = (what: NonNullable<typeof open>['what'], label: string, width: number, inside: () => ReactNode) => (
@@ -51,16 +54,14 @@ export function Tools({ shown, onShow, tonality, chords, title, material }: {
 
     // the key it sounds in, whatever the capo
     const name = tonality && SheetKey.parse(tonality).shown(settingsOf({ ...shown, capo: 0 })).name;
-    const signs = (alteration: NoteAlteration, sign: string, name: string, label: string) => (
-        <button type="button" className={shown.alteration === alteration ? 'tool on' : 'tool'} aria-pressed={shown.alteration === alteration} aria-label={label} title={label}
-            onClick={() => onShow({ ...shown, alteration: shown.alteration === alteration ? null : alteration })}><b className="sign">{sign}</b><span className="named">{name}</span></button>
+    const written = (alteration: NoteAlteration | null, name: string) => (
+        <MenuItem on={shown.alteration === alteration} onClick={() => { onShow({ ...shown, alteration }); close(); }}>{name}</MenuItem>
     );
 
     return (
         <div className="tools">
             {button('tone', shown.capo > 0 ? `${t('key')}, ${t('capoOn', { fret: shown.capo })}` : t('key'), <b className="sign">{name ?? '♪'}</b>)}
-            {signs(NoteAlteration.Flat, '♭', t('flatsNamed'), t('flats'))}
-            {signs(NoteAlteration.Sharp, '♯', t('sharpsNamed'), t('sharps'))}
+            {button('signs', t('signs'), <b className="sign">♭♯</b>, shown.alteration !== null || shown.simple)}
             <button type="button" className={shown.degrees ? 'tool on' : 'tool'} aria-pressed={shown.degrees} aria-label={t('degrees')} title={t('degrees')}
                 onClick={() => onShow({ ...shown, degrees: !shown.degrees })}><Sign of="degrees" /><span className="named">{t('degrees')}</span></button>
             {button('circle', t('circle'), <Sign of="circle" />)}
@@ -84,6 +85,15 @@ export function Tools({ shown, onShow, tonality, chords, title, material }: {
                     </span>
                     {(shown.tone !== 0 || shown.capo !== 0) && <button type="button" className="tool-back" onClick={() => onShow({ ...shown, tone: 0, capo: 0 })}>{t('toneBack')}</button>}
                 </div>
+            ))}
+            {pop('signs', t('signs'), 260, () => (
+                <>
+                    {written(NoteAlteration.Flat, t('flats'))}
+                    {written(NoteAlteration.Sharp, t('sharps'))}
+                    {written(null, t('signsAsWritten'))}
+                    <hr />
+                    <MenuItem check on={shown.simple} sub="Cb → B" onClick={() => onShow({ ...shown, simple: !shown.simple })}>{t('simplify')}</MenuItem>
+                </>
             ))}
             {pop('circle', t('circle'), 340, () => <CircleOfFifths chords={chords()} onPlayed={() => undefined} />)}
             {pop('share', t('share'), 320, () => <Share title={title} />)}
