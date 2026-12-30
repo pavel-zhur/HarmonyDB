@@ -37,7 +37,7 @@ public class StructuresController : PlaygroundControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> Multi(MultiModel model)
+    public async Task<IActionResult> Multi(MultiModel model, CancellationToken cancellationToken)
     {
         if (model.ToRemove.HasValue)
         {
@@ -53,7 +53,7 @@ public class StructuresController : PlaygroundControllerBase
             ViewBag.Trace = new ApiTraceBag();
         }
 
-        var songs = ((GetSongsResponse)await _sourceApiClient.V1GetSongs(_sourceApiClient.GetServiceIdentity(), model.ExternalIds, ViewBag.Trace)).Songs.Values.ToList();
+        var songs = ((GetSongsResponse)await _sourceApiClient.V1GetSongs(_sourceApiClient.GetServiceIdentity(), model.ExternalIds, ViewBag.Trace, cancellationToken)).Songs.Values.ToList();
 
         var stopwatch = new Stopwatch();
         TimeSpan
@@ -71,6 +71,8 @@ public class StructuresController : PlaygroundControllerBase
 
             return progression.ExtendedHarmonyMovementsSequences.Select(s =>
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 stopwatch.Restart();
                 var compact = s.Compact();
                 compactTime += stopwatch.Elapsed;

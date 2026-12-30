@@ -26,21 +26,21 @@ public class IndexApiClient : ApiClientBase<IndexApiClient>
             .Select(id => Ping(SourceApiUrls.V1Ping, id)));
     }
 
-    public async Task<SongsByChordsResponse> SongsByChords(SongsByChordsRequest request, ApiTraceBag? apiTraceBag = null)
-        => await PostWithCode<SongsByChordsRequest, SongsByChordsResponse>(IndexApiUrls.VExternal1SongsByChords, request, apiTraceBag: apiTraceBag, conditionalStreamId: "B");
+    public async Task<SongsByChordsResponse> SongsByChords(SongsByChordsRequest request, ApiTraceBag? apiTraceBag = null, CancellationToken cancellationToken = default)
+        => await PostWithCode<SongsByChordsRequest, SongsByChordsResponse>(IndexApiUrls.VExternal1SongsByChords, request, cancellationToken, apiTraceBag: apiTraceBag, conditionalStreamId: "B");
 
-    public async Task<SongsByHeaderResponse> SongsByHeader(SongsByHeaderRequest request, ApiTraceBag? apiTraceBag = null)
-        => await PostWithCode<SongsByHeaderRequest, SongsByHeaderResponse>(IndexApiUrls.VExternal1SongsByHeader, request, apiTraceBag: apiTraceBag, conditionalStreamId: "B");
+    public async Task<SongsByHeaderResponse> SongsByHeader(SongsByHeaderRequest request, ApiTraceBag? apiTraceBag = null, CancellationToken cancellationToken = default)
+        => await PostWithCode<SongsByHeaderRequest, SongsByHeaderResponse>(IndexApiUrls.VExternal1SongsByHeader, request, cancellationToken, apiTraceBag: apiTraceBag, conditionalStreamId: "B");
 
-    public async Task<LoopsResponse> TonalitiesLoops(LoopsRequest request, ApiTraceBag? apiTraceBag = null)
-        => await PostWithCode<LoopsRequest, LoopsResponse>(IndexApiUrls.VExternal1TonalitiesLoops, request, apiTraceBag: apiTraceBag, conditionalStreamId: "A");
+    public async Task<LoopsResponse> TonalitiesLoops(LoopsRequest request, ApiTraceBag? apiTraceBag = null, CancellationToken cancellationToken = default)
+        => await PostWithCode<LoopsRequest, LoopsResponse>(IndexApiUrls.VExternal1TonalitiesLoops, request, cancellationToken, apiTraceBag: apiTraceBag, conditionalStreamId: "A");
 
-    public async Task<SongsResponse> TonalitiesSongs(SongsRequest request, ApiTraceBag? apiTraceBag = null)
-        => await PostWithCode<SongsRequest, SongsResponse>(IndexApiUrls.VExternal1TonalitiesSongs, request, apiTraceBag: apiTraceBag, conditionalStreamId: "C");
+    public async Task<SongsResponse> TonalitiesSongs(SongsRequest request, ApiTraceBag? apiTraceBag = null, CancellationToken cancellationToken = default)
+        => await PostWithCode<SongsRequest, SongsResponse>(IndexApiUrls.VExternal1TonalitiesSongs, request, cancellationToken, apiTraceBag: apiTraceBag, conditionalStreamId: "C");
 
-    public async Task<LoopResponse> TonalitiesLoop(LoopRequest request, ApiTraceBag? apiTraceBag = null)
-        => await PostWithCode<LoopRequest, LoopResponse>(IndexApiUrls.VExternal1TonalitiesLoop, request, apiTraceBag: apiTraceBag, conditionalStreamId: "A");
+    public async Task<LoopResponse> TonalitiesLoop(LoopRequest request, ApiTraceBag? apiTraceBag = null, CancellationToken cancellationToken = default)
+        => await PostWithCode<LoopRequest, LoopResponse>(IndexApiUrls.VExternal1TonalitiesLoop, request, cancellationToken, apiTraceBag: apiTraceBag, conditionalStreamId: "A");
 
-    public async Task<SongResponse> TonalitiesSong(SongRequest request, ApiTraceBag? apiTraceBag = null)
-        => await PostWithCode<SongRequest, SongResponse>(IndexApiUrls.VExternal1TonalitiesSong, request, apiTraceBag: apiTraceBag, conditionalStreamId: "A");
+    public async Task<SongResponse> TonalitiesSong(SongRequest request, ApiTraceBag? apiTraceBag = null, CancellationToken cancellationToken = default)
+        => await PostWithCode<SongRequest, SongResponse>(IndexApiUrls.VExternal1TonalitiesSong, request, cancellationToken, apiTraceBag: apiTraceBag, conditionalStreamId: "A");
 }

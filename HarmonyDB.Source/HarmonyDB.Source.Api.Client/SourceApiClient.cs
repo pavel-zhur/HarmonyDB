@@ -20,12 +20,12 @@ public class SourceApiClient : ApiClientBase<SourceApiClient>
     {
     }
 
-    public async Task<GetSongResponse> V1GetSong(Identity identity, string externalId, ApiTraceBag? apiTraceBag = null)
+    public async Task<GetSongResponse> V1GetSong(Identity identity, string externalId, ApiTraceBag? apiTraceBag = null, CancellationToken cancellationToken = default)
         => await Post<GetSongRequest, GetSongResponse>(SourceApiUrls.V1GetSong, new()
         {
             Identity = identity,
             ExternalId = externalId,
-        }, apiTraceBag: apiTraceBag);
+        }, cancellationToken: cancellationToken, apiTraceBag: apiTraceBag);
 
     public async Task<GetProgressionsIndexResponse> VInternalGetProgressionsIndex(GetProgressionsIndexRequest request, CancellationToken cancellationToken)
         => await PostWithCode<GetProgressionsIndexRequest, GetProgressionsIndexResponse>(SourceApiUrls.VInternalGetProgressionsIndex, request, cancellationToken);
@@ -33,12 +33,12 @@ public class SourceApiClient : ApiClientBase<SourceApiClient>
     public async Task<GetIndexHeadersResponse> VInternalGetIndexHeaders(GetIndexHeadersRequest request, CancellationToken cancellationToken)
         => await PostWithCode<GetIndexHeadersRequest, GetIndexHeadersResponse>(SourceApiUrls.VInternalGetIndexHeaders, request, cancellationToken);
 
-    public async Task<GetSongsResponse> V1GetSongs(Identity identity, IReadOnlyList<string> externalIds, ApiTraceBag? apiTraceBag = null)
+    public async Task<GetSongsResponse> V1GetSongs(Identity identity, IReadOnlyList<string> externalIds, ApiTraceBag? apiTraceBag = null, CancellationToken cancellationToken = default)
         => await Post<GetSongsRequest, GetSongsResponse>(SourceApiUrls.V1GetSongs, new()
         {
             Identity = identity,
             ExternalIds = externalIds,
-        }, apiTraceBag: apiTraceBag);
+        }, cancellationToken: cancellationToken, apiTraceBag: apiTraceBag);
 
     public async Task V1Ping()
         => await Ping(SourceApiUrls.V1Ping);

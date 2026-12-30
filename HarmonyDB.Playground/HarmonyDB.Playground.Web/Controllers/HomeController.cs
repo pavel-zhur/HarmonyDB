@@ -71,14 +71,14 @@ public class HomeController : PlaygroundControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> Song(SongModel songModel)
+    public async Task<IActionResult> Song(SongModel songModel, CancellationToken cancellationToken)
     {
         if (songModel.IncludeTrace)
         {
             ViewBag.Trace = new ApiTraceBag();
         }
 
-        Chords chords = (await _sourceApiClient.V1GetSong(_sourceApiClient.GetServiceIdentity(), songModel.ExternalId, ViewBag.Trace)).Song;
+        Chords chords = (await _sourceApiClient.V1GetSong(_sourceApiClient.GetServiceIdentity(), songModel.ExternalId, ViewBag.Trace, cancellationToken)).Song;
         ViewBag.Chords = chords;
 
         try
@@ -86,7 +86,7 @@ public class HomeController : PlaygroundControllerBase
             ViewBag.Tonality = await _indexApiClient.TonalitiesSong(new SongRequest
             {
                 ExternalId = songModel.ExternalId,
-            }, ViewBag.Trace);
+            }, ViewBag.Trace, cancellationToken);
         }
         catch (CacheItemNotFoundException e)
         {
@@ -141,7 +141,7 @@ public class HomeController : PlaygroundControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> SongsByChords([FromQuery]SongsByChordsModel songsByChordsModel)
+    public async Task<IActionResult> SongsByChords([FromQuery]SongsByChordsModel songsByChordsModel, CancellationToken cancellationToken)
     {
         try
         {
@@ -152,7 +152,7 @@ public class HomeController : PlaygroundControllerBase
                     ViewBag.Trace = new ApiTraceBag();
                 }
 
-                var response = await _indexApiClient.SongsByChords(songsByChordsModel, ViewBag.Trace);
+                var response = await _indexApiClient.SongsByChords(songsByChordsModel, ViewBag.Trace, cancellationToken);
                 ViewBag.Response = response;
                 ViewBag.Limit = _limiter.CheckLimit(songsByChordsModel, response, Limiter.MaxSongs);
             }
@@ -169,7 +169,7 @@ public class HomeController : PlaygroundControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> SongsByHeader([FromQuery]SongsByHeaderModel songsByHeaderModel)
+    public async Task<IActionResult> SongsByHeader([FromQuery]SongsByHeaderModel songsByHeaderModel, CancellationToken cancellationToken)
     {
         try
         {
@@ -180,7 +180,7 @@ public class HomeController : PlaygroundControllerBase
                     ViewBag.Trace = new ApiTraceBag();
                 }
 
-                var response = await _indexApiClient.SongsByHeader(songsByHeaderModel, ViewBag.Trace);
+                var response = await _indexApiClient.SongsByHeader(songsByHeaderModel, ViewBag.Trace, cancellationToken);
                 ViewBag.Response = response;
                 ViewBag.Limit = _limiter.CheckLimit(songsByHeaderModel, response, Limiter.MaxSongs);
             }
@@ -196,7 +196,7 @@ public class HomeController : PlaygroundControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> Loops([FromQuery] LoopsModel loopsModel)
+    public async Task<IActionResult> Loops([FromQuery] LoopsModel loopsModel, CancellationToken cancellationToken)
     {
         try
         {
@@ -207,7 +207,7 @@ public class HomeController : PlaygroundControllerBase
                     ViewBag.Trace = new ApiTraceBag();
                 }
 
-                var response = await _indexApiClient.TonalitiesLoops(loopsModel, ViewBag.Trace);
+                var response = await _indexApiClient.TonalitiesLoops(loopsModel, ViewBag.Trace, cancellationToken);
                 ViewBag.Response = response;
                 ViewBag.Limit = _limiter.CheckLimit(loopsModel, response, Limiter.MaxProgressions);
             }
