@@ -20,8 +20,8 @@ public record CommentaryText
     /// Markdown (GitHub's, with tables). Three blocks of code in it are drawings:
     /// <c>fingering</c> — guitar fingerings, one a line: a chord's name and its frets from the lowest string to the
     /// highest ("Em7 022030"; <c>x</c>: not played; parted by dashes where a fret is over 9);
-    /// <c>score</c> — bars of the item's own <see cref="Score"/>: a line "bars 9-12", and "part Guitar" when only one
-    /// part of it is wanted;
+    /// <c>score</c> — bars of the item's own <see cref="Score"/>: a line "bars 9-12", and "part Guitar" when not all
+    /// the parts are wanted, a line for each that is;
     /// <c>musicxml</c> — other music, whole.
     /// </summary>
     public required string Markdown { get; init; }

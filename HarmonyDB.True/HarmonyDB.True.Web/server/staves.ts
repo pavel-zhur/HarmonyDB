@@ -188,7 +188,7 @@ async function engraved(xml: string, bars: { from: number; times: number[] }, ta
 /** The score written from its first bar that is played on. */
 function beginning(xml: string, part: number | null): { xml: string; from: number } {
     const from = firstPlayed(xml, part), count = (xml.match(/<measure\b/g) ?? []).length / Math.max(1, (xml.match(/<part\s/g) ?? []).length);
-    return { xml: excerptOf({ musicXml: xml }, from, Math.min(Math.floor(count), from + BARS - 1), null)!.musicXml, from };
+    return { xml: excerptOf({ musicXml: xml }, from, Math.min(Math.floor(count), from + BARS - 1), [])!.musicXml, from };
 }
 
 /** The score without the parts that are silent in its first bars. */

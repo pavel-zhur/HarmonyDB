@@ -1,20 +1,26 @@
-// A few bars of a score as a score of their own: of all its parts, or of one.
+// A few bars of a score as a score of their own: of all its parts, or of some.
 
 import type { Score } from '../../../../HarmonyDB.Shelf/HarmonyDB.Shelf.Web/src/data/analysis';
 
 /** What <attributes> hold, in the order they are written. */
 const ATTRIBUTES = ['divisions', 'key', 'time', 'staves', 'part-symbol', 'instruments', 'clef', 'staff-details', 'transpose'];
 
-/** Bars `from`…`to`, counted from 1; null: the score has no such bars, or no such part. */
-export function excerptOf(score: Score, from: number, to: number, part: string | null): Score | null {
+/** Bars `from`…`to`, counted from 1, of the parts named (none: of all); null: the score has no such bars, or not all of the parts. */
+export function excerptOf(score: Score, from: number, to: number, wanted: string[]): Score | null {
     const doc = new DOMParser().parseFromString(score.musicXml, 'application/xml');
     const named = (name: string) => name.trim().toLowerCase();
-    for (const listed of [...doc.querySelectorAll('part-list > score-part')]) {
-        if (part === null || named(listed.querySelector('part-name')?.textContent ?? '') === named(part)) continue;
+    const names = new Set(wanted.map(named)), found = new Set<string>();
+    for (const listed of names.size ? [...doc.querySelectorAll('part-list > score-part')] : []) {
+        const name = named(listed.querySelector('part-name')?.textContent ?? '');
+        if (names.has(name)) {
+            found.add(name);
+            continue;
+        }
         [...doc.querySelectorAll('score-partwise > part')].find(one => one.id === listed.id)?.remove();
         listed.remove();
     }
-    if (part !== null) doc.querySelectorAll('part-list > part-group').forEach(group => group.remove());
+    if (found.size < names.size) return null;
+    if (names.size) doc.querySelectorAll('part-list > part-group').forEach(group => group.remove());
 
     const parts = [...doc.querySelectorAll('score-partwise > part')];
     if (!parts.length) return null;
