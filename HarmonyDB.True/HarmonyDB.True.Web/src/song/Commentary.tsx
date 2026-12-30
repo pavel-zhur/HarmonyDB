@@ -31,8 +31,11 @@ export const toldIn = (texts: readonly Told[], chosen: string | null): Told => t
 const asRecorded = new RepresentationSettings();
 
 function Bars({ text, score, zoom }: { text: string; score: Score | null; zoom: number }) {
-    const [, from, to] = /^bars\s+(\d+)(?:\s*[-–]\s*(\d+))?\s*$/m.exec(text) ?? [], part = /^part\s+(.+?)\s*$/m.exec(text)?.[1] ?? null;
-    const excerpt = useMemo(() => (score && from ? excerptOf(score, Number(from), Number(to ?? from), part) : null), [score, from, to, part]);
+    const [, from, to] = /^bars\s+(\d+)(?:\s*[-–]\s*(\d+))?\s*$/m.exec(text) ?? [];
+    const excerpt = useMemo(() => {
+        const parts = [...text.matchAll(/^part\s+(.+?)\s*$/gm)].map(([, name]) => name!);
+        return score && from ? excerptOf(score, Number(from), Number(to ?? from), parts) : null;
+    }, [score, from, to, text]);
     return excerpt ? <ScoreView score={excerpt} zoom={zoom} tone={0} excerpt={Number(from)} /> : <pre>{text}</pre>;
 }
 
